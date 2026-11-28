@@ -39,6 +39,8 @@ export const SHAPES = /** @type {[string,string][]} */ ([
   ["gate", "Burgtor (Torhaus mit Bogen, Fallgitter, zwei Türme – zu dir gedreht)"],
   ["maya", "Maya-Pyramide (Stufen, Treppen an allen 4 Seiten, Tempel oben)"],
   ["lanterndome", "Kuppel mit Laterne (Tambour mit Fensterkranz, Kuppel, Türmchen obendrauf)"],
+  ["teahouse", "Teehaus (japanisches Haus auf Stelzen mit Veranda, Papierwänden und geschwungenem Dach)"],
+  ["zengarden", "Zen-Steingarten (in die Box-Auswahl: geharkter Kies mit Felsen und Moosinseln)"],
   ["jpbridge", "Japanische Brücke (hoch gewölbte Holzbrücke mit rotem Geländer, Punkt A → B)"],
   ["tsukubai", "Tsukubai (Steinbecken mit Wasser, Bambusrohr, Kies und Trittsteinen)"],
   ["gardenlantern", "Gartenlaterne (kleine japanische Steinlaterne mit Licht, Höhe = Schaft)"],
@@ -790,7 +792,7 @@ export function shapeBetween(c, A, B) {
 }
 
 /** Formen, die sich nicht zwischen zwei Punkte legen lassen. */
-const NO_AB = ["pillar", "disk", "spiral", "torus", "winding", "tower", "lighthouse", "well", "windmill", "straight", "pavilion", "temple", "lanterndome", "maya", "gate", "pagoda", "aqueduct", "cloister", "portal", "chandelier", "fountain", "outstair", "pantheon", "tunnel", "keep", "waterwheel", "campanile", "triumph", "amphitheater", "colonnade", "observatory", "stepwell", "greenhouse", "adcolumn", "drawbridge", "wellhouse", "ruin", "boathouse", "henge", "gardens", "stonebridge", "plaza", "market", "moat", "gardenlantern", "torii", "jpbridge", "tsukubai"];
+const NO_AB = ["pillar", "disk", "spiral", "torus", "winding", "tower", "lighthouse", "well", "windmill", "straight", "pavilion", "temple", "lanterndome", "maya", "gate", "pagoda", "aqueduct", "cloister", "portal", "chandelier", "fountain", "outstair", "pantheon", "tunnel", "keep", "waterwheel", "campanile", "triumph", "amphitheater", "colonnade", "observatory", "stepwell", "greenhouse", "adcolumn", "drawbridge", "wellhouse", "ruin", "boathouse", "henge", "gardens", "stonebridge", "plaza", "market", "moat", "gardenlantern", "torii", "jpbridge", "tsukubai", "teahouse", "zengarden"];
 
 /**
  * Zwei-Punkte-Modus: 1. Benutzen = Punkt A, 2. Benutzen = Punkt B und bauen.
@@ -1326,6 +1328,183 @@ function hashAt(a, b, c) {
   let h = (a * 374761393 + b * 668265263 + c * 1442695041) | 0;
   h = Math.imul(h ^ (h >>> 13), 1274126177);
   return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+}
+
+/**
+ * Teehaus: kleines japanisches Haus auf Stelzen. Boden aus Muster 1 mit umlaufender Veranda, Pfosten, Balken und
+ * Stelzen aus Muster 2, Wände aus Birkenholz (unten) und weißen Papierwänden (Glasscheiben), eine breite Schiebetür
+ * zu dir mit Stufen hinauf und ein Walmdach aus Schieferziegeln mit hochgezogenen Ecken.
+ * Radius X = halbe Länge, Radius Z = halbe Tiefe, Radius Y = Wandhöhe.
+ * @param {import("../core/state.js").Session} ses
+ * @param {import("../core/state.js").Settings["shape"]} c
+ */
+function buildTeahouse(ses, c) {
+  const t = targetOrAir(ses.player, ses.s);
+  const base = t.hit ? t.adjacent : t.pos;
+  const d = cardinal(ses.player.getViewDirection(), true);
+  const L = Math.max(3, Math.min(8, c.rx));
+  const Dp = Math.max(2, Math.min(6, c.rz));
+  const Hw = Math.max(3, Math.min(5, c.ry));
+  const floor = picker(ses.s.pattern);
+  const frame = picker(ses.s.pattern2);
+  const A = air();
+  const P = (/** @type {string} */ id, /** @type {Record<string, any>} */ st = {}) => {
+    try {
+      return BlockPermutation.resolve(id, st);
+    } catch {
+      return BlockPermutation.resolve(id);
+    }
+  };
+  const birch = P("minecraft:birch_planks");
+  const paper = P("minecraft:white_stained_glass_pane");
+  const tile = P("minecraft:deepslate_tiles");
+  const lantern = P("minecraft:lantern", { hanging: true });
+  const mat = ses.s.pattern[0]?.id ?? "minecraft:oak_planks";
+  let stairId = mat.endsWith("_planks") ? mat.replace(/_planks$/, "_stairs") : stairFor(mat);
+  try {
+    BlockPermutation.resolve(stairId);
+  } catch {
+    stairId = "minecraft:oak_stairs";
+  }
+  const stairDir = STAIR_DIRS.find(([a, b]) => a === d.x && b === d.z)?.[2] ?? 0;
+  const step = P(stairId, { weirdo_direction: stairDir, upside_down_bit: false });
+  const sx = -d.z;
+  const sz = d.x;
+  // l = seitlich, f = zum Spieler hin
+  const at = (/** @type {number} */ l, /** @type {number} */ f) => [base.x + sx * l - d.x * f, base.z + sz * l - d.z * f];
+  const fy = base.y + 2; // Boden auf zwei Blöcke hohen Stelzen
+  const doorW = L >= 4 ? 1 : 0;
+  runEdit(ses.player, { label: "Teehaus", symmetry: true }, function* (es) {
+    const put = (/** @type {number} */ l, /** @type {number} */ f, /** @type {number} */ y, /** @type {BlockPermutation} */ b) => {
+      const [x, z] = at(l, f);
+      es.set(x, y, z, b);
+    };
+    // Stelzen (bis zum Boden verlängert)
+    for (const l of [-(L + 1), 0, L + 1])
+      for (const f of [-(Dp + 1), 0, Dp + 1]) {
+        if (l === 0 && f === 0) continue;
+        const [x, z] = at(l, f);
+        let y = fy - 1;
+        while (y > fy - 14 && !isSolidId(es.id(x, y, z) ?? "minecraft:air")) es.set(x, y--, z, frame());
+      }
+    // Boden mit Veranda
+    for (let l = -(L + 1); l <= L + 1; l++) for (let f = -(Dp + 1); f <= Dp + 1; f++) put(l, f, fy, floor());
+    yield;
+    // Wände: Pfosten an den Ecken und alle 2 Blöcke, dazwischen Birkenholz unten, Papier darüber, oben ein Balken
+    for (let l = -L; l <= L; l++)
+      for (let f = -Dp; f <= Dp; f++) {
+        const edge = Math.abs(l) === L || Math.abs(f) === Dp;
+        const post = edge && (Math.abs(l) === L ? (f + Dp) % 2 === 0 : (l + L) % 2 === 0);
+        for (let y = fy + 1; y <= fy + Hw; y++) {
+          let b = A;
+          if (edge) {
+            if (post || y === fy + Hw) b = frame();
+            else if (f === Dp && Math.abs(l) <= doorW && y <= fy + 2) b = A; // Schiebetür offen
+            else b = y === fy + 1 ? birch : paper;
+          }
+          if (f === Dp && Math.abs(l) <= doorW && y <= fy + 2) b = A;
+          put(l, f, y, b);
+        }
+      }
+    put(0, 0, fy + Hw, lantern);
+    yield;
+    // Stufen hinauf zur Veranda
+    for (let l = -doorW; l <= doorW; l++)
+      for (let k = 0; k < 3; k++) {
+        put(l, Dp + 2 + k, fy - k, step);
+        put(l, Dp + 2 + k, fy - k + 1, A);
+      }
+    // Walmdach mit Überstand, Ecken der untersten Lage hochgezogen
+    const y0 = fy + Hw + 1;
+    for (let k = 0; Dp + 2 - k >= 0; k++) {
+      const el = L + 2 - k;
+      const ef = Dp + 2 - k;
+      for (let l = -el; l <= el; l++)
+        for (let f = -ef; f <= ef; f++) {
+          const corner = k === 0 && Math.abs(l) === el && Math.abs(f) === ef;
+          put(l, f, corner ? y0 + 1 : y0 + k, tile);
+        }
+      if (ef === 0) {
+        // Firstenden betonen
+        put(-el, 0, y0 + k + 1, frame());
+        put(el, 0, y0 + k + 1, frame());
+      }
+      yield;
+    }
+  });
+}
+
+/**
+ * Zen-Steingarten in die Box-Auswahl: der Boden (unterste Lage) wird zu geharktem Kies – Ringe um die Felsen,
+ * sonst gerade Streifen entlang der längeren Seite (Kies und hellgrauer Trockenbeton). Einige Felsgruppen aus Stein,
+ * Andesit und bemoostem Bruchstein mit Moosinseln, ringsum eine Einfassung aus Muster 1. Darüber wird frei geräumt.
+ * @param {import("../core/state.js").Session} ses
+ */
+function buildZenGarden(ses) {
+  const sel = ses.sel;
+  if (!sel) return err(ses.player, "Für den Zen-Garten erst eine Box-Auswahl machen (Fläche und etwas Höhe für die Felsen).");
+  const { min, max } = sel;
+  const W = max.x - min.x + 1;
+  const D = max.z - min.z + 1;
+  if (Math.min(W, D) < 7) return err(ses.player, "Die Auswahl ist zu schmal – mindestens 7×7 Blöcke.");
+  if (max.y - min.y < 2) return err(ses.player, "Die Auswahl ist zu niedrig – mindestens 3 Blöcke hoch (für die Felsen).");
+  const rim = picker(ses.s.pattern);
+  const P = (/** @type {string} */ id) => BlockPermutation.resolve(id);
+  const G1 = P("minecraft:gravel");
+  const G2 = P("minecraft:light_gray_concrete_powder");
+  const A = air();
+  const ROCK = ["minecraft:stone", "minecraft:andesite", "minecraft:mossy_cobblestone", "minecraft:stone"];
+  const alongX = W >= D;
+  // Felsgruppen gleichmäßig verteilt (etwa eine je 60 Blöcke Fläche, 1–5 Stück)
+  const nRocks = Math.max(1, Math.min(5, Math.round((W * D) / 60)));
+  /** @type {{x:number, z:number, r:number}[]} */
+  const rocks = [];
+  for (let i = 0; i < nRocks; i++) {
+    const t = (i + 0.5) / nRocks;
+    const u = alongX ? min.x + 2 + t * (W - 5) : min.x + W / 2 + (i % 2 ? 1 : -1) * (W / 5);
+    const v2 = alongX ? min.z + D / 2 + (i % 2 ? 1 : -1) * (D / 5) : min.z + 2 + t * (D - 5);
+    rocks.push({ x: Math.round(u), z: Math.round(v2), r: 1 + (i % 2) });
+  }
+  const h = (/** @type {number} */ x, /** @type {number} */ z) => {
+    let v = (x * 73856093) ^ (z * 19349663);
+    v = Math.imul(v ^ (v >>> 13), 1274126177);
+    return ((v ^ (v >>> 16)) >>> 0) / 4294967296;
+  };
+  runEdit(ses.player, { label: "Zen-Garten", symmetry: true, region: { min, max } }, function* (es) {
+    for (let x = min.x; x <= max.x; x++) {
+      for (let z = min.z; z <= max.z; z++) {
+        const edge = x === min.x || x === max.x || z === min.z || z === max.z;
+        let near = Infinity;
+        /** @type {{x:number, z:number, r:number} | undefined} */
+        let rock;
+        for (const r of rocks) {
+          const dd = Math.hypot(x - r.x, z - r.z);
+          if (dd < near) {
+            near = dd;
+            rock = r;
+          }
+        }
+        for (let y = min.y + 1; y <= max.y; y++) es.set(x, y, z, A);
+        if (edge) {
+          es.set(x, min.y, z, rim());
+          continue;
+        }
+        const rr = rock ? rock.r : 0;
+        let b;
+        if (near <= rr + 0.5) b = P(ROCK[Math.floor(h(x, z) * ROCK.length)]);
+        else if (near <= rr + 1.5 && h(z, x) < 0.45) b = P("minecraft:moss_block");
+        else if (near <= rr + 4.5) b = Math.floor(near - rr) % 2 ? G2 : G1; // Ringe
+        else b = ((alongX ? z - min.z : x - min.x) % 2) ? G2 : G1; // gerade Streifen
+        es.set(x, min.y, z, b);
+        // Felsen aufbauen: in der Mitte höher
+        if (near <= rr + 0.5 && rock) {
+          const top = Math.min(max.y, min.y + 1 + rr - Math.round(near) + (near < 0.5 ? 1 : 0));
+          for (let y = min.y + 1; y <= top; y++) es.set(x, y, z, P(ROCK[Math.floor(h(x + y, z) * ROCK.length)]));
+        } else if (b.type.id === "minecraft:moss_block" && h(x + 7, z) < 0.4) es.set(x, min.y + 1, z, P(h(x, z + 3) < 0.5 ? "minecraft:fern" : "minecraft:moss_carpet"));
+      }
+      yield;
+    }
+  });
 }
 
 /**
@@ -3447,6 +3626,8 @@ export const shapeTool = {
     if (c.type === "torii") return buildTorii(ses, c);
     if (c.type === "jpbridge") return buildJapaneseBridge(ses, c);
     if (c.type === "tsukubai") return buildTsukubai(ses);
+    if (c.type === "teahouse") return buildTeahouse(ses, c);
+    if (c.type === "zengarden") return buildZenGarden(ses);
     if (c.type === "lanterndome") return buildLanternDome(ses, c);
     if (c.type === "maya") return buildMaya(ses, c);
     if (c.type === "gate") return buildGate(ses, c);
@@ -3503,8 +3684,8 @@ export const shapeTool = {
   preview(ses) {
     const c = ses.s.shape;
     if (["straight", "aqueduct", "tunnel", "colonnade", "stonebridge", "jpbridge"].includes(c.type) && ses.shapeA) markBlock(ses.player, "axiom:pos1", ses.shapeA);
-    if (["temple", "cloister", "amphitheater", "greenhouse", "moat"].includes(c.type)) return; // die Auswahl ist schon sichtbar
-    if (["pillar", "winding", "tower", "lighthouse", "well", "windmill", "straight", "pavilion", "lanterndome", "maya", "gate", "pagoda", "aqueduct", "portal", "chandelier", "fountain", "outstair", "pantheon", "tunnel", "keep", "waterwheel", "campanile", "triumph", "colonnade", "observatory", "stepwell", "adcolumn", "drawbridge", "wellhouse", "ruin", "boathouse", "henge", "gardens", "stonebridge", "plaza", "market", "gardenlantern", "torii", "jpbridge", "tsukubai"].includes(c.type)) return markBlock(ses.player, "axiom:marker", center(ses));
+    if (["temple", "cloister", "amphitheater", "greenhouse", "moat", "zengarden"].includes(c.type)) return; // die Auswahl ist schon sichtbar
+    if (["pillar", "winding", "tower", "lighthouse", "well", "windmill", "straight", "pavilion", "lanterndome", "maya", "gate", "pagoda", "aqueduct", "portal", "chandelier", "fountain", "outstair", "pantheon", "tunnel", "keep", "waterwheel", "campanile", "triumph", "colonnade", "observatory", "stepwell", "adcolumn", "drawbridge", "wellhouse", "ruin", "boathouse", "henge", "gardens", "stonebridge", "plaza", "market", "gardenlantern", "torii", "jpbridge", "tsukubai", "teahouse"].includes(c.type)) return markBlock(ses.player, "axiom:marker", center(ses));
     if (c.anchor === "sel") return; // die Auswahl ist schon sichtbar
     if (c.anchor === "ab") {
       // Punkt A und Linie zum Blickziel

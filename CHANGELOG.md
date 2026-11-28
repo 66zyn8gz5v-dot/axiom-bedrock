@@ -1,5 +1,14 @@
 # Änderungen
 
+## 0.118.0 – 29.11.2026 (nächtlicher Ausbau: Formen)
+- **Teehaus:** neue Form – auf den Boden zielen und benutzen. Es entsteht ein kleines japanisches Haus auf Stelzen:
+  Boden mit umlaufender Veranda aus Muster 1, Pfosten, Balken und Stelzen aus Muster 2, Wände aus Birkenholz und
+  weißen Papierwänden, eine offene Schiebetür mit Stufen zu dir, eine Laterne innen und ein Walmdach aus
+  Schieferziegeln mit hochgezogenen Ecken. Radius X/Z = Größe, Radius Y = Wandhöhe
+- **Zen-Steingarten:** neue Form – eine Box-Auswahl aufziehen (mindestens 7×7 und 3 hoch), dann benutzen. Der Boden
+  wird zu geharktem Kies mit Streifen, um die Felsgruppen laufen Ringe, dazu Moosinseln mit Farnen und eine
+  Einfassung aus Muster 1
+
 ## 0.117.0 – 28.11.2026 (nächtlicher Ausbau: Terraform)
 - **Bach mit Trittsteinen:** neu im Pfad-Menü – Punkte vom oberen zum unteren Ende setzen. Es entsteht ein flacher
   Bach, der dem Boden folgt (der Wasserspiegel fällt nur, Hügel werden durchschnitten), mit Kiesbett, einem Ufer aus

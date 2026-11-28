@@ -4323,6 +4323,59 @@ console.log("Japanische Brücke & Tsukubai");
   dim.blocks.clear();
 }
 
+console.log("Teehaus & Zen-Garten");
+{
+  dim.blocks.clear();
+  const oldP = ses.s.pattern;
+  const oldP2 = ses.s.pattern2;
+  const oldView = player.view;
+  player.view = { x: 0, y: 0, z: 1 };
+  ses.s.pattern = parsePattern("oak_planks");
+  ses.s.pattern2 = parsePattern("dark_oak_log");
+  const id = (x, y, z) => dim._get(x, y, z).type.id;
+  const O = "minecraft:oak_planks";
+  const F = "minecraft:dark_oak_log";
+  const T = "minecraft:deepslate_tiles";
+  Object.assign(ses.s.shape, { type: "teahouse", rx: 4, ry: 3, rz: 3, anchor: "center" });
+  await roundTrip("Teehaus", () => use("axiom:shape", G));
+  await use("axiom:shape", G);
+  check(id(5, 65, 4) === F && id(5, 66, 4) === F && id(-5, 66, -4) === F && id(5, 67, 4) === O && id(0, 67, 0) === O && id(0, 66, 0) === "minecraft:air", "Teehaus: Boden mit Veranda auf Stelzen");
+  check(id(4, 68, 3) === F && id(4, 68, 0) === "minecraft:birch_planks" && id(4, 69, 0) === "minecraft:white_stained_glass_pane" && id(4, 70, 0) === F && id(0, 68, 0) === "minecraft:air" && id(0, 70, 0) === "minecraft:lantern", "Teehaus: Pfosten, Birkenholz, Papierwände, Laterne");
+  check(id(0, 68, -3) === "minecraft:air" && id(1, 69, -3) === "minecraft:air" && id(0, 70, -3) === F && id(0, 67, -5) === "minecraft:oak_stairs" && id(0, 66, -6) === "minecraft:oak_stairs" && id(0, 65, -7) === "minecraft:oak_stairs" && id(0, 68, -5) === "minecraft:air", "Teehaus: Schiebetür mit Stufen zu dir");
+  check(id(0, 71, 0) === T && id(6, 72, 5) === T && id(6, 71, 5) === "minecraft:air" && id(5, 71, 5) === T && id(0, 76, 0) === T && id(1, 77, 0) === F && id(0, 77, 0) === "minecraft:air", "Teehaus: Walmdach mit hochgezogenen Ecken");
+  await undo();
+  dim.blocks.clear();
+  ses.s.pattern = parsePattern("stone_bricks");
+  Object.assign(ses.s.shape, { type: "zengarden" });
+  ses.sel = undefined;
+  await use("axiom:shape", G);
+  check(player.messages.at(-1).includes("Auswahl"), "Zen-Garten: ohne Auswahl kommt ein Hinweis");
+  ses.sel = boxSel(dim.id, { x: 0, y: 64, z: 0 }, { x: 15, y: 67, z: 9 });
+  await roundTrip("Zen-Garten", () => use("axiom:shape", G));
+  await use("axiom:shape", G);
+  const m = {};
+  let outside = 0;
+  for (const [k, p] of dim.blocks) {
+    const [x, y, z] = k.split(",").map(Number);
+    m[p.type.id] = (m[p.type.id] ?? 0) + 1;
+    if (x < 0 || x > 15 || z < 0 || z > 9 || y < 64 || y > 67) outside++;
+  }
+  const L = (s) => m["minecraft:" + s] ?? 0;
+  let rim = 0;
+  for (let x = 0; x <= 15; x++) for (const z of [0, 9]) if (id(x, 64, z) === "minecraft:stone_bricks") rim++;
+  check(rim === 32 && id(0, 64, 5) === "minecraft:stone_bricks", "Zen-Garten: Einfassung aus Muster 1");
+  check(L("gravel") > 25 && L("light_gray_concrete_powder") > 25 && id(1, 64, 8) === "minecraft:gravel" && id(1, 64, 8 - 1) !== "minecraft:stone_bricks", "Zen-Garten: geharkter Kies in Streifen und Ringen");
+  check(["minecraft:stone", "minecraft:andesite", "minecraft:mossy_cobblestone"].includes(id(4, 66, 3)) && ["minecraft:stone", "minecraft:andesite", "minecraft:mossy_cobblestone"].includes(id(8, 67, 7)) && id(1, 65, 8) === "minecraft:air", "Zen-Garten: Felsgruppen");
+  check(L("moss_block") >= 2 && outside === 0, "Zen-Garten: Moosinseln, nur in der Auswahl");
+  await undo();
+  ses.sel = undefined;
+  player.view = oldView;
+  ses.s.pattern = oldP;
+  ses.s.pattern2 = oldP2;
+  Object.assign(ses.s.shape, { type: "sphere", rx: 4, ry: 4, rz: 4 });
+  dim.blocks.clear();
+}
+
 console.log("Gespiegelte Kopie & Brücke");
 {
   dim.blocks.clear();
