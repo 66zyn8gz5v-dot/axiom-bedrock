@@ -1160,6 +1160,137 @@ export function opForestClearing(ses, o, rand = Math.random) {
 }
 
 /**
+ * Herbstwald in der Auswahl: auf dem vorhandenen Boden wachsen Bäume mit bunten Kronen – rot (Netherwarzenblock),
+ * orange (Honigwabenblock), gelb (Birkenlaub) und ein paar noch grüne (Eichenlaub). Am Boden liegt ein Laubteppich
+ * mit Podsol und grober Erde, dazwischen umgefallene, teils bemooste Stämme, Pilze und vereinzelt Kürbisse.
+ * @param {import("./state.js").Session} ses
+ * @param {{density:number, fallen:number, litter:number}} o density = Walddichte in %, fallen = umgefallene Stämme in %, litter = Laubteppich in %
+ * @param {() => number} [rand]
+ */
+export function opAutumnForest(ses, o, rand = Math.random) {
+  const sel = need(ses);
+  if (!sel) return;
+  const { min, max } = sel;
+  const sx = max.x - min.x + 1;
+  const sz = max.z - min.z + 1;
+  if (sx < 8 || sz < 8) return err(ses.player, "Die Auswahl ist zu klein – mindestens 8 × 8 Blöcke.");
+  /** @type {Map<string, BlockPermutation>} */
+  const cache = new Map();
+  /** Block mit Zuständen; fällt auf den Block ohne Zustände bzw. auf `alt` zurück. */
+  const P = (/** @type {string} */ id, /** @type {Record<string, any>} */ st = {}, /** @type {string} */ alt = id) => {
+    const k = id + JSON.stringify(st);
+    let p = cache.get(k);
+    if (!p) {
+      try {
+        p = BlockPermutation.resolve(id, st);
+      } catch {
+        try {
+          p = BlockPermutation.resolve(id);
+        } catch {
+          p = BlockPermutation.resolve(alt);
+        }
+      }
+      cache.set(k, p);
+    }
+    return p;
+  };
+  const CROWNS = [
+    ["minecraft:nether_wart_block", "minecraft:nether_wart_block", "minecraft:honeycomb_block"], // rot
+    ["minecraft:honeycomb_block", "minecraft:honeycomb_block", "minecraft:nether_wart_block"], // orange
+    ["minecraft:birch_leaves", "minecraft:birch_leaves", "minecraft:honeycomb_block"], // gelb
+    ["minecraft:oak_leaves", "minecraft:oak_leaves", "minecraft:honeycomb_block"], // noch grün
+  ];
+  const leafOf = (/** @type {string} */ id) => (id.endsWith("_leaves") ? P(id, { persistent_bit: true }) : P(id));
+  const SOIL = /^minecraft:(grass_block|dirt|podzol|coarse_dirt)$/;
+  const A = air();
+  runEdit(ses.player, { label: "Herbstwald", region: { min, max } }, function* (es) {
+    /** @type {Map<string, number>} */
+    const G = new Map();
+    for (let x = min.x; x <= max.x; x++)
+      for (let z = min.z; z <= max.z; z++) {
+        const g = groundY(es, x, z, max.y, max.y - min.y);
+        if (g !== null && g < max.y) G.set(x + "," + z, g);
+      }
+    yield;
+    const put = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {BlockPermutation} */ b) => {
+      if (selContains(sel, x, y, z)) es.set(x, y, z, b);
+    };
+    const free = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) => selContains(sel, x, y, z) && es.id(x, y, z) === "minecraft:air";
+    // Waldboden: Laubteppich, Podsol, grobe Erde, Pilze, Kürbisse
+    let n = 0;
+    for (const [k, g] of G) {
+      const [x, z] = k.split(",").map(Number);
+      if (!SOIL.test(es.id(x, g, z))) continue;
+      const r = rand();
+      if (r < 0.2) put(x, g, z, P(r < 0.12 ? "minecraft:podzol" : "minecraft:coarse_dirt"));
+      if (!free(x, g + 1, z)) continue;
+      const q = rand();
+      if (q * 100 < o.litter) put(x, g + 1, z, P("minecraft:leaf_litter", { growth: Math.floor(rand() * 4) }, "minecraft:air"));
+      else if (rand() < 0.04) put(x, g + 1, z, P(rand() < 0.5 ? "minecraft:brown_mushroom" : "minecraft:red_mushroom"));
+      else if (rand() < 0.01) put(x, g + 1, z, P("minecraft:pumpkin"));
+      if (++n % 256 === 0) yield;
+    }
+    yield;
+    // Bäume auf einem verwackelten Raster
+    const step = 4;
+    for (let gx = min.x + 2; gx <= max.x - 2; gx += step)
+      for (let gz = min.z + 2; gz <= max.z - 2; gz += step) {
+        if (rand() * 100 >= o.density) continue;
+        const x = Math.min(max.x - 1, gx + Math.floor(rand() * 2));
+        const z = Math.min(max.z - 1, gz + Math.floor(rand() * 2));
+        const g = G.get(x + "," + z);
+        if (g === undefined || !SOIL.test(es.id(x, g, z))) continue;
+        const h = 4 + Math.floor(rand() * 3);
+        if (g + h + 3 > max.y) continue;
+        const crown = CROWNS[Math.floor(rand() * CROWNS.length)];
+        const logId = crown[0] === "minecraft:birch_leaves" ? "minecraft:birch_log" : rand() < 0.3 ? "minecraft:dark_oak_log" : "minecraft:oak_log";
+        const log = P(logId);
+        for (let k = 1; k <= h; k++) put(x, g + k, z, log);
+        // Krone: abgeflachte Kugel um die Stammspitze, gemischt aus den Farben des Baums
+        for (let dx = -2; dx <= 2; dx++)
+          for (let dz = -2; dz <= 2; dz++)
+            for (let dy = -1; dy <= 2; dy++) {
+              const dd = dx * dx + dz * dz + (dy - 0.3) * (dy - 0.3) * 1.6;
+              if (dd > 6.2 || (dd > 4.5 && rand() < 0.5)) continue;
+              const px = x + dx;
+              const py = g + h + dy;
+              const pz = z + dz;
+              if (free(px, py, pz) || es.id(px, py, pz) === "minecraft:leaf_litter") put(px, py, pz, leafOf(crown[Math.floor(rand() * crown.length)]));
+            }
+        if (++n % 8 === 0) yield;
+      }
+    yield;
+    // Umgefallene Stämme
+    const tries = Math.round((sx * sz * o.fallen) / 4000);
+    for (let i = 0; i < tries; i++) {
+      const alongX = rand() < 0.5;
+      const len = 3 + Math.floor(rand() * 3);
+      const x0 = min.x + 1 + Math.floor(rand() * Math.max(1, sx - 2 - (alongX ? len : 0)));
+      const z0 = min.z + 1 + Math.floor(rand() * Math.max(1, sz - 2 - (alongX ? 0 : len)));
+      const g0 = G.get(x0 + "," + z0);
+      if (g0 === undefined) continue;
+      const cells = [];
+      let ok = true;
+      for (let j = 0; j < len; j++) {
+        const x = x0 + (alongX ? j : 0);
+        const z = z0 + (alongX ? 0 : j);
+        const g = G.get(x + "," + z);
+        const above = es.id(x, g0 + 1, z);
+        if (g !== g0 || !(above === "minecraft:air" || above === "minecraft:leaf_litter")) ok = false;
+        cells.push([x, z]);
+      }
+      if (!ok) continue;
+      const lid = rand() < 0.5 ? "minecraft:oak_log" : "minecraft:birch_log";
+      const log = P(lid, { pillar_axis: alongX ? "x" : "z" });
+      for (const [x, z] of cells) {
+        put(x, g0 + 1, z, log);
+        if (rand() < 0.4 && free(x, g0 + 2, z)) put(x, g0 + 2, z, P("minecraft:moss_carpet"));
+      }
+    }
+  });
+}
+
+/**
  * Lavafeld in der Auswahl: ein erkaltetes, buckliges Lavafeld aus Basalt, Schwarzstein und glattem Basalt, durchzogen
  * von glühenden Rissen aus Magma in einem Vieleck-Muster, dazu kleine Lavatümpel. Die Auswahl wird neu gefüllt.
  * @param {import("./state.js").Session} ses

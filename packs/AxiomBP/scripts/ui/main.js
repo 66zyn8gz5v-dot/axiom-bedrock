@@ -234,6 +234,21 @@ export async function selectionMenu(ses) {
       },
     },
     {
+      text: "Herbstwald pflanzen (bunte Kronen, Laub am Boden)",
+      run: async () => {
+        const c = ses.s.autumnForest;
+        const r = await new Modal("Herbstwald")
+          .slider("density", "Walddichte in %", 20, 100, 10, c.density)
+          .slider("fallen", "Umgefallene Stämme in %", 0, 100, 10, c.fallen)
+          .slider("litter", "Laubteppich am Boden in %", 0, 100, 10, c.litter)
+          .show(p);
+        if (!r) return;
+        Object.assign(c, r);
+        markDirty(ses);
+        ops.opAutumnForest(ses, c);
+      },
+    },
+    {
       text: "Lavafeld erzeugen",
       run: async () => {
         const c = ses.s.lavaField;

@@ -1435,6 +1435,129 @@ export function trail(ses, o) {
 }
 
 /**
+ * Bachtal mit Trittsteinen entlang der Pfad-Punkte (vom ersten Punkt oben zum letzten unten): ein flacher Bach, der
+ * dem Boden folgt (Wasserspiegel fällt nur, steigt nie – Hügel werden durchschnitten), mit Kiesbett, einem Ufer aus
+ * Kies und Bruchstein, Schilf (Zuckerrohr) an den Ufern und in regelmäßigen Abständen einer Reihe Trittsteine quer
+ * durch das Wasser. Die Ufer werden bis zur Wasserhöhe dicht gemacht, damit nichts ausläuft.
+ * @param {import("../core/state.js").Session} ses
+ * @param {{width:number, stones:number, reeds:number}} o width = Breite, stones = Abstand der Trittsteine (0 = keine), reeds = Schilf in %
+ */
+export function brook(ses, o) {
+  if (ses.pathPoints.length < 2) return err(ses.player, "Erst mit dem Pfad-Werkzeug mindestens 2 Punkte setzen – oben anfangen, unten aufhören.");
+  const samples = samplePath(ses.pathPoints, true);
+  const R = Math.max(0.5, o.width / 2);
+  const seed = Math.floor(Math.random() * 100000);
+  runEdit(ses.player, { label: "Bachtal", symmetry: true }, function* (es) {
+    // Wasserspiegel je Abtastpunkt: Bodenhöhe, aber nie höher als weiter oben
+    /** @type {number[]} */
+    const lvl = [];
+    let last = Infinity;
+    for (const s of samples) {
+      const g = groundY(es, Math.round(s.x), Math.round(s.z), Math.round(s.y) + 12, 40);
+      last = Math.min(last, g ?? last);
+      lvl.push(last);
+    }
+    if (lvl[0] === Infinity) return;
+    yield;
+    // Spalten: nächster Abtastpunkt bestimmt Wasserspiegel, Abstand zur Mitte und Länge entlang des Bachs
+    /** @type {Map<string, {d:number, y:number, along:number, i:number}>} */
+    const cols = new Map();
+    let along = 0;
+    for (let i = 0; i < samples.length; i++) {
+      const s = samples[i];
+      if (i > 0) along += Math.hypot(s.x - samples[i - 1].x, s.z - samples[i - 1].z);
+      const Rb = Math.ceil(R + 3);
+      for (let dx = -Rb; dx <= Rb; dx++)
+        for (let dz = -Rb; dz <= Rb; dz++) {
+          const x = Math.round(s.x + dx);
+          const z = Math.round(s.z + dz);
+          const d = Math.hypot(x - s.x, z - s.z);
+          if (d > R + 2.5) continue;
+          const k = x + "," + z;
+          const old = cols.get(k);
+          if (!old || d < old.d) cols.set(k, { d, y: lvl[i], along, i });
+        }
+    }
+    yield;
+    const Wt = permOf("minecraft:water");
+    const A = air();
+    const water = (/** @type {{d:number}} */ c) => c.d <= R;
+    let n = 0;
+    // Bach: Wasser bis zum Spiegel, darunter Kiesbett, darüber frei
+    for (const [k, c] of cols) {
+      if (!water(c)) continue;
+      const [x, z] = k.split(",").map(Number);
+      const depth = c.d < R - 1 ? 2 : 1;
+      const g = groundY(es, x, z, c.y + 12, 24) ?? c.y;
+      for (let y = Math.max(g, c.y + 1); y > c.y; y--) es.set(x, y, z, A);
+      // Pflanzen über der alten Oberfläche entfernen
+      const above = es.id(x, Math.max(g, c.y) + 1, z);
+      if (above && above !== "minecraft:air" && !isSolidId(above)) es.set(x, Math.max(g, c.y) + 1, z, A);
+      for (let y = c.y - depth + 1; y <= c.y; y++) es.set(x, y, z, Wt);
+      es.set(x, c.y - depth, z, permOf(hash01(x, z, seed) < 0.3 ? "minecraft:sand" : "minecraft:gravel"));
+      if (++n % 64 === 0) yield;
+    }
+    yield;
+    // Ufer: bis zur höchsten benachbarten Wasserhöhe dicht, oben Kies/Bruchstein, Schilf
+    for (const [k, c] of cols) {
+      if (water(c)) continue;
+      const [x, z] = k.split(",").map(Number);
+      let need = -Infinity;
+      for (let dx = -1; dx <= 1; dx++)
+        for (let dz = -1; dz <= 1; dz++) {
+          const nb = cols.get(x + dx + "," + (z + dz));
+          if (nb && water(nb)) need = Math.max(need, nb.y);
+        }
+      const g = groundY(es, x, z, c.y + 12, 24);
+      if (g === null) continue;
+      let top = g;
+      if (need > -Infinity && g < need) {
+        for (let y = g + 1; y <= need; y++) es.set(x, y, z, permOf("minecraft:dirt"));
+        top = need;
+      }
+      const wet = need > -Infinity;
+      const r = hash01(x, z, seed + 1);
+      if (wet && (NATURAL.test(es.id(x, top, z)) || top > g)) {
+        if (r * 100 < o.reeds * 0.4 && es.id(x, top + 1, z) === "minecraft:air" && top === need) {
+          // Schilf am Wasser: Sand darunter, 1–3 Rohre hoch
+          es.set(x, top, z, permOf("minecraft:sand"));
+          const h = 1 + Math.floor(hash01(z, x, seed + 2) * 3);
+          for (let j = 1; j <= h; j++) es.set(x, top + j, z, permOf("minecraft:reeds"));
+        } else es.set(x, top, z, permOf(r < 0.55 ? "minecraft:gravel" : r < 0.8 ? "minecraft:cobblestone" : "minecraft:mossy_cobblestone"));
+      } else if (c.d <= R + 1.5 && NATURAL.test(es.id(x, g, z)) && r < 0.3) es.set(x, g, z, permOf("minecraft:gravel"));
+      if (++n % 64 === 0) yield;
+    }
+    yield;
+    // Trittsteine: quer über den Bach, bündig mit der Wasseroberfläche, jeder zweite Block
+    if (o.stones > 0) {
+      let next = o.stones / 2;
+      let al = 0;
+      for (let i = 1; i < samples.length - 1; i++) {
+        al += Math.hypot(samples[i].x - samples[i - 1].x, samples[i].z - samples[i - 1].z);
+        if (al < next) continue;
+        next += o.stones;
+        const a = samples[i - 1];
+        const b = samples[i + 1];
+        const L = Math.hypot(b.x - a.x, b.z - a.z) || 1;
+        const nx = -(b.z - a.z) / L;
+        const nz = (b.x - a.x) / L;
+        /** @type {Set<string>} */
+        const seen = new Set();
+        // von der Mitte aus jeder zweite Block (0, ±2, ±4 …)
+        for (const t of [0, 2, -2, 4, -4].filter((q) => Math.abs(q) <= R)) {
+          const x = Math.round(samples[i].x + nx * t);
+          const z = Math.round(samples[i].z + nz * t);
+          const c = cols.get(x + "," + z);
+          if (!c || !water(c) || seen.has(x + "," + z)) continue;
+          seen.add(x + "," + z);
+          es.set(x, c.y, z, permOf(hash01(x, z, seed + 3) < 0.4 ? "minecraft:mossy_cobblestone" : "minecraft:stone"));
+        }
+      }
+    }
+  });
+}
+
+/**
  * Wasserfall-Kaskade entlang der Pfad-Punkte (von oben nach unten setzen): an jedem Punkt ein Becken mit Wasser,
  * dazwischen eine Rinne im Boden, in der das Wasser zum nächsten Becken hinunterläuft. Stufen im Gelände werden so
  * zu Wasserfällen. Rand der Becken aus bemoostem Bruchstein.

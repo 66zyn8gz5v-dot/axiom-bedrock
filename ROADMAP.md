@@ -161,8 +161,10 @@ Zwei Ausbau-Runden pro Nacht: 23 Uhr Terraform, 0 Uhr Formen. Die Punkte werden 
 - [x] **Lavafeld** (v0.113): erkaltetes Lavafeld aus Basalt und Schwarzstein mit glühenden Rissen (Magma) in einer Auswahl
 - [x] **Dünenküste mit Strandhafer** (v0.115): neuer Küsten-Stil – Strand mit Dünengürtel und Strandhafer
 - [x] **Waldlichtung** (v0.115): dichter Wald in einer Auswahl mit runder Lichtung, Pilzen und Teich in der Mitte
-- [ ] **Bachtal mit Trittsteinen**: flacher Bach entlang der Pfad-Punkte mit Kieselufer, Trittsteinen und Schilf (Zuckerrohr)
-- [ ] **Herbstwald**: Wald in einer Auswahl mit bunten Laubkronen (orange/rot/gelb), Laubteppich und umgefallenen Stämmen
+- [x] **Bachtal mit Trittsteinen** (v0.117): flacher Bach entlang der Pfad-Punkte mit Kieselufer, Trittsteinen und Schilf
+- [x] **Herbstwald** (v0.117): Wald mit bunten Kronen, Laubteppich, umgefallenen Stämmen und Kürbissen
+- [ ] **Biberdamm**: Damm aus Stämmen und Ästen quer über einen Bach, dahinter aufgestauter Teich
+- [ ] **Kiesgrube / Steinbruch**: gestufte Abbaugrube in eine Auswahl mit Rampe, freigelegten Erzadern und Wasser am Grund
 
 ### Formen (Figuren) vertiefen
 - [x] **Vorschau vor dem Setzen** (v0.20): Partikel-Umriss der Form am Blickziel, erst der nächste Klick setzt sie

@@ -1455,6 +1455,48 @@ console.log("Küste");
   dim.blocks.clear();
 }
 
+console.log("Bachtal");
+{
+  const { brook } = await import("../packs/AxiomBP/scripts/tools/terrain.js");
+  const id = (x, y, z) => dim._get(x, y, z).type.id;
+  dim.blocks.clear();
+  ses.pathPoints = [];
+  brook(ses, { width: 3, stones: 8, reeds: 100 });
+  check(player.messages.at(-1).includes("Pfad"), "Bachtal: ohne Punkte kommt ein Hinweis");
+  // kleiner Hügel quer über dem Bachlauf
+  const DI = BlockPermutation.resolve("minecraft:dirt");
+  const GR = BlockPermutation.resolve("minecraft:grass_block");
+  for (let x = -2; x <= 2; x++)
+    for (let z = -8; z <= 8; z++) {
+      dim._set(x, 64, z, DI);
+      dim._set(x, 65, z, DI);
+      dim._set(x, 66, z, GR);
+    }
+  ses.pathPoints = [{ x: -14, y: 65, z: 0 }, { x: 0, y: 67, z: 0 }, { x: 14, y: 65, z: 0 }];
+  await roundTrip("Bachtal", () => brook(ses, { width: 3, stones: 8, reeds: 100 }));
+  brook(ses, { width: 3, stones: 8, reeds: 100 });
+  await drain();
+  check(id(-8, 64, 0) === "minecraft:water" && id(-8, 63, 0) === "minecraft:water" && ["minecraft:gravel", "minecraft:sand"].includes(id(-8, 62, 0)) && id(-8, 65, 0) === "minecraft:air", "Bachtal: flacher Bach mit Kiesbett");
+  check(id(0, 64, 0) === "minecraft:water" && id(0, 65, 0) === "minecraft:air" && id(0, 66, 0) === "minecraft:air" && id(0, 66, 5) === "minecraft:grass_block", "Bachtal: schneidet durch den Hügel");
+  let leak = 0;
+  let stones = 0;
+  const m = {};
+  for (const [k, p] of dim.blocks) {
+    const [x, y, z] = k.split(",").map(Number);
+    m[p.type.id] = (m[p.type.id] ?? 0) + 1;
+    if (y === 64 && Math.abs(z) <= 1 && ["minecraft:stone", "minecraft:mossy_cobblestone"].includes(p.type.id) && id(x + 1, 64, z) === "minecraft:water" && id(x - 1, 64, z) === "minecraft:water") stones++;
+    if (p.type.id !== "minecraft:water") continue;
+    for (const [ox, oz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (id(x + ox, y, z + oz) === "minecraft:air") leak++;
+  }
+  const L = (s) => m["minecraft:" + s] ?? 0;
+  check(leak === 0, "Bachtal: Ufer dicht, nichts läuft aus (" + leak + ")");
+  check(stones >= 2, "Bachtal: Trittsteine quer im Wasser (" + stones + ")");
+  check(L("reeds") >= 3 && L("gravel") + L("cobblestone") + L("mossy_cobblestone") > 15, "Bachtal: Schilf und Kieselufer (" + L("reeds") + ")");
+  await undo();
+  ses.pathPoints = [];
+  dim.blocks.clear();
+}
+
 console.log("Fjord");
 {
   const { fjord } = await import("../packs/AxiomBP/scripts/tools/terrain.js");
@@ -1677,6 +1719,38 @@ console.log("Waldlichtung");
   check(L("water") >= 20 && leak === 0 && id(15, 64, 15) === "minecraft:water", "Waldlichtung: dichter Teich in der Mitte (" + L("water") + ")");
   check(L("fern") > 20 && L("podzol") + L("coarse_dirt") > 20 && L("brown_mushroom") + L("red_mushroom") > 3 && L("short_grass") > 8, "Waldlichtung: Farne, Pilze, Gras und Waldboden " + JSON.stringify([L("fern"), L("podzol"), L("coarse_dirt"), L("brown_mushroom"), L("red_mushroom"), L("short_grass")]));
   check(outside === 0, "Waldlichtung: nur in der Auswahl");
+  await undo();
+  ses.sel = undefined;
+  dim.blocks.clear();
+}
+
+console.log("Herbstwald");
+{
+  dim.blocks.clear();
+  let seed = 7;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  ses.sel = undefined;
+  ops.opAutumnForest(ses, { density: 70, fallen: 40, litter: 50 }, rnd);
+  check(player.messages.at(-1).includes("Auswahl"), "Herbstwald: ohne Auswahl kommt ein Hinweis");
+  ses.sel = boxSel(dim.id, { x: 0, y: 60, z: 0 }, { x: 31, y: 76, z: 31 });
+  await roundTrip("Herbstwald", () => ops.opAutumnForest(ses, { density: 90, fallen: 100, litter: 60 }, rnd));
+  ops.opAutumnForest(ses, { density: 90, fallen: 100, litter: 60 }, rnd);
+  await drain();
+  const m = {};
+  let outside = 0;
+  let sideLogs = 0;
+  for (const [k, p] of dim.blocks) {
+    const [x, y, z] = k.split(",").map(Number);
+    m[p.type.id] = (m[p.type.id] ?? 0) + 1;
+    if (x < 0 || x > 31 || z < 0 || z > 31 || y > 76) outside++;
+    if (/_log$/.test(p.type.id) && p.getAllStates().pillar_axis !== "y" && y === 65) sideLogs++;
+  }
+  const L = (s) => m["minecraft:" + s] ?? 0;
+  check(L("nether_wart_block") > 30 && L("honeycomb_block") > 30 && L("birch_leaves") + L("oak_leaves") > 20, "Herbstwald: bunte Kronen (" + L("nether_wart_block") + "/" + L("honeycomb_block") + ")");
+  check(L("oak_log") + L("birch_log") + L("dark_oak_log") > 40, "Herbstwald: Bäume mit Stämmen");
+  check(L("leaf_litter") > 200 && L("podzol") + L("coarse_dirt") > 50, "Herbstwald: Laubteppich und Waldboden (" + L("leaf_litter") + ")");
+  check(sideLogs >= 3 && L("moss_carpet") >= 1, "Herbstwald: umgefallene, bemooste Stämme (" + sideLogs + ")");
+  check(outside === 0, "Herbstwald: nur in der Auswahl");
   await undo();
   ses.sel = undefined;
   dim.blocks.clear();

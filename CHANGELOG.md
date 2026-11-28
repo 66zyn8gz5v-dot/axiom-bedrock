@@ -1,5 +1,14 @@
 # Änderungen
 
+## 0.117.0 – 28.11.2026 (nächtlicher Ausbau: Terraform)
+- **Bach mit Trittsteinen:** neu im Pfad-Menü – Punkte vom oberen zum unteren Ende setzen. Es entsteht ein flacher
+  Bach, der dem Boden folgt (der Wasserspiegel fällt nur, Hügel werden durchschnitten), mit Kiesbett, einem Ufer aus
+  Kies und Bruchstein und Schilf am Wasser. In regelmäßigen Abständen führt eine Reihe Trittsteine quer hindurch.
+  Breite, Abstand der Trittsteine und Schilf sind einstellbar; die Ufer werden dicht gemacht
+- **Herbstwald:** neu im Auswahl-Menü – auf dem vorhandenen Boden wachsen Bäume mit bunten Kronen (rot aus
+  Netherwarzenblöcken, orange aus Honigwabenblöcken, gelbes Birkenlaub, ein paar grüne), am Boden liegt ein
+  Laubteppich mit Podsol, dazwischen umgefallene, teils bemooste Stämme, Pilze und vereinzelt Kürbisse
+
 ## 0.116.0 – 28.11.2026 (nächtlicher Ausbau: Formen)
 - **Japanische Brücke:** neue Form – erst auf ein Ufer zielen und benutzen (Punkt A), dann auf das andere (Punkt B).
   Es entsteht eine hoch gewölbte Holzbrücke aus Muster 1, die wie ein Bogen ansteigt und wieder abfällt. Treppenstufen

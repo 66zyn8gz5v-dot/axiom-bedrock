@@ -887,6 +887,23 @@ export const pathTool = {
         },
       },
       {
+        text: "Bach mit Trittsteinen entlang der Punkte (oben anfangen)",
+        run: async () => {
+          if (ses.pathPoints.length < 2) return err(ses.player, "Mindestens 2 Punkte setzen.");
+          const c = ses.s.brook;
+          const r = await new Modal("Bachtal")
+            .slider("width", "Breite des Bachs", 1, 7, 1, c.width)
+            .slider("stones", "Abstand der Trittsteine (0 = keine)", 0, 20, 2, c.stones)
+            .slider("reeds", "Schilf an den Ufern in %", 0, 100, 10, c.reeds)
+            .show(ses.player);
+          if (!r) return;
+          Object.assign(c, r);
+          markDirty(ses);
+          const { brook } = await import("./terrain.js");
+          brook(ses, c);
+        },
+      },
+      {
         text: "Trampelpfad entlang der Punkte (folgt dem Boden)",
         run: async () => {
           if (ses.pathPoints.length < 2) return err(ses.player, "Mindestens 2 Punkte setzen.");

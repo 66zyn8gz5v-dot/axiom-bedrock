@@ -31,6 +31,7 @@ export class BlockPermutation {
     if (/_log$/.test(id)) def.pillar_axis = "y";
     if (/_leaves$/.test(id)) def.persistent_bit = false;
     if (/^minecraft:(soul_)?lantern$/.test(id)) def.hanging = false;
+    if (id === "minecraft:leaf_litter" || id === "minecraft:pink_petals") def.growth = 0;
     if (id === "minecraft:pointed_dripstone") {
       def.dripstone_thickness = "tip";
       def.hanging = false;
