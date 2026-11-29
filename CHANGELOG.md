@@ -1,5 +1,13 @@
 # Änderungen
 
+## 0.120.0 – 30.11.2026 (nächtlicher Ausbau: Formen)
+- **Kirschblüten-Allee:** neue Form – auf den Anfang zielen und benutzen (Punkt A), dann auf das Ende (Punkt B,
+  mindestens 6 Blöcke entfernt, auch schräg). Es entsteht ein drei Blöcke breiter Weg aus Muster 1, der dem Boden
+  folgt, beidseits alle 5 Blöcke ein Kirschbaum mit breiter, hängender Krone; Rosablüten liegen unter den Bäumen und
+  vereinzelt auf dem Weg
+- **Steinlaternen-Weg:** neue Form – ebenfalls Punkt A → B. Trittsteine aus Muster 2 liegen bündig im Boden, alle
+  6 Blöcke steht im Wechsel links und rechts eine Gartenlaterne aus Muster 1. Radius Y = Schafthöhe der Laternen
+
 ## 0.119.0 – 29.11.2026 (nächtlicher Ausbau: Terraform)
 - **Biberdamm:** neu im Auswahl-Menü – eine Box-Auswahl über einen Bachlauf oder eine Senke aufziehen und in
   Fließrichtung (bachabwärts) schauen. Kurz vor dem unteren Ende entsteht quer ein Damm aus Stämmen und Schlamm,

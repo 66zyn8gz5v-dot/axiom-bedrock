@@ -244,8 +244,10 @@ Zwei Ausbau-Runden pro Nacht: 23 Uhr Terraform, 0 Uhr Formen. Die Punkte werden 
 - [x] **Tsukubai** (v0.116): Steinbecken mit Wasser, Bambusrohr, Kies, Moos und Trittsteinen
 - [x] **Teehaus** (v0.118): japanisches Haus auf Stelzen mit Veranda, Papierwänden, Schiebetür und Walmdach
 - [x] **Zen-Steingarten** (v0.118): geharkter Kies in Streifen und Ringen mit Felsgruppen und Moosinseln
-- [ ] **Kirschblüten-Allee**: Reihe Kirschbäume entlang Punkt A → B mit Weg und herabfallenden Blüten (Rosablüten am Boden)
-- [ ] **Steinlaternen-Weg**: Trittsteinpfad A → B mit Gartenlaternen im Wechsel links und rechts
+- [x] **Kirschblüten-Allee** (v0.120): Weg A → B mit Kirschbäumen beidseits und Rosablüten am Boden
+- [x] **Steinlaternen-Weg** (v0.120): Trittsteine A → B mit Gartenlaternen im Wechsel links und rechts
+- [ ] **Windrad (modern)**: schlanker weißer Turm mit Gondel und drei langen Rotorblättern, zu dir gedreht
+- [ ] **Schiffswrack**: halb im Boden versunkener, schräg liegender Holzrumpf mit gebrochenem Mast
 - [x] **Treppenturm mit Außentreppe** (v0.86): runder Turm, um den außen eine Treppe nach oben läuft
 
 ### Sonstiges

@@ -4423,6 +4423,46 @@ console.log("Teehaus & Zen-Garten");
   dim.blocks.clear();
 }
 
+console.log("Kirschblüten-Allee & Steinlaternen-Weg");
+{
+  dim.blocks.clear();
+  const oldP = ses.s.pattern;
+  const oldP2 = ses.s.pattern2;
+  ses.s.pattern = parsePattern("gravel");
+  const id = (x, y, z) => dim._get(x, y, z).type.id;
+  Object.assign(ses.s.shape, { type: "cherryalley", rx: 3, ry: 3, rz: 3 });
+  ses.shapeA = undefined;
+  await use("axiom:shape", { x: 0, y: 64, z: 0 });
+  check(!!ses.shapeA, "Kirschblüten-Allee: erster Klick merkt den Anfang");
+  await use("axiom:shape", { x: 2, y: 64, z: 0 });
+  check(player.messages.at(-1).includes("zu nah"), "Kirschblüten-Allee: zu kurz gibt einen Hinweis");
+  await use("axiom:shape", { x: 0, y: 64, z: 0 });
+  await roundTrip("Kirschblüten-Allee", () => use("axiom:shape", { x: 20, y: 64, z: 0 }));
+  await use("axiom:shape", { x: 0, y: 64, z: 0 });
+  await use("axiom:shape", { x: 20, y: 64, z: 0 });
+  check(id(10, 64, 0) === "minecraft:gravel" && id(10, 64, 1) === "minecraft:gravel" && id(10, 64, -1) === "minecraft:gravel" && id(10, 64, 2) === "minecraft:grass_block", "Kirschblüten-Allee: Weg drei Blöcke breit");
+  check(id(2, 65, 3) === "minecraft:cherry_log" && id(2, 68, 3) === "minecraft:cherry_log" && id(7, 65, -3) === "minecraft:cherry_log" && id(17, 66, 3) === "minecraft:cherry_log" && id(4, 65, 3) !== "minecraft:cherry_log", "Kirschblüten-Allee: Kirschbäume beidseits");
+  const m = {};
+  for (const [, p] of dim.blocks) m[p.type.id] = (m[p.type.id] ?? 0) + 1;
+  check((m["minecraft:cherry_leaves"] ?? 0) > 200 && (m["minecraft:pink_petals"] ?? 0) > 15, "Kirschblüten-Allee: Kronen und Blüten am Boden (" + m["minecraft:pink_petals"] + ")");
+  await undo();
+  dim.blocks.clear();
+  ses.s.pattern = parsePattern("stone_bricks");
+  ses.s.pattern2 = parsePattern("smooth_stone");
+  Object.assign(ses.s.shape, { type: "lanternpath" });
+  await use("axiom:shape", { x: 0, y: 64, z: 0 });
+  await roundTrip("Steinlaternen-Weg", () => use("axiom:shape", { x: 20, y: 64, z: 0 }));
+  await use("axiom:shape", { x: 0, y: 64, z: 0 });
+  await use("axiom:shape", { x: 20, y: 64, z: 0 });
+  check(id(0, 64, 0) === "minecraft:smooth_stone" && id(0, 64, -1) === "minecraft:smooth_stone" && id(2, 64, 1) === "minecraft:smooth_stone" && id(1, 64, 0) === "minecraft:grass_block" && id(2, 65, 0) === "minecraft:air", "Steinlaternen-Weg: Trittsteine bündig im Boden");
+  check(id(3, 65, 3) === "minecraft:stone_bricks" && id(3, 69, 3) === "minecraft:lantern" && id(9, 69, -3) === "minecraft:lantern" && id(15, 69, 3) === "minecraft:lantern" && id(9, 69, 3) === "minecraft:air", "Steinlaternen-Weg: Laternen im Wechsel links und rechts");
+  await undo();
+  ses.s.pattern = oldP;
+  ses.s.pattern2 = oldP2;
+  Object.assign(ses.s.shape, { type: "sphere", rx: 4, ry: 4, rz: 4 });
+  dim.blocks.clear();
+}
+
 console.log("Gespiegelte Kopie & Brücke");
 {
   dim.blocks.clear();

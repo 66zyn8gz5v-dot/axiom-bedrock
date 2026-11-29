@@ -4,7 +4,7 @@ import { formatPattern, isSolidId, picker, air } from "../core/pattern.js";
 import { markDirty } from "../core/state.js";
 import { markBlock, selContains, spawn } from "../core/selection.js";
 import { drawFrame } from "./builder.js";
-import { STAIR_DIRS, stairFor } from "./terrain.js";
+import { groundY, STAIR_DIRS, stairFor } from "./terrain.js";
 import { BlockPermutation, system } from "@minecraft/server";
 import { err, msg, target, targetOrAir } from "../core/util.js";
 import { cardinal, v } from "../core/vec.js";
@@ -39,6 +39,8 @@ export const SHAPES = /** @type {[string,string][]} */ ([
   ["gate", "Burgtor (Torhaus mit Bogen, Fallgitter, zwei Türme – zu dir gedreht)"],
   ["maya", "Maya-Pyramide (Stufen, Treppen an allen 4 Seiten, Tempel oben)"],
   ["lanterndome", "Kuppel mit Laterne (Tambour mit Fensterkranz, Kuppel, Türmchen obendrauf)"],
+  ["cherryalley", "Kirschblüten-Allee (Weg mit Kirschbäumen beidseits, Punkt A → B)"],
+  ["lanternpath", "Steinlaternen-Weg (Trittsteine mit Gartenlaternen im Wechsel, Punkt A → B)"],
   ["teahouse", "Teehaus (japanisches Haus auf Stelzen mit Veranda, Papierwänden und geschwungenem Dach)"],
   ["zengarden", "Zen-Steingarten (in die Box-Auswahl: geharkter Kies mit Felsen und Moosinseln)"],
   ["jpbridge", "Japanische Brücke (hoch gewölbte Holzbrücke mit rotem Geländer, Punkt A → B)"],
@@ -792,7 +794,7 @@ export function shapeBetween(c, A, B) {
 }
 
 /** Formen, die sich nicht zwischen zwei Punkte legen lassen. */
-const NO_AB = ["pillar", "disk", "spiral", "torus", "winding", "tower", "lighthouse", "well", "windmill", "straight", "pavilion", "temple", "lanterndome", "maya", "gate", "pagoda", "aqueduct", "cloister", "portal", "chandelier", "fountain", "outstair", "pantheon", "tunnel", "keep", "waterwheel", "campanile", "triumph", "amphitheater", "colonnade", "observatory", "stepwell", "greenhouse", "adcolumn", "drawbridge", "wellhouse", "ruin", "boathouse", "henge", "gardens", "stonebridge", "plaza", "market", "moat", "gardenlantern", "torii", "jpbridge", "tsukubai", "teahouse", "zengarden"];
+const NO_AB = ["pillar", "disk", "spiral", "torus", "winding", "tower", "lighthouse", "well", "windmill", "straight", "pavilion", "temple", "lanterndome", "maya", "gate", "pagoda", "aqueduct", "cloister", "portal", "chandelier", "fountain", "outstair", "pantheon", "tunnel", "keep", "waterwheel", "campanile", "triumph", "amphitheater", "colonnade", "observatory", "stepwell", "greenhouse", "adcolumn", "drawbridge", "wellhouse", "ruin", "boathouse", "henge", "gardens", "stonebridge", "plaza", "market", "moat", "gardenlantern", "torii", "jpbridge", "tsukubai", "teahouse", "zengarden", "cherryalley", "lanternpath"];
 
 /**
  * Zwei-Punkte-Modus: 1. Benutzen = Punkt A, 2. Benutzen = Punkt B und bauen.
@@ -1331,6 +1333,194 @@ function hashAt(a, b, c) {
 }
 
 /**
+ * Punkte einer geraden Linie A → B (auch schräg) mit seitlicher Normalen. Für Wege, die dem Boden folgen.
+ * @param {{x:number, z:number}} A @param {{x:number, z:number}} B
+ */
+function linePoints(A, B) {
+  const dx = B.x - A.x;
+  const dz = B.z - A.z;
+  const n = Math.max(Math.abs(dx), Math.abs(dz));
+  const len = Math.hypot(dx, dz) || 1;
+  const nx = -dz / len;
+  const nz = dx / len;
+  /** @type {{x:number, z:number, i:number}[]} */
+  const out = [];
+  for (let i = 0; i <= n; i++) out.push({ x: Math.round(A.x + (dx * i) / (n || 1)), z: Math.round(A.z + (dz * i) / (n || 1)), i });
+  return { pts: out, nx, nz, n };
+}
+
+/**
+ * Zwei-Punkt-Form vorbereiten: beim ersten Benutzen Punkt A merken, beim zweiten A und B zurückgeben.
+ * @param {import("../core/state.js").Session} ses @param {string} name
+ * @returns {{A:{x:number,y:number,z:number}, B:{x:number,y:number,z:number}} | undefined}
+ */
+function twoPoints(ses, name) {
+  const t = targetOrAir(ses.player, ses.s);
+  const p = t.hit ? t.adjacent : t.pos;
+  if (!ses.shapeA) {
+    ses.shapeA = p;
+    msg(ses.player, `${name}: Anfang (Punkt A) gesetzt – jetzt auf das Ende (Punkt B) zielen und benutzen.`);
+    return undefined;
+  }
+  const A = ses.shapeA;
+  ses.shapeA = undefined;
+  if (Math.hypot(p.x - A.x, p.z - A.z) < 6) {
+    err(ses.player, "Anfang und Ende liegen zu nah beieinander – mindestens 6 Blöcke.");
+    return undefined;
+  }
+  return { A, B: p };
+}
+
+/**
+ * Kirschblüten-Allee: Punkt A → B. Ein drei Blöcke breiter Weg aus Muster 1, der dem Boden folgt, links und rechts
+ * alle 5 Blöcke ein Kirschbaum mit breiter, leicht hängender Krone. Rosablüten liegen auf dem Boden unter den
+ * Bäumen und vereinzelt auf dem Weg (herabgefallen).
+ * @param {import("../core/state.js").Session} ses
+ */
+function buildCherryAlley(ses) {
+  const ab = twoPoints(ses, "Kirschblüten-Allee");
+  if (!ab) return;
+  const { A, B } = ab;
+  const { pts, nx, nz } = linePoints(A, B);
+  const path = picker(ses.s.pattern);
+  /** @type {Map<string, BlockPermutation>} */
+  const cache = new Map();
+  const P = (/** @type {string} */ id, /** @type {Record<string, any>} */ st = {}) => {
+    const k = id + JSON.stringify(st);
+    let p = cache.get(k);
+    if (!p) {
+      try {
+        p = BlockPermutation.resolve(id, st);
+      } catch {
+        p = BlockPermutation.resolve(id);
+      }
+      cache.set(k, p);
+    }
+    return p;
+  };
+  const DIRS = ["north", "east", "south", "west"];
+  const petals = (/** @type {number} */ r) => {
+    try {
+      return BlockPermutation.resolve("minecraft:pink_petals", { growth: Math.floor(r * 4), "minecraft:cardinal_direction": DIRS[Math.floor(r * 37) % 4] });
+    } catch {
+      return P("minecraft:pink_petals", { growth: Math.floor(r * 4) });
+    }
+  };
+  const h = (/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ s) => {
+    let v = (x * 73856093) ^ (z * 19349663) ^ (s * 83492791);
+    v = Math.imul(v ^ (v >>> 13), 1274126177);
+    return ((v ^ (v >>> 16)) >>> 0) / 4294967296;
+  };
+  const top = Math.max(A.y, B.y);
+  runEdit(ses.player, { label: "Kirschblüten-Allee", symmetry: true }, function* (es) {
+    const ground = (/** @type {number} */ x, /** @type {number} */ z) => groundY(es, x, z, top + 10, 30);
+    const free = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) => es.id(x, y, z) === "minecraft:air";
+    // Weg
+    for (const p of pts) {
+      for (let w = -1; w <= 1; w++) {
+        const x = Math.round(p.x + nx * w);
+        const z = Math.round(p.z + nz * w);
+        const g = ground(x, z);
+        if (g === null) continue;
+        es.set(x, g, z, path());
+        const above = es.id(x, g + 1, z);
+        if (above && above !== "minecraft:air" && !isSolidId(above)) es.set(x, g + 1, z, air());
+        if (h(x, z, 1) < 0.12 && free(x, g + 1, z)) es.set(x, g + 1, z, petals(h(x, z, 2)));
+      }
+    }
+    yield;
+    // Bäume beidseits
+    const log = P("minecraft:cherry_log");
+    const leaves = P("minecraft:cherry_leaves", { persistent_bit: true });
+    for (const p of pts) {
+      if (p.i % 5 !== 2) continue;
+      for (const side of [-1, 1]) {
+        const x = Math.round(p.x + nx * side * 3);
+        const z = Math.round(p.z + nz * side * 3);
+        const g = ground(x, z);
+        if (g === null) continue;
+        const th = 4 + Math.floor(h(x, z, 3) * 2);
+        for (let k = 1; k <= th; k++) es.set(x, g + k, z, log);
+        const cy = g + th;
+        // breite Krone: oben flach, am Rand hängende Zweige
+        for (let dx = -3; dx <= 3; dx++)
+          for (let dz = -3; dz <= 3; dz++)
+            for (let dy = -2; dy <= 2; dy++) {
+              const r = Math.hypot(dx, dz);
+              if (r > 3.2) continue;
+              const inCrown = (dy >= 0 && dy <= 1 && r <= 3.2 - dy * 0.8) || (dy === 2 && r <= 1.5) || (dy === -1 && r >= 1.5 && r <= 3.2) || (dy === -2 && r >= 2.5 && r <= 3.2 && h(x + dx, z + dz, 4) < 0.5);
+              if (!inCrown) continue;
+              if (free(x + dx, cy + dy, z + dz)) es.set(x + dx, cy + dy, z + dz, leaves);
+            }
+        // Blüten am Boden unter der Krone
+        for (let dx = -3; dx <= 3; dx++)
+          for (let dz = -3; dz <= 3; dz++) {
+            if (Math.hypot(dx, dz) > 3.2 || h(x + dx, z + dz, 5) > 0.4) continue;
+            const gg = ground(x + dx, z + dz);
+            if (gg === null || !free(x + dx, gg + 1, z + dz) || !/grass_block|dirt|podzol|moss/.test(es.id(x + dx, gg, z + dz) ?? "")) continue;
+            es.set(x + dx, gg + 1, z + dz, petals(h(x + dx, z + dz, 6)));
+          }
+        yield;
+      }
+    }
+  });
+}
+
+/**
+ * Steinlaternen-Weg: Punkt A → B. Trittsteine aus Muster 2 alle zwei Blöcke bündig im Boden, der dem Gelände folgt,
+ * und Gartenlaternen aus Muster 1 im Wechsel links und rechts (alle 6 Blöcke). Radius Y = Schafthöhe der Laternen.
+ * @param {import("../core/state.js").Session} ses
+ * @param {import("../core/state.js").Settings["shape"]} c
+ */
+function buildLanternPath(ses, c) {
+  const ab = twoPoints(ses, "Steinlaternen-Weg");
+  if (!ab) return;
+  const { A, B } = ab;
+  const { pts, nx, nz } = linePoints(A, B);
+  const stone = picker(ses.s.pattern);
+  const step = picker(ses.s.pattern2);
+  const Air = air();
+  /** @type {BlockPermutation} */
+  let light;
+  try {
+    light = BlockPermutation.resolve("minecraft:lantern", { hanging: false });
+  } catch {
+    light = BlockPermutation.resolve("minecraft:lantern");
+  }
+  const shaft = Math.max(1, Math.min(6, c.ry - 1));
+  const top = Math.max(A.y, B.y);
+  runEdit(ses.player, { label: "Steinlaternen-Weg", symmetry: true }, function* (es) {
+    const ground = (/** @type {number} */ x, /** @type {number} */ z) => groundY(es, x, z, top + 10, 30);
+    // Trittsteine: je zwei Blöcke breit, mit Lücke dazwischen
+    for (const p of pts) {
+      if (p.i % 2) continue;
+      for (const w of [0, p.i % 4 ? 1 : -1]) {
+        const x = Math.round(p.x + nx * w);
+        const z = Math.round(p.z + nz * w);
+        const g = ground(x, z);
+        if (g === null) continue;
+        es.set(x, g, z, step());
+        const above = es.id(x, g + 1, z);
+        if (above && above !== "minecraft:air" && !isSolidId(above)) es.set(x, g + 1, z, Air);
+      }
+    }
+    yield;
+    // Laternen im Wechsel links/rechts
+    let side = 1;
+    for (const p of pts) {
+      if (p.i % 6 !== 3) continue;
+      const x = Math.round(p.x + nx * side * 3);
+      const z = Math.round(p.z + nz * side * 3);
+      side = -side;
+      const g = ground(x, z);
+      if (g === null) continue;
+      lanternAt(es, x, g + 1, z, shaft, stone, light, Air);
+      yield;
+    }
+  });
+}
+
+/**
  * Teehaus: kleines japanisches Haus auf Stelzen. Boden aus Muster 1 mit umlaufender Veranda, Pfosten, Balken und
  * Stelzen aus Muster 2, Wände aus Birkenholz (unten) und weißen Papierwänden (Glasscheiben), eine breite Schiebetür
  * zu dir mit Stufen hinauf und ein Walmdach aus Schieferziegeln mit hochgezogenen Ecken.
@@ -1665,32 +1855,43 @@ function buildGardenLantern(ses, c) {
     light = BlockPermutation.resolve("minecraft:lantern");
   }
   runEdit(ses.player, { label: "Gartenlaterne", symmetry: true }, function* (es) {
-    const y0 = base.y;
-    // Sockel 3×3
-    for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) es.set(base.x + dx, y0, base.z + dz, stone());
-    // Schaft
-    for (let y = 1; y <= P; y++) es.set(base.x, y0 + y, base.z, stone());
-    // Auflageplatte 3×3
-    const yp = y0 + P + 1;
-    for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) es.set(base.x + dx, yp, base.z + dz, stone());
-    // Lichtkammer: Eckpfosten, offene Seiten, Laterne in der Mitte
-    for (let dx = -1; dx <= 1; dx++)
-      for (let dz = -1; dz <= 1; dz++) {
-        const corner = dx !== 0 && dz !== 0;
-        es.set(base.x + dx, yp + 1, base.z + dz, dx === 0 && dz === 0 ? light : corner ? stone() : A);
-      }
-    yield;
-    // Dach 5×5 ohne Ecken, Ecken eine Lage höher (geschwungen)
-    const yr = yp + 2;
-    for (let dx = -2; dx <= 2; dx++)
-      for (let dz = -2; dz <= 2; dz++) {
-        const corner = Math.abs(dx) === 2 && Math.abs(dz) === 2;
-        es.set(base.x + dx, corner ? yr + 1 : yr, base.z + dz, stone());
-      }
-    // obere Dachlage 3×3 und Knauf
-    for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) es.set(base.x + dx, yr + 1, base.z + dz, stone());
-    es.set(base.x, yr + 2, base.z, stone());
+    lanternAt(es, base.x, base.y, base.z, P, stone, light, A);
   });
+}
+
+/**
+ * Steinlaterne an eine Stelle setzen (Sockel auf Höhe y0).
+ * @param {import("../core/edit.js").EditSession} es
+ * @param {number} x @param {number} y0 @param {number} z
+ * @param {number} P Schafthöhe
+ * @param {() => BlockPermutation} stone
+ * @param {BlockPermutation} light
+ * @param {BlockPermutation} A
+ */
+function lanternAt(es, x, y0, z, P, stone, light, A) {
+  // Sockel 3×3
+  for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) es.set(x + dx, y0, z + dz, stone());
+  // Schaft
+  for (let y = 1; y <= P; y++) es.set(x, y0 + y, z, stone());
+  // Auflageplatte 3×3
+  const yp = y0 + P + 1;
+  for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) es.set(x + dx, yp, z + dz, stone());
+  // Lichtkammer: Eckpfosten, offene Seiten, Laterne in der Mitte
+  for (let dx = -1; dx <= 1; dx++)
+    for (let dz = -1; dz <= 1; dz++) {
+      const corner = dx !== 0 && dz !== 0;
+      es.set(x + dx, yp + 1, z + dz, dx === 0 && dz === 0 ? light : corner ? stone() : A);
+    }
+  // Dach 5×5 ohne Ecken, Ecken eine Lage höher (geschwungen)
+  const yr = yp + 2;
+  for (let dx = -2; dx <= 2; dx++)
+    for (let dz = -2; dz <= 2; dz++) {
+      const corner = Math.abs(dx) === 2 && Math.abs(dz) === 2;
+      es.set(x + dx, corner ? yr + 1 : yr, z + dz, stone());
+    }
+  // obere Dachlage 3×3 und Knauf
+  for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) es.set(x + dx, yr + 1, z + dz, stone());
+  es.set(x, yr + 2, z, stone());
 }
 
 /**
@@ -3628,6 +3829,8 @@ export const shapeTool = {
     if (c.type === "tsukubai") return buildTsukubai(ses);
     if (c.type === "teahouse") return buildTeahouse(ses, c);
     if (c.type === "zengarden") return buildZenGarden(ses);
+    if (c.type === "cherryalley") return buildCherryAlley(ses);
+    if (c.type === "lanternpath") return buildLanternPath(ses, c);
     if (c.type === "lanterndome") return buildLanternDome(ses, c);
     if (c.type === "maya") return buildMaya(ses, c);
     if (c.type === "gate") return buildGate(ses, c);
@@ -3683,9 +3886,9 @@ export const shapeTool = {
   },
   preview(ses) {
     const c = ses.s.shape;
-    if (["straight", "aqueduct", "tunnel", "colonnade", "stonebridge", "jpbridge"].includes(c.type) && ses.shapeA) markBlock(ses.player, "axiom:pos1", ses.shapeA);
+    if (["straight", "aqueduct", "tunnel", "colonnade", "stonebridge", "jpbridge", "cherryalley", "lanternpath"].includes(c.type) && ses.shapeA) markBlock(ses.player, "axiom:pos1", ses.shapeA);
     if (["temple", "cloister", "amphitheater", "greenhouse", "moat", "zengarden"].includes(c.type)) return; // die Auswahl ist schon sichtbar
-    if (["pillar", "winding", "tower", "lighthouse", "well", "windmill", "straight", "pavilion", "lanterndome", "maya", "gate", "pagoda", "aqueduct", "portal", "chandelier", "fountain", "outstair", "pantheon", "tunnel", "keep", "waterwheel", "campanile", "triumph", "colonnade", "observatory", "stepwell", "adcolumn", "drawbridge", "wellhouse", "ruin", "boathouse", "henge", "gardens", "stonebridge", "plaza", "market", "gardenlantern", "torii", "jpbridge", "tsukubai", "teahouse"].includes(c.type)) return markBlock(ses.player, "axiom:marker", center(ses));
+    if (["pillar", "winding", "tower", "lighthouse", "well", "windmill", "straight", "pavilion", "lanterndome", "maya", "gate", "pagoda", "aqueduct", "portal", "chandelier", "fountain", "outstair", "pantheon", "tunnel", "keep", "waterwheel", "campanile", "triumph", "colonnade", "observatory", "stepwell", "adcolumn", "drawbridge", "wellhouse", "ruin", "boathouse", "henge", "gardens", "stonebridge", "plaza", "market", "gardenlantern", "torii", "jpbridge", "tsukubai", "teahouse", "cherryalley", "lanternpath"].includes(c.type)) return markBlock(ses.player, "axiom:marker", center(ses));
     if (c.anchor === "sel") return; // die Auswahl ist schon sichtbar
     if (c.anchor === "ab") {
       // Punkt A und Linie zum Blickziel
