@@ -8,7 +8,7 @@ import { copySelection, freeClip, getClip, pasteClip, rotatedSize } from "./clip
 import { err, fmtNum, msg } from "./util.js";
 import { v, vmax, vmin } from "./vec.js";
 import { fbm } from "./noise.js";
-import { groundY, MESA_BANDS, surfaceFor } from "../tools/terrain.js";
+import { groundY, MESA_BANDS, STAIR_DIRS, surfaceFor } from "../tools/terrain.js";
 
 /** @param {import("./state.js").Session} ses */
 function need(ses) {
@@ -1285,6 +1285,276 @@ export function opAutumnForest(ses, o, rand = Math.random) {
       for (const [x, z] of cells) {
         put(x, g0 + 1, z, log);
         if (rand() < 0.4 && free(x, g0 + 2, z)) put(x, g0 + 2, z, P("minecraft:moss_carpet"));
+      }
+    }
+  });
+}
+
+/**
+ * Biberdamm in der Auswahl: in Fließrichtung schauen (Blickrichtung = bachabwärts). Kurz vor dem unteren Ende der
+ * Auswahl entsteht quer ein zwei Blöcke dicker Damm aus Stämmen und Schlamm, oben mit Wurzelgeflecht und Ästen
+ * (Zäune). Dahinter ist ein ovaler Teich aufgestaut (Wasserspiegel = mittlere Bodenhöhe), in dem eine Biberburg aus
+ * Stämmen und Schlamm aus dem Wasser ragt. Das Ufer wird bis zur Wasserhöhe dicht gemacht.
+ * @param {import("./state.js").Session} ses
+ * @param {{depth:number, lodge:boolean}} o depth = Teichtiefe, lodge = Biberburg bauen
+ * @param {{x:number, z:number}} dir Blickrichtung (Fließrichtung)
+ * @param {() => number} [rand]
+ */
+export function opBeaverDam(ses, o, dir, rand = Math.random) {
+  const sel = need(ses);
+  if (!sel) return;
+  const { min, max } = sel;
+  const alongX = Math.abs(dir.x) >= Math.abs(dir.z);
+  const s = (alongX ? dir.x : dir.z) >= 0 ? 1 : -1;
+  const La = alongX ? max.x - min.x + 1 : max.z - min.z + 1;
+  const Wb = alongX ? max.z - min.z + 1 : max.x - min.x + 1;
+  if (La < 10 || Wb < 7) return err(ses.player, "Die Auswahl ist zu klein – mindestens 10 Blöcke in Fließrichtung und 7 quer dazu.");
+  /** a = Abstand vom oberen Ende (bachaufwärts), b = quer @param {number} a @param {number} b */
+  const xz = (a, b) => (alongX ? [s > 0 ? min.x + a : max.x - a, min.z + b] : [min.x + b, s > 0 ? min.z + a : max.z - a]);
+  const damA = La - 3;
+  const ac = (La - 3) / 2;
+  const ra = ac - 0.5;
+  const bc = (Wb - 1) / 2;
+  const rb = Wb / 2 - 1.5;
+  const q = (/** @type {number} */ a, /** @type {number} */ b) => ((a - ac) / ra) ** 2 + ((b - bc) / rb) ** 2;
+  const depthMax = Math.max(1, Math.min(6, o.depth));
+  /** @type {Map<string, BlockPermutation>} */
+  const cache = new Map();
+  const P = (/** @type {string} */ id, /** @type {Record<string, any>} */ st = {}) => {
+    const k = id + JSON.stringify(st);
+    let p = cache.get(k);
+    if (!p) {
+      try {
+        p = BlockPermutation.resolve(id, st);
+      } catch {
+        p = BlockPermutation.resolve(id);
+      }
+      cache.set(k, p);
+    }
+    return p;
+  };
+  const crossAxis = alongX ? "z" : "x";
+  const LOGS = ["minecraft:oak_log", "minecraft:spruce_log", "minecraft:birch_log", "minecraft:dark_oak_log"];
+  const log = () => P(LOGS[Math.floor(rand() * LOGS.length)], { pillar_axis: crossAxis });
+  const A = air();
+  runEdit(ses.player, { label: "Biberdamm", region: { min, max } }, function* (es) {
+    /** @type {Map<string, number>} */
+    const G = new Map();
+    let sum = 0;
+    let cnt = 0;
+    for (let a = 0; a < La; a++)
+      for (let b = 0; b < Wb; b++) {
+        const [x, z] = xz(a, b);
+        const g = groundY(es, x, z, max.y, max.y - min.y);
+        if (g === null) continue;
+        G.set(a + "," + b, g);
+        if (q(a, b) <= 1) {
+          sum += g;
+          cnt++;
+        }
+      }
+    if (!cnt) return;
+    const wl = Math.round(sum / cnt);
+    if (wl + 2 > max.y || wl - depthMax - 1 < min.y) return;
+    yield;
+    // Teich und Ufer
+    for (let a = 0; a < damA; a++) {
+      for (let b = 0; b < Wb; b++) {
+        const g = G.get(a + "," + b);
+        if (g === undefined) continue;
+        const [x, z] = xz(a, b);
+        const qq = q(a, b);
+        if (qq <= 1) {
+          const depth = Math.max(1, Math.round(depthMax * (1 - qq)));
+          for (let y = Math.max(g, wl + 1); y > wl; y--) es.set(x, y, z, A);
+          const plant = es.id(x, Math.max(g, wl) + 1, z);
+          if (plant && plant !== "minecraft:air" && !isSolidId(plant)) es.set(x, Math.max(g, wl) + 1, z, A);
+          for (let y = wl - depth + 1; y <= wl; y++) es.set(x, y, z, P("minecraft:water"));
+          es.set(x, wl - depth, z, P(rand() < 0.5 ? "minecraft:mud" : "minecraft:dirt"));
+        } else if (g < wl) {
+          for (let y = g + 1; y < wl; y++) es.set(x, y, z, P("minecraft:dirt"));
+          es.set(x, wl, z, P("minecraft:grass_block"));
+        }
+      }
+      yield;
+    }
+    // Damm: zwei Reihen quer über die ganze Breite
+    for (let a = damA; a <= damA + 1; a++) {
+      for (let b = 0; b < Wb; b++) {
+        const [x, z] = xz(a, b);
+        // vom Teichgrund bis zur Wasserhöhe dicht aus Stämmen und Schlamm
+        for (let y = wl - depthMax; y <= wl; y++) es.set(x, y, z, rand() < 0.65 ? log() : P("minecraft:mud"));
+        // Krone: Wurzelgeflecht und Stämme, obenauf ein paar Äste
+        es.set(x, wl + 1, z, rand() < 0.45 ? P("minecraft:mangrove_roots") : log());
+        if (rand() < 0.3 && wl + 2 <= max.y) es.set(x, wl + 2, z, P(rand() < 0.5 ? "minecraft:oak_fence" : "minecraft:spruce_fence"));
+      }
+      yield;
+    }
+    // Biberburg: Kuppel aus Stämmen und Schlamm im Teich
+    if (o.lodge !== false) {
+      const la = Math.round(ac - ra / 3);
+      const lb = Math.round(bc);
+      for (let da = -2; da <= 2; da++)
+        for (let db = -2; db <= 2; db++) {
+          const dd = Math.hypot(da, db);
+          if (dd > 2.3) continue;
+          const a = la + da;
+          const b = lb + db;
+          if (q(a, b) > 1) continue;
+          const [x, z] = xz(a, b);
+          const top = wl + (dd < 0.5 ? 2 : dd < 1.5 ? 1 : 0);
+          for (let y = wl - depthMax; y <= top; y++) {
+            if (y <= wl && es.id(x, y, z) !== "minecraft:water") continue;
+            es.set(x, y, z, y === top && y > wl && rand() < 0.4 ? P("minecraft:mangrove_roots") : rand() < 0.6 ? log() : P("minecraft:mud"));
+          }
+        }
+    }
+  });
+}
+
+/**
+ * Steinbruch in der Auswahl: eine gestufte Abbaugrube von oben nach unten – jede Stufe ist um die Absatzbreite nach
+ * innen versetzt. Die freigelegten Wände bestehen aus Stein, Andesit und Tuff mit Erzadern (Kohle, Eisen, Kupfer,
+ * selten Gold), die Absätze aus Stein und Kies. Von einer Schmalseite führt eine Rampe aus Treppenstufen bis
+ * zum Grund, unten liegt auf Wunsch ein eingefasster Wassertümpel.
+ * @param {import("./state.js").Session} ses
+ * @param {{step:number, ores:number, water:boolean}} o step = Stufenhöhe, ores = Erzadern in %, water = Wasser am Grund
+ * @param {() => number} [rand]
+ */
+export function opQuarry(ses, o, rand = Math.random) {
+  const sel = need(ses);
+  if (!sel) return;
+  const { min, max } = sel;
+  const W = max.x - min.x + 1;
+  const D = max.z - min.z + 1;
+  if (Math.min(W, D) < 9) return err(ses.player, "Die Auswahl ist zu klein – mindestens 9 × 9 Blöcke.");
+  const step = Math.max(2, Math.min(6, o.step));
+  const ledge = 2;
+  const alongX = W >= D;
+  /** @type {Map<string, BlockPermutation>} */
+  const cache = new Map();
+  const P = (/** @type {string} */ id, /** @type {Record<string, any>} */ st = {}) => {
+    const k = id + JSON.stringify(st);
+    let p = cache.get(k);
+    if (!p) {
+      try {
+        p = BlockPermutation.resolve(id, st);
+      } catch {
+        p = BlockPermutation.resolve(id);
+      }
+      cache.set(k, p);
+    }
+    return p;
+  };
+  const ROCK = ["minecraft:stone", "minecraft:stone", "minecraft:andesite", "minecraft:tuff"];
+  const ORES = ["minecraft:coal_ore", "minecraft:coal_ore", "minecraft:iron_ore", "minecraft:copper_ore", "minecraft:iron_ore", "minecraft:gold_ore"];
+  const h3 = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ salt) => {
+    let v = (x * 73856093) ^ (y * 19349663) ^ (z * 83492791) ^ (salt * 2654435761);
+    v = Math.imul(v ^ (v >>> 13), 1274126177);
+    return ((v ^ (v >>> 16)) >>> 0) / 4294967296;
+  };
+  const seed = Math.floor(rand() * 100000);
+  /** Wandblock: Fels mit Erzadern (Adern als Klumpen aus 2×2×2-Zellen) */
+  const wall = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) => {
+    const cx = Math.floor(x / 2);
+    const cy = Math.floor(y / 2);
+    const cz = Math.floor(z / 2);
+    if (h3(cx, cy, cz, seed) * 100 < o.ores * 0.25) return P(ORES[Math.floor(h3(cx, cy, cz, seed + 1) * ORES.length)]);
+    return P(ROCK[Math.floor(h3(x, y, z, seed + 2) * ROCK.length)]);
+  };
+  const A = air();
+  runEdit(ses.player, { label: "Steinbruch", region: { min, max } }, function* (es) {
+    /** @type {Map<string, number>} */
+    const G = new Map();
+    let top = -Infinity;
+    for (let x = min.x; x <= max.x; x++)
+      for (let z = min.z; z <= max.z; z++) {
+        const g = groundY(es, x, z, max.y, max.y - min.y);
+        if (g === null) continue;
+        G.set(x + "," + z, g);
+        top = Math.max(top, Math.min(g, max.y));
+      }
+    if (top === -Infinity) return;
+    // Oberkante = niedrigster Rand, damit die oberste Stufe überall im Boden liegt
+    let rimLow = Infinity;
+    for (const [k, g] of G) {
+      const [x, z] = k.split(",").map(Number);
+      if (x === min.x || x === max.x || z === min.z || z === max.z) rimLow = Math.min(rimLow, g);
+    }
+    const ref = Math.min(top, rimLow);
+    const kMax = Math.max(1, Math.floor((ref - (min.y + 1)) / step));
+    const maxInset = Math.floor((Math.min(W, D) - 1) / 2);
+    const levelOf = (/** @type {number} */ x, /** @type {number} */ z) => {
+      const e = Math.min(x - min.x, max.x - x, z - min.z, max.z - z);
+      return Math.min(kMax, Math.floor(e / ledge), Math.floor(maxInset / ledge));
+    };
+    const kBot = Math.min(kMax, Math.floor(maxInset / ledge));
+    // Rampe: Streifen (3 breit) auf der Mittellinie der längeren Seite, fällt 1 Block pro Block bis zum Grund
+    const r0 = Math.floor(alongX ? (min.z + max.z) / 2 : (min.x + max.x) / 2) - 1;
+    const startU = alongX ? min.x + 1 : min.z + 1;
+    const floorOf = (/** @type {number} */ x, /** @type {number} */ z) => {
+      const k = levelOf(x, z);
+      let f = ref - k * step;
+      const w = alongX ? z : x;
+      const u = alongX ? x : z;
+      if (k > 0 && w >= r0 && w < r0 + 3) f = Math.max(f, Math.min(ref, ref - (u - startU) + 1));
+      return f;
+    };
+    const ramp = (/** @type {number} */ x, /** @type {number} */ z) => {
+      const w = alongX ? z : x;
+      const k = levelOf(x, z);
+      return k > 0 && w >= r0 && w < r0 + 3 && floorOf(x, z) > ref - k * step;
+    };
+    yield;
+    // Aushub und Absätze
+    let n = 0;
+    for (const [k, g] of G) {
+      const [x, z] = k.split(",").map(Number);
+      const f = floorOf(x, z);
+      if (f >= g) continue;
+      for (let y = Math.min(g + 1, max.y); y > f; y--) es.set(x, y, z, A);
+      es.set(x, f, z, ramp(x, z) ? P("minecraft:cobblestone") : P(h3(x, f, z, seed + 3) < 0.3 ? "minecraft:gravel" : "minecraft:stone"));
+      if (++n % 64 === 0) yield;
+    }
+    yield;
+    // Freigelegte Wände: zum tieferen Nachbarn hin Fels mit Erzadern
+    for (const [k] of G) {
+      const [x, z] = k.split(",").map(Number);
+      const f = Math.min(floorOf(x, z), G.get(k) ?? 0);
+      let low = f;
+      for (const [ox, oz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const nk = x + ox + "," + (z + oz);
+        if (!G.has(nk)) continue;
+        low = Math.min(low, floorOf(x + ox, z + oz));
+      }
+      for (let y = low + 1; y < f; y++) es.set(x, y, z, wall(x, y, z));
+      if (f > low && ref - f >= 1 && !ramp(x, z)) es.set(x, f, z, wall(x, f, z));
+      if (++n % 64 === 0) yield;
+    }
+    yield;
+    // Rampe mit Treppenstufen (steigt zum Anfang hin an)
+    const [dx, dz] = alongX ? [-1, 0] : [0, -1];
+    const dirId = STAIR_DIRS.find(([a, b]) => a === dx && b === dz)?.[2] ?? 0;
+    for (const [k] of G) {
+      const [x, z] = k.split(",").map(Number);
+      if (!ramp(x, z)) continue;
+      const f = floorOf(x, z);
+      const nf = floorOf(x + dx, z + dz);
+      if (nf > f && es.id(x, f + 1, z) === "minecraft:air") es.set(x, f + 1, z, P("minecraft:stone_stairs", { weirdo_direction: dirId, upside_down_bit: false }));
+    }
+    // Wasser am Grund: Tümpel im Boden der untersten Stufe, ringsum fester Boden
+    if (o.water !== false) {
+      const fy = ref - kBot * step;
+      for (const [k] of G) {
+        const [x, z] = k.split(",").map(Number);
+        const e = Math.min(x - min.x, max.x - x, z - min.z, max.z - z);
+        if (levelOf(x, z) !== kBot || ramp(x, z) || e < kBot * ledge + 1) continue;
+        let ok = true;
+        for (const [ox, oz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (ramp(x + ox, z + oz)) ok = false;
+        if (!ok || fy - 2 <= min.y) continue;
+        es.set(x, fy, z, P("minecraft:water"));
+        es.set(x, fy - 1, z, P("minecraft:water"));
+        es.set(x, fy - 2, z, P("minecraft:gravel"));
       }
     }
   });

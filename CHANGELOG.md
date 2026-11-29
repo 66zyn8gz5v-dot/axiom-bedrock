@@ -1,5 +1,14 @@
 # Änderungen
 
+## 0.119.0 – 29.11.2026 (nächtlicher Ausbau: Terraform)
+- **Biberdamm:** neu im Auswahl-Menü – eine Box-Auswahl über einen Bachlauf oder eine Senke aufziehen und in
+  Fließrichtung (bachabwärts) schauen. Kurz vor dem unteren Ende entsteht quer ein Damm aus Stämmen und Schlamm,
+  oben mit Wurzelgeflecht und Ästen; dahinter ist ein ovaler Teich aufgestaut, in dem eine Biberburg aus dem Wasser
+  ragt. Teichtiefe einstellbar, die Ufer werden dicht gemacht
+- **Steinbruch:** neu im Auswahl-Menü – gräbt eine gestufte Abbaugrube in die Auswahl. Die Wände bestehen aus Stein,
+  Andesit und Tuff mit Erzadern (Kohle, Eisen, Kupfer, selten Gold), von einer Schmalseite führt eine Rampe mit
+  Treppenstufen bis zum Grund, unten liegt ein eingefasster Wassertümpel. Stufenhöhe und Erzanteil einstellbar
+
 ## 0.118.0 – 29.11.2026 (nächtlicher Ausbau: Formen)
 - **Teehaus:** neue Form – auf den Boden zielen und benutzen. Es entsteht ein kleines japanisches Haus auf Stelzen:
   Boden mit umlaufender Veranda aus Muster 1, Pfosten, Balken und Stelzen aus Muster 2, Wände aus Birkenholz und

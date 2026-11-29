@@ -249,6 +249,36 @@ export async function selectionMenu(ses) {
       },
     },
     {
+      text: "Biberdamm bauen (in Fließrichtung schauen)",
+      run: async () => {
+        const c = ses.s.beaverDam;
+        const r = await new Modal("Biberdamm")
+          .slider("depth", "Tiefe des Teichs", 1, 6, 1, c.depth)
+          .toggle("lodge", "Biberburg im Teich", c.lodge)
+          .show(p);
+        if (!r) return;
+        Object.assign(c, r);
+        markDirty(ses);
+        const d = p.getViewDirection();
+        ops.opBeaverDam(ses, c, { x: d.x, z: d.z });
+      },
+    },
+    {
+      text: "Steinbruch graben (Stufen, Rampe, Erzadern)",
+      run: async () => {
+        const c = ses.s.quarry;
+        const r = await new Modal("Steinbruch")
+          .slider("step", "Höhe jeder Stufe", 2, 6, 1, c.step)
+          .slider("ores", "Erzadern in %", 0, 100, 10, c.ores)
+          .toggle("water", "Wasser am Grund", c.water)
+          .show(p);
+        if (!r) return;
+        Object.assign(c, r);
+        markDirty(ses);
+        ops.opQuarry(ses, c);
+      },
+    },
+    {
       text: "Lavafeld erzeugen",
       run: async () => {
         const c = ses.s.lavaField;

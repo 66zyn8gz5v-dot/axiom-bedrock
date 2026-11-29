@@ -87,6 +87,8 @@ export function defaultSettings() {
     lavaField: { cells: 6, pools: 30 },
     forestClearing: { clearing: 45, pond: 3, density: 80 },
     autumnForest: { density: 70, fallen: 40, litter: 50 },
+    beaverDam: { depth: 3, lodge: true },
+    quarry: { step: 3, ores: 40, water: true },
     landscape: { scale: 32, relief: 80, sea: 30, octaves: 4 },
     paste: { air: true, rotation: 0, mirror: "None", entities: false, offsetY: 0 },
     bulldozer: { radius: 0 },

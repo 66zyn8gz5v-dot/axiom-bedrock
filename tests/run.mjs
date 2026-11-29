@@ -1756,6 +1756,53 @@ console.log("Herbstwald");
   dim.blocks.clear();
 }
 
+console.log("Biberdamm & Steinbruch");
+{
+  dim.blocks.clear();
+  const id = (x, y, z) => dim._get(x, y, z).type.id;
+  let seed = 23;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  ses.sel = boxSel(dim.id, { x: 0, y: 58, z: 0 }, { x: 19, y: 70, z: 10 });
+  await roundTrip("Biberdamm", () => ops.opBeaverDam(ses, { depth: 3, lodge: true }, { x: 1, z: 0 }, rnd));
+  ops.opBeaverDam(ses, { depth: 3, lodge: true }, { x: 1, z: 0 }, rnd);
+  await drain();
+  const isDam = (b) => /_log$|^minecraft:mud$|mangrove_roots/.test(b);
+  check(id(10, 64, 5) === "minecraft:water" && id(10, 62, 5) === "minecraft:water" && id(10, 65, 5) === "minecraft:air", "Biberdamm: aufgestauter Teich");
+  check(isDam(id(17, 64, 5)) && isDam(id(18, 63, 0)) && isDam(id(17, 65, 10)) && id(19, 64, 5) === "minecraft:grass_block" && id(19, 65, 5) === "minecraft:air", "Biberdamm: Damm quer über die ganze Breite");
+  check(isDam(id(6, 66, 5)) && isDam(id(6, 64, 5)), "Biberdamm: Biberburg ragt aus dem Wasser");
+  let leak = 0;
+  let outside = 0;
+  for (const [k, p] of dim.blocks) {
+    const [x, y, z] = k.split(",").map(Number);
+    if (x < 0 || x > 19 || z < 0 || z > 10 || y < 58 || y > 70) outside++;
+    if (p.type.id === "minecraft:water") for (const [ox, oz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (id(x + ox, y, z + oz) === "minecraft:air") leak++;
+  }
+  check(leak === 0 && outside === 0, "Biberdamm: dicht, nur in der Auswahl (" + leak + ")");
+  await undo();
+  dim.blocks.clear();
+  ses.sel = boxSel(dim.id, { x: 0, y: 40, z: 0 }, { x: 20, y: 66, z: 14 });
+  await roundTrip("Steinbruch", () => ops.opQuarry(ses, { step: 3, ores: 100, water: true }, rnd));
+  ops.opQuarry(ses, { step: 3, ores: 100, water: true }, rnd);
+  await drain();
+  check(id(0, 64, 7) === "minecraft:grass_block" && id(1, 64, 7) === "minecraft:grass_block" && id(3, 62, 3) === "minecraft:air" && id(3, 61, 3) !== "minecraft:air", "Steinbruch: oberste Stufe am Rand");
+  check(id(14, 57, 7) === "minecraft:air" && ["minecraft:stone", "minecraft:gravel"].includes(id(14, 55, 7)) && id(12, 55, 7) === "minecraft:water" && id(12, 54, 7) === "minecraft:water", "Steinbruch: tiefster Absatz mit Wassertümpel");
+  const rockish = (b) => /stone$|andesite|tuff|_ore$/.test(b);
+  check(rockish(id(3, 59, 1)) || rockish(id(3, 60, 1)), "Steinbruch: freigelegte Felswand");
+  check(id(4, 62, 7) === "minecraft:cobblestone" && id(4, 63, 7) === "minecraft:stone_stairs" && id(8, 58, 7) === "minecraft:cobblestone", "Steinbruch: Rampe mit Stufen bis zum Grund");
+  const m = {};
+  let leak2 = 0;
+  for (const [k, p] of dim.blocks) {
+    m[p.type.id] = (m[p.type.id] ?? 0) + 1;
+    const [x, y, z] = k.split(",").map(Number);
+    if (p.type.id === "minecraft:water") for (const [ox, oz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (id(x + ox, y, z + oz) === "minecraft:air") leak2++;
+  }
+  const L = (s) => m["minecraft:" + s] ?? 0;
+  check(L("coal_ore") + L("iron_ore") + L("copper_ore") + L("gold_ore") > 10 && leak2 === 0, "Steinbruch: Erzadern, Wasser dicht (" + (L("coal_ore") + L("iron_ore")) + ")");
+  await undo();
+  ses.sel = undefined;
+  dim.blocks.clear();
+}
+
 console.log("Eishöhle & Blumenfelder");
 {
   dim.blocks.clear();

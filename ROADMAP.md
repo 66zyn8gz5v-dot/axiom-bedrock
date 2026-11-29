@@ -163,8 +163,10 @@ Zwei Ausbau-Runden pro Nacht: 23 Uhr Terraform, 0 Uhr Formen. Die Punkte werden 
 - [x] **Waldlichtung** (v0.115): dichter Wald in einer Auswahl mit runder Lichtung, Pilzen und Teich in der Mitte
 - [x] **Bachtal mit Trittsteinen** (v0.117): flacher Bach entlang der Pfad-Punkte mit Kieselufer, Trittsteinen und Schilf
 - [x] **Herbstwald** (v0.117): Wald mit bunten Kronen, Laubteppich, umgefallenen Stämmen und Kürbissen
-- [ ] **Biberdamm**: Damm aus Stämmen und Ästen quer über einen Bach, dahinter aufgestauter Teich
-- [ ] **Kiesgrube / Steinbruch**: gestufte Abbaugrube in eine Auswahl mit Rampe, freigelegten Erzadern und Wasser am Grund
+- [x] **Biberdamm** (v0.119): Damm aus Stämmen, Schlamm und Ästen, aufgestauter Teich mit Biberburg
+- [x] **Steinbruch** (v0.119): gestufte Abbaugrube mit Rampe, Erzadern und Wasser am Grund
+- [ ] **Felsenmeer**: Hang oder Fläche voller großer, runder, bemooster Felsblöcke (Blockhalde) in einer Auswahl
+- [ ] **Quelltopf**: kreisrunder, tiefer, klarer Quellsee mit türkisem Grund (Prismarin/Ton) und abfließendem Bach entlang der Pfad-Punkte
 
 ### Formen (Figuren) vertiefen
 - [x] **Vorschau vor dem Setzen** (v0.20): Partikel-Umriss der Form am Blickziel, erst der nächste Klick setzt sie
