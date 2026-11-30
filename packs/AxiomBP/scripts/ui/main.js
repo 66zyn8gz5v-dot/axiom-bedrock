@@ -279,6 +279,21 @@ export async function selectionMenu(ses) {
       },
     },
     {
+      text: "Felsenmeer (bemooste Felsblöcke) verteilen",
+      run: async () => {
+        const c = ses.s.boulderField;
+        const r = await new Modal("Felsenmeer")
+          .slider("density", "Dichte in %", 10, 100, 10, c.density)
+          .slider("size", "Größte Blöcke (Radius)", 1, 4, 1, c.size)
+          .slider("moss", "Moos in %", 0, 100, 10, c.moss)
+          .show(p);
+        if (!r) return;
+        Object.assign(c, r);
+        markDirty(ses);
+        ops.opBoulderField(ses, c);
+      },
+    },
+    {
       text: "Lavafeld erzeugen",
       run: async () => {
         const c = ses.s.lavaField;

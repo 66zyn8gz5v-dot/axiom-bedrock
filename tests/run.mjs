@@ -1497,6 +1497,40 @@ console.log("Bachtal");
   dim.blocks.clear();
 }
 
+console.log("Quelltopf");
+{
+  const { spring } = await import("../packs/AxiomBP/scripts/tools/terrain.js");
+  const id = (x, y, z) => dim._get(x, y, z).type.id;
+  dim.blocks.clear();
+  ses.pathPoints = [];
+  spring(ses, { radius: 5, depth: 8, width: 3 });
+  check(player.messages.at(-1).includes("Punkt"), "Quelltopf: ohne Punkte kommt ein Hinweis");
+  ses.pathPoints = [{ x: 0, y: 65, z: 0 }, { x: 16, y: 65, z: 0 }];
+  await roundTrip("Quelltopf", () => spring(ses, { radius: 5, depth: 8, width: 3 }));
+  spring(ses, { radius: 5, depth: 8, width: 3 });
+  await drain();
+  check(id(0, 64, 0) === "minecraft:water" && id(0, 57, 0) === "minecraft:water" && ["minecraft:prismarine", "minecraft:clay"].includes(id(0, 56, 0)) && id(0, 65, 0) === "minecraft:air", "Quelltopf: tiefer Trichter mit türkisem Grund");
+  check(id(4, 64, 3) === "minecraft:water" && id(-4, 62, 2) !== "minecraft:water" && id(-7, 64, 0) !== "minecraft:water", "Quelltopf: rund, zum Rand flacher");
+  check(id(11, 64, 0) === "minecraft:water" && id(14, 64, 0) === "minecraft:water" && id(11, 64, 4) !== "minecraft:water", "Quelltopf: Bach fließt ab");
+  let leak = 0;
+  const m = {};
+  for (const [k, p] of dim.blocks) {
+    m[p.type.id] = (m[p.type.id] ?? 0) + 1;
+    if (p.type.id !== "minecraft:water") continue;
+    const [x, y, z] = k.split(",").map(Number);
+    for (const [ox, oz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (id(x + ox, y, z + oz) === "minecraft:air") leak++;
+  }
+  check(leak === 0 && (m["minecraft:mossy_cobblestone"] ?? 0) >= 3, "Quelltopf: dicht, bemooste Steine am Rand (" + leak + ")");
+  await undo();
+  ses.pathPoints = [{ x: 0, y: 65, z: 0 }];
+  spring(ses, { radius: 3, depth: 5, width: 3 });
+  await drain();
+  check(id(0, 60, 0) === "minecraft:water" && id(6, 64, 0) !== "minecraft:water", "Quelltopf: mit nur einem Punkt ohne Bach");
+  await undo();
+  ses.pathPoints = [];
+  dim.blocks.clear();
+}
+
 console.log("Fjord");
 {
   const { fjord } = await import("../packs/AxiomBP/scripts/tools/terrain.js");
@@ -1798,6 +1832,33 @@ console.log("Biberdamm & Steinbruch");
   }
   const L = (s) => m["minecraft:" + s] ?? 0;
   check(L("coal_ore") + L("iron_ore") + L("copper_ore") + L("gold_ore") > 10 && leak2 === 0, "Steinbruch: Erzadern, Wasser dicht (" + (L("coal_ore") + L("iron_ore")) + ")");
+  await undo();
+  ses.sel = undefined;
+  dim.blocks.clear();
+}
+
+console.log("Felsenmeer");
+{
+  dim.blocks.clear();
+  let seed = 31;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  ses.sel = boxSel(dim.id, { x: 0, y: 60, z: 0 }, { x: 23, y: 72, z: 23 });
+  await roundTrip("Felsenmeer", () => ops.opBoulderField(ses, { density: 80, size: 3, moss: 60 }, rnd));
+  ops.opBoulderField(ses, { density: 80, size: 3, moss: 60 }, rnd);
+  await drain();
+  const m = {};
+  let rocks = 0;
+  let outside = 0;
+  for (const [k, p] of dim.blocks) {
+    const [x, y, z] = k.split(",").map(Number);
+    m[p.type.id] = (m[p.type.id] ?? 0) + 1;
+    if (x < 0 || x > 23 || z < 0 || z > 23 || y < 60 || y > 72) outside++;
+    if (y >= 65 && /stone|andesite|tuff/.test(p.type.id)) rocks++;
+  }
+  const L = (s) => m["minecraft:" + s] ?? 0;
+  check(rocks > 150, "Felsenmeer: viele Felsblöcke über dem Boden (" + rocks + ")");
+  check(L("moss_block") + L("moss_carpet") > 10 && L("mossy_cobblestone") > 10, "Felsenmeer: bemoost");
+  check(L("fern") + L("gravel") + L("coarse_dirt") > 20 && outside === 0, "Felsenmeer: Boden dazwischen, nur in der Auswahl");
   await undo();
   ses.sel = undefined;
   dim.blocks.clear();

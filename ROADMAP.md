@@ -165,8 +165,10 @@ Zwei Ausbau-Runden pro Nacht: 23 Uhr Terraform, 0 Uhr Formen. Die Punkte werden 
 - [x] **Herbstwald** (v0.117): Wald mit bunten Kronen, Laubteppich, umgefallenen Stämmen und Kürbissen
 - [x] **Biberdamm** (v0.119): Damm aus Stämmen, Schlamm und Ästen, aufgestauter Teich mit Biberburg
 - [x] **Steinbruch** (v0.119): gestufte Abbaugrube mit Rampe, Erzadern und Wasser am Grund
-- [ ] **Felsenmeer**: Hang oder Fläche voller großer, runder, bemooster Felsblöcke (Blockhalde) in einer Auswahl
-- [ ] **Quelltopf**: kreisrunder, tiefer, klarer Quellsee mit türkisem Grund (Prismarin/Ton) und abfließendem Bach entlang der Pfad-Punkte
+- [x] **Felsenmeer** (v0.121): große, runde, bemooste Felsblöcke dicht an dicht in einer Auswahl
+- [x] **Quelltopf** (v0.121): tiefer, klarer Quellsee mit türkisem Grund und abfließendem Bach
+- [ ] **Sandsteinbögen (Arches)**: natürliche Felsbögen aus rotem Sandstein auf einer Wüstenfläche in einer Auswahl
+- [ ] **Sumpfzypressen-Bayou**: flaches, trübes Wasser mit Mangroven-Wurzeln, Seerosen und hohen Bäumen mit Ranken
 
 ### Formen (Figuren) vertiefen
 - [x] **Vorschau vor dem Setzen** (v0.20): Partikel-Umriss der Form am Blickziel, erst der nächste Klick setzt sie

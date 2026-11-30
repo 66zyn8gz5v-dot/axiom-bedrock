@@ -1561,6 +1561,84 @@ export function opQuarry(ses, o, rand = Math.random) {
 }
 
 /**
+ * Felsenmeer (Blockhalde) in der Auswahl: auf dem vorhandenen Boden liegen viele große, runde Felsblöcke aus Stein,
+ * Andesit, Bruchstein und Tuff, halb eingesunken und dicht an dicht. Oben auf den Blöcken wächst Moos (Moosblock,
+ * Moosteppich), dazwischen Farne, grobe Erde und Kies.
+ * @param {import("./state.js").Session} ses
+ * @param {{density:number, size:number, moss:number}} o density = Dichte in %, size = größter Radius, moss = Moos in %
+ * @param {() => number} [rand]
+ */
+export function opBoulderField(ses, o, rand = Math.random) {
+  const sel = need(ses);
+  if (!sel) return;
+  const { min, max } = sel;
+  const sx = max.x - min.x + 1;
+  const sz = max.z - min.z + 1;
+  if (sx < 6 || sz < 6) return err(ses.player, "Die Auswahl ist zu klein – mindestens 6 × 6 Blöcke.");
+  const Rmax = Math.max(1, Math.min(4, o.size));
+  const ROCK = ["minecraft:stone", "minecraft:andesite", "minecraft:cobblestone", "minecraft:tuff", "minecraft:stone"];
+  const P = (/** @type {string} */ id) => BlockPermutation.resolve(id);
+  runEdit(ses.player, { label: "Felsenmeer", region: { min, max } }, function* (es) {
+    /** @type {Map<string, number>} */
+    const G = new Map();
+    for (let x = min.x; x <= max.x; x++)
+      for (let z = min.z; z <= max.z; z++) {
+        const g = groundY(es, x, z, max.y, max.y - min.y);
+        if (g !== null && g < max.y) G.set(x + "," + z, g);
+      }
+    yield;
+    const put = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {BlockPermutation} */ b) => {
+      if (selContains(sel, x, y, z)) es.set(x, y, z, b);
+    };
+    // Boden zwischen den Blöcken
+    for (const [k, g] of G) {
+      const [x, z] = k.split(",").map(Number);
+      if (!/^minecraft:(grass_block|dirt|podzol)$/.test(es.id(x, g, z) ?? "")) continue;
+      const r = rand();
+      if (r < 0.2) put(x, g, z, P(r < 0.12 ? "minecraft:coarse_dirt" : "minecraft:gravel"));
+      else if (r < 0.32 && es.id(x, g + 1, z) === "minecraft:air") put(x, g + 1, z, P("minecraft:fern"));
+    }
+    yield;
+    // Felsblöcke: zufällige Mittelpunkte, Abstand ≈ Summe der Radien (leicht überlappend)
+    /** @type {{x:number, z:number, r:number}[]} */
+    const placed = [];
+    const tries = Math.round((sx * sz * o.density) / (Rmax * Rmax * 6));
+    let n = 0;
+    for (let i = 0; i < tries; i++) {
+      const r = 1 + rand() * (Rmax - 1) + 0.4;
+      const cx = min.x + r * 0.6 + rand() * (sx - 1 - r * 1.2);
+      const cz = min.z + r * 0.6 + rand() * (sz - 1 - r * 1.2);
+      if (!placed.every((p) => Math.hypot(p.x - cx, p.z - cz) >= (p.r + r) * 0.8)) continue;
+      const g = G.get(Math.round(cx) + "," + Math.round(cz));
+      if (g === undefined) continue;
+      placed.push({ x: cx, z: cz, r });
+      const cy = g + 1 + r * 0.2 - 0.6; // halb eingesunken
+      const ry = r * 0.8;
+      const rock = ROCK[Math.floor(rand() * ROCK.length)];
+      const R = Math.ceil(r);
+      for (let dx = -R; dx <= R; dx++)
+        for (let dz = -R; dz <= R; dz++) {
+          const x = Math.round(cx) + dx;
+          const z = Math.round(cz) + dz;
+          let topY = -Infinity;
+          for (let y = Math.floor(cy - ry); y <= Math.ceil(cy + ry); y++) {
+            const q = ((x - cx) / r) ** 2 + ((y - cy) / ry) ** 2 + ((z - cz) / r) ** 2;
+            if (q > 1) continue;
+            put(x, y, z, P(rand() < 0.2 ? "minecraft:mossy_cobblestone" : rock));
+            topY = Math.max(topY, y);
+          }
+          // Moos auf der Oberseite
+          if (topY > -Infinity && selContains(sel, x, topY, z) && rand() * 100 < o.moss) {
+            if (rand() < 0.5) put(x, topY, z, P("minecraft:moss_block"));
+            else if (es.id(x, topY + 1, z) === "minecraft:air") put(x, topY + 1, z, P("minecraft:moss_carpet"));
+          }
+        }
+      if (++n % 4 === 0) yield;
+    }
+  });
+}
+
+/**
  * Lavafeld in der Auswahl: ein erkaltetes, buckliges Lavafeld aus Basalt, Schwarzstein und glattem Basalt, durchzogen
  * von glühenden Rissen aus Magma in einem Vieleck-Muster, dazu kleine Lavatümpel. Die Auswahl wird neu gefüllt.
  * @param {import("./state.js").Session} ses

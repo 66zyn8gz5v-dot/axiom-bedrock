@@ -1,5 +1,14 @@
 # Änderungen
 
+## 0.121.0 – 30.11.2026 (nächtlicher Ausbau: Terraform)
+- **Quelltopf:** neu im Pfad-Menü – den ersten Punkt auf die Quelle setzen, weitere Punkte bachabwärts. Am ersten
+  Punkt entsteht ein kreisrunder, trichterförmig tiefer, klarer Quellsee mit türkisem Grund aus Prismarin und Ton,
+  am Rand liegen bemooste Steine und Farne. Bei mehr als einem Punkt fließt ein Bach ab. Radius, Tiefe und
+  Bachbreite sind einstellbar, die Ufer werden dicht gemacht
+- **Felsenmeer:** neu im Auswahl-Menü – auf dem vorhandenen Boden liegen viele große, runde, halb eingesunkene
+  Felsblöcke aus Stein, Andesit, Bruchstein und Tuff dicht an dicht, oben mit Moos bewachsen, dazwischen Farne,
+  Kies und grobe Erde. Dichte, Größe der Blöcke und Moos sind einstellbar
+
 ## 0.120.0 – 30.11.2026 (nächtlicher Ausbau: Formen)
 - **Kirschblüten-Allee:** neue Form – auf den Anfang zielen und benutzen (Punkt A), dann auf das Ende (Punkt B,
   mindestens 6 Blöcke entfernt, auch schräg). Es entsteht ein drei Blöcke breiter Weg aus Muster 1, der dem Boden
