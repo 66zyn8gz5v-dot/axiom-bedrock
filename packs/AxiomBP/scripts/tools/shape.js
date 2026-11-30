@@ -39,6 +39,8 @@ export const SHAPES = /** @type {[string,string][]} */ ([
   ["gate", "Burgtor (Torhaus mit Bogen, Fallgitter, zwei Türme – zu dir gedreht)"],
   ["maya", "Maya-Pyramide (Stufen, Treppen an allen 4 Seiten, Tempel oben)"],
   ["lanterndome", "Kuppel mit Laterne (Tambour mit Fensterkranz, Kuppel, Türmchen obendrauf)"],
+  ["windturbine", "Windrad (moderner weißer Turm, Gondel, drei Rotorblätter zu dir)"],
+  ["shipwreck", "Schiffswrack (gekippter Holzrumpf halb im Boden, gebrochener Mast)"],
   ["cherryalley", "Kirschblüten-Allee (Weg mit Kirschbäumen beidseits, Punkt A → B)"],
   ["lanternpath", "Steinlaternen-Weg (Trittsteine mit Gartenlaternen im Wechsel, Punkt A → B)"],
   ["teahouse", "Teehaus (japanisches Haus auf Stelzen mit Veranda, Papierwänden und geschwungenem Dach)"],
@@ -794,7 +796,7 @@ export function shapeBetween(c, A, B) {
 }
 
 /** Formen, die sich nicht zwischen zwei Punkte legen lassen. */
-const NO_AB = ["pillar", "disk", "spiral", "torus", "winding", "tower", "lighthouse", "well", "windmill", "straight", "pavilion", "temple", "lanterndome", "maya", "gate", "pagoda", "aqueduct", "cloister", "portal", "chandelier", "fountain", "outstair", "pantheon", "tunnel", "keep", "waterwheel", "campanile", "triumph", "amphitheater", "colonnade", "observatory", "stepwell", "greenhouse", "adcolumn", "drawbridge", "wellhouse", "ruin", "boathouse", "henge", "gardens", "stonebridge", "plaza", "market", "moat", "gardenlantern", "torii", "jpbridge", "tsukubai", "teahouse", "zengarden", "cherryalley", "lanternpath"];
+const NO_AB = ["pillar", "disk", "spiral", "torus", "winding", "tower", "lighthouse", "well", "windmill", "straight", "pavilion", "temple", "lanterndome", "maya", "gate", "pagoda", "aqueduct", "cloister", "portal", "chandelier", "fountain", "outstair", "pantheon", "tunnel", "keep", "waterwheel", "campanile", "triumph", "amphitheater", "colonnade", "observatory", "stepwell", "greenhouse", "adcolumn", "drawbridge", "wellhouse", "ruin", "boathouse", "henge", "gardens", "stonebridge", "plaza", "market", "moat", "gardenlantern", "torii", "jpbridge", "tsukubai", "teahouse", "zengarden", "cherryalley", "lanternpath", "windturbine", "shipwreck"];
 
 /**
  * Zwei-Punkte-Modus: 1. Benutzen = Punkt A, 2. Benutzen = Punkt B und bauen.
@@ -1330,6 +1332,152 @@ function hashAt(a, b, c) {
   let h = (a * 374761393 + b * 668265263 + c * 1442695041) | 0;
   h = Math.imul(h ^ (h >>> 13), 1274126177);
   return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+}
+
+/**
+ * Modernes Windrad: auf den Boden zielen. Fundament aus Glattstein, schlanker Turm aus Muster 1 (unten breiter),
+ * oben eine Gondel mit roter Warnleuchte, vorn zu dir die Nabe aus Muster 2 und drei lange Rotorblätter (eins nach
+ * oben) aus Muster 1. Radius Y = Turmhöhe (× 4), Radius X = Blattlänge (× 2).
+ * @param {import("../core/state.js").Session} ses
+ * @param {import("../core/state.js").Settings["shape"]} c
+ */
+function buildWindTurbine(ses, c) {
+  const t = targetOrAir(ses.player, ses.s);
+  const base = t.hit ? t.adjacent : t.pos;
+  const d = cardinal(ses.player.getViewDirection(), true);
+  const H = Math.max(12, Math.min(60, 4 * c.ry));
+  const Lb = Math.max(5, Math.min(30, 2 * c.rx));
+  const white = picker(ses.s.pattern);
+  const hub = picker(ses.s.pattern2);
+  const P = (/** @type {string} */ id) => BlockPermutation.resolve(id);
+  const sx = -d.z;
+  const sz = d.x;
+  // l = seitlich, f = zum Spieler hin
+  const at = (/** @type {number} */ l, /** @type {number} */ f) => [base.x + sx * l - d.x * f, base.z + sz * l - d.z * f];
+  const top = base.y + H;
+  runEdit(ses.player, { label: "Windrad", symmetry: true }, function* (es) {
+    const put = (/** @type {number} */ l, /** @type {number} */ f, /** @type {number} */ y, /** @type {BlockPermutation} */ b) => {
+      const [x, z] = at(l, f);
+      es.set(x, y, z, b);
+    };
+    // Fundament 5×5 im Boden
+    for (let l = -2; l <= 2; l++) for (let f = -2; f <= 2; f++) put(l, f, base.y - 1, P("minecraft:smooth_stone"));
+    // Turm: unteres Viertel als Kreuz (breiter), darüber eine Säule
+    for (let y = base.y; y < top; y++) {
+      put(0, 0, y, white());
+      if (y - base.y < H / 4) for (const [l, f] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) put(l, f, y, white());
+    }
+    yield;
+    // Gondel: 4 lang (nach hinten), 2 hoch, Warnleuchte oben
+    for (let f = -2; f <= 1; f++) for (let y = top; y <= top + 1; y++) put(0, f, y, white());
+    put(0, -1, top + 2, P("minecraft:red_concrete"));
+    // Rotorblätter in der Ebene vor der Gondel: 90°, 210°, 330°
+    for (const deg of [90, 210, 330]) {
+      const a = (deg * Math.PI) / 180;
+      const cl = Math.cos(a);
+      const cy = Math.sin(a);
+      for (let k = 1; k <= Lb * 2; k++) {
+        const r = k / 2;
+        const l = Math.round(r * cl);
+        const y = top + Math.round(r * cy);
+        put(l, 2, y, white());
+        // breite Blattwurzel
+        if (r <= Lb / 3) put(Math.round(r * cl - cy), 2, top + Math.round(r * cy + cl), white());
+      }
+      yield;
+    }
+    // Nabe vorn (zuletzt, damit die Blattwurzeln sie nicht überdecken)
+    put(0, 2, top, hub());
+  });
+}
+
+/**
+ * Schiffswrack: auf den Boden (z.B. Strand) zielen. Ein Holzrumpf aus Muster 1 liegt quer vor dir, zur Seite gekippt
+ * und halb im Boden versunken. Bug spitz, Heck gerade, im Rumpf Löcher und Reste eines Decks, eine Truhe, ein
+ * abgebrochener Mast aus Muster 2 und daneben das umgestürzte Mast-Oberteil.
+ * Radius X = halbe Länge (× 2), Radius Z = halbe Breite, Radius Y = Rumpfhöhe.
+ * @param {import("../core/state.js").Session} ses
+ * @param {import("../core/state.js").Settings["shape"]} c
+ */
+function buildShipwreck(ses, c) {
+  const t = targetOrAir(ses.player, ses.s);
+  const base = t.hit ? t.adjacent : t.pos;
+  const d = cardinal(ses.player.getViewDirection(), true);
+  const L = Math.max(6, Math.min(24, 2 * c.rx));
+  const W = Math.max(2, Math.min(6, c.rz));
+  const Hh = Math.max(3, Math.min(8, c.ry));
+  const hull = picker(ses.s.pattern);
+  const mast = picker(ses.s.pattern2);
+  const A = air();
+  const sx = -d.z;
+  const sz = d.x;
+  // l = Längsachse des Rumpfs (quer vor dir), f = zum Spieler hin
+  const at = (/** @type {number} */ l, /** @type {number} */ f) => [base.x + sx * l - d.x * f, base.z + sz * l - d.z * f];
+  const g = base.y - 1;
+  const sink = Math.max(1, Math.round(Hh * 0.4));
+  const yb = g - sink + 1; // Kiel
+  const phi = (25 * Math.PI) / 180; // Schlagseite
+  const cs = Math.cos(phi);
+  const sn = Math.sin(phi);
+  const taper = (/** @type {number} */ l) => (l > 0 ? Math.sqrt(Math.max(0, 1 - (l / (L + 0.5)) ** 2)) : 1);
+  const wOut = (/** @type {number} */ hy, /** @type {number} */ l) => taper(l) * W * (0.45 + 0.55 * Math.sqrt(Math.max(0, hy) / Hh));
+  const h = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) => {
+    let v = (x * 73856093) ^ (y * 19349663) ^ (z * 83492791);
+    v = Math.imul(v ^ (v >>> 13), 1274126177);
+    return ((v ^ (v >>> 16)) >>> 0) / 4294967296;
+  };
+  const span = W + Hh + 2;
+  runEdit(ses.player, { label: "Schiffswrack", symmetry: true }, function* (es) {
+    for (let l = -L; l <= L; l++) {
+      for (let f = -span; f <= span; f++)
+        for (let y = yb - 1; y <= yb + span; y++) {
+          // in das gekippte Rumpf-System umrechnen
+          const dy = y - yb;
+          const hf = f * cs + dy * sn;
+          const hy = -f * sn + dy * cs;
+          if (hy < -0.5 || hy > Hh + 0.5) continue;
+          const wo = wOut(hy, l);
+          if (wo < 0.5 || Math.abs(hf) > wo) continue;
+          const inner = Math.abs(hf) <= wo - 1 && hy >= 0.5 && l > -L && wo >= 1.5;
+          const [x, z] = at(l, f);
+          if (inner) {
+            // Deckreste ganz oben, sonst innen frei (unter dem Boden bleibt Sand/Erde)
+            if (hy > Hh - 0.5 && h(x, y, z) < 0.45) es.set(x, y, z, hull());
+            else if (y > g) es.set(x, y, z, A);
+            continue;
+          }
+          // Hülle mit Löchern (oben mehr)
+          if (y > g && h(x, y, z) < 0.08 + 0.25 * (hy / Hh)) continue;
+          es.set(x, y, z, hull());
+        }
+      yield;
+    }
+    // Truhe am Boden im Inneren
+    const [cx, cz] = at(-2, 0);
+    let cy = g + 1;
+    while (cy < yb + span && es.id(cx, cy, cz) !== "minecraft:air") cy++;
+    es.set(cx, cy, cz, BlockPermutation.resolve("minecraft:chest"));
+    // Abgebrochener Mast (im gekippten System senkrecht)
+    for (let hy = 0; hy <= Hh + 4; hy++) {
+      const y = yb + Math.round(hy * cs);
+      const f = -Math.round(hy * sn);
+      const [x, z] = at(1, f);
+      es.set(x, y, z, mast());
+    }
+    // Umgestürztes Mast-Oberteil daneben am Boden, quer zum Rumpf
+    const axis = sx !== 0 ? "z" : "x";
+    for (let k = 0; k < Hh + 3; k++) {
+      const [x, z] = at(1 + 2, W + 3 + k);
+      const gg = groundY(es, x, z, g + 8, 16) ?? g;
+      let p;
+      try {
+        p = BlockPermutation.resolve(ses.s.pattern2[0]?.id ?? "minecraft:spruce_log", { pillar_axis: axis });
+      } catch {
+        p = mast();
+      }
+      es.set(x, gg + 1, z, p);
+    }
+  });
 }
 
 /**
@@ -3831,6 +3979,8 @@ export const shapeTool = {
     if (c.type === "zengarden") return buildZenGarden(ses);
     if (c.type === "cherryalley") return buildCherryAlley(ses);
     if (c.type === "lanternpath") return buildLanternPath(ses, c);
+    if (c.type === "windturbine") return buildWindTurbine(ses, c);
+    if (c.type === "shipwreck") return buildShipwreck(ses, c);
     if (c.type === "lanterndome") return buildLanternDome(ses, c);
     if (c.type === "maya") return buildMaya(ses, c);
     if (c.type === "gate") return buildGate(ses, c);
@@ -3888,7 +4038,7 @@ export const shapeTool = {
     const c = ses.s.shape;
     if (["straight", "aqueduct", "tunnel", "colonnade", "stonebridge", "jpbridge", "cherryalley", "lanternpath"].includes(c.type) && ses.shapeA) markBlock(ses.player, "axiom:pos1", ses.shapeA);
     if (["temple", "cloister", "amphitheater", "greenhouse", "moat", "zengarden"].includes(c.type)) return; // die Auswahl ist schon sichtbar
-    if (["pillar", "winding", "tower", "lighthouse", "well", "windmill", "straight", "pavilion", "lanterndome", "maya", "gate", "pagoda", "aqueduct", "portal", "chandelier", "fountain", "outstair", "pantheon", "tunnel", "keep", "waterwheel", "campanile", "triumph", "colonnade", "observatory", "stepwell", "adcolumn", "drawbridge", "wellhouse", "ruin", "boathouse", "henge", "gardens", "stonebridge", "plaza", "market", "gardenlantern", "torii", "jpbridge", "tsukubai", "teahouse", "cherryalley", "lanternpath"].includes(c.type)) return markBlock(ses.player, "axiom:marker", center(ses));
+    if (["pillar", "winding", "tower", "lighthouse", "well", "windmill", "straight", "pavilion", "lanterndome", "maya", "gate", "pagoda", "aqueduct", "portal", "chandelier", "fountain", "outstair", "pantheon", "tunnel", "keep", "waterwheel", "campanile", "triumph", "colonnade", "observatory", "stepwell", "adcolumn", "drawbridge", "wellhouse", "ruin", "boathouse", "henge", "gardens", "stonebridge", "plaza", "market", "gardenlantern", "torii", "jpbridge", "tsukubai", "teahouse", "cherryalley", "lanternpath", "windturbine", "shipwreck"].includes(c.type)) return markBlock(ses.player, "axiom:marker", center(ses));
     if (c.anchor === "sel") return; // die Auswahl ist schon sichtbar
     if (c.anchor === "ab") {
       // Punkt A und Linie zum Blickziel

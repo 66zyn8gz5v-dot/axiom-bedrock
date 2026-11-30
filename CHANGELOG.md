@@ -1,5 +1,14 @@
 # Änderungen
 
+## 0.122.0 – 01.12.2026 (nächtlicher Ausbau: Formen)
+- **Windrad:** neue Form – auf den Boden zielen und benutzen. Es entsteht ein modernes Windrad: Fundament aus
+  Glattstein, schlanker Turm aus Muster 1 (unten breiter), oben die Gondel mit roter Warnleuchte, vorn die Nabe aus
+  Muster 2 und drei lange Rotorblätter, die zu dir zeigen. Radius Y × 4 = Turmhöhe, Radius X × 2 = Blattlänge
+- **Schiffswrack:** neue Form – z.B. auf einen Strand zielen. Ein Holzrumpf aus Muster 1 liegt quer vor dir, zur
+  Seite gekippt und halb im Boden versunken: spitzer Bug, gerades Heck, Löcher, Reste des Decks, eine Truhe, ein
+  abgebrochener Mast aus Muster 2 und daneben das umgestürzte Mast-Oberteil. Radius X × 2 = Länge, Radius Z =
+  halbe Breite, Radius Y = Rumpfhöhe
+
 ## 0.121.0 – 30.11.2026 (nächtlicher Ausbau: Terraform)
 - **Quelltopf:** neu im Pfad-Menü – den ersten Punkt auf die Quelle setzen, weitere Punkte bachabwärts. Am ersten
   Punkt entsteht ein kreisrunder, trichterförmig tiefer, klarer Quellsee mit türkisem Grund aus Prismarin und Ton,

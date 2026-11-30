@@ -4524,6 +4524,60 @@ console.log("Kirschblüten-Allee & Steinlaternen-Weg");
   dim.blocks.clear();
 }
 
+console.log("Windrad & Schiffswrack");
+{
+  dim.blocks.clear();
+  const oldP = ses.s.pattern;
+  const oldP2 = ses.s.pattern2;
+  const oldView = player.view;
+  player.view = { x: 0, y: 0, z: 1 };
+  ses.s.pattern = parsePattern("white_concrete");
+  ses.s.pattern2 = parsePattern("light_gray_concrete");
+  const id = (x, y, z) => dim._get(x, y, z).type.id;
+  const Wc = "minecraft:white_concrete";
+  Object.assign(ses.s.shape, { type: "windturbine", rx: 4, ry: 4, rz: 4, anchor: "center" });
+  await roundTrip("Windrad", () => use("axiom:shape", G));
+  await use("axiom:shape", G);
+  check(id(2, 64, 2) === "minecraft:smooth_stone" && id(0, 65, 0) === Wc && id(1, 66, 0) === Wc && id(1, 70, 0) === "minecraft:air" && id(0, 80, 0) === Wc, "Windrad: Fundament und schlanker Turm");
+  check(id(0, 81, 2) === Wc && id(0, 82, -1) === Wc && id(0, 83, 1) === "minecraft:red_concrete" && id(0, 81, -2) === "minecraft:light_gray_concrete", "Windrad: Gondel mit Warnleuchte und Nabe");
+  check(id(0, 89, -2) === Wc && id(7, 77, -2) === Wc && id(-7, 77, -2) === Wc && id(0, 75, -2) === "minecraft:air", "Windrad: drei Rotorblätter zu dir");
+  await undo();
+  dim.blocks.clear();
+  ses.s.pattern = parsePattern("spruce_planks");
+  ses.s.pattern2 = parsePattern("spruce_log");
+  Object.assign(ses.s.shape, { type: "shipwreck", rx: 4, ry: 4, rz: 3 });
+  await roundTrip("Schiffswrack", () => use("axiom:shape", G));
+  await use("axiom:shape", G);
+  let planks = 0;
+  let buried = 0;
+  let chest = 0;
+  let fallen = 0;
+  let mastUp = 0;
+  for (const [k, p] of dim.blocks) {
+    const [, y] = k.split(",").map(Number);
+    if (p.type.id === "minecraft:spruce_planks") {
+      planks++;
+      if (y <= 64) buried++;
+    }
+    if (p.type.id === "minecraft:chest") chest++;
+    if (p.type.id === "minecraft:spruce_log") {
+      if (p.getAllStates().pillar_axis === "z") fallen++;
+      else if (y > 66) mastUp++;
+    }
+  }
+  check(planks > 80 && buried > 10, "Schiffswrack: Holzrumpf, halb im Boden (" + planks + "/" + buried + ")");
+  check(chest === 1 && mastUp >= 4 && fallen >= 5, "Schiffswrack: Truhe, abgebrochener Mast, umgestürztes Oberteil");
+  let inside = 0;
+  for (let x = -6; x <= 6; x++) for (let y = 65; y <= 67; y++) if (id(x, y, 0) === "minecraft:air") inside++;
+  check(inside > 5 && id(0, 72, 0) === "minecraft:air", "Schiffswrack: Rumpf innen hohl (" + inside + ")");
+  await undo();
+  player.view = oldView;
+  ses.s.pattern = oldP;
+  ses.s.pattern2 = oldP2;
+  Object.assign(ses.s.shape, { type: "sphere", rx: 4, ry: 4, rz: 4 });
+  dim.blocks.clear();
+}
+
 console.log("Gespiegelte Kopie & Brücke");
 {
   dim.blocks.clear();

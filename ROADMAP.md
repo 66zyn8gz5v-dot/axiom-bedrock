@@ -248,8 +248,10 @@ Zwei Ausbau-Runden pro Nacht: 23 Uhr Terraform, 0 Uhr Formen. Die Punkte werden 
 - [x] **Zen-Steingarten** (v0.118): geharkter Kies in Streifen und Ringen mit Felsgruppen und Moosinseln
 - [x] **Kirschblüten-Allee** (v0.120): Weg A → B mit Kirschbäumen beidseits und Rosablüten am Boden
 - [x] **Steinlaternen-Weg** (v0.120): Trittsteine A → B mit Gartenlaternen im Wechsel links und rechts
-- [ ] **Windrad (modern)**: schlanker weißer Turm mit Gondel und drei langen Rotorblättern, zu dir gedreht
-- [ ] **Schiffswrack**: halb im Boden versunkener, schräg liegender Holzrumpf mit gebrochenem Mast
+- [x] **Windrad (modern)** (v0.122): schlanker Turm, Gondel mit Warnleuchte, drei Rotorblätter zu dir
+- [x] **Schiffswrack** (v0.122): gekippter Holzrumpf halb im Boden, Löcher, Truhe, gebrochener Mast
+- [ ] **Heißluftballon**: bunter Ballon (Streifen aus Wolle) mit Korb an Seilen (Zäune), schwebend über dem Ziel
+- [ ] **Brunnen-Obelisk mit Sonnenuhr**: runder Platz mit Stundensteinen im Kreis und einem schattenwerfenden Zeiger
 - [x] **Treppenturm mit Außentreppe** (v0.86): runder Turm, um den außen eine Treppe nach oben läuft
 
 ### Sonstiges
