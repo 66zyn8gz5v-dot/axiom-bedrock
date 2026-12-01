@@ -91,6 +91,8 @@ export function defaultSettings() {
     beaverDam: { depth: 3, lodge: true },
     quarry: { step: 3, ores: 40, water: true },
     boulderField: { density: 60, size: 3, moss: 50 },
+    arches: { count: 2, hoodoos: 4 },
+    bayou: { trees: 60, lilies: 40 },
     landscape: { scale: 32, relief: 80, sea: 30, octaves: 4 },
     paste: { air: true, rotation: 0, mirror: "None", entities: false, offsetY: 0 },
     bulldozer: { radius: 0 },

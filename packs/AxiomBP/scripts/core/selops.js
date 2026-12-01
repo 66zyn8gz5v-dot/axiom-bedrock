@@ -1639,6 +1639,246 @@ export function opBoulderField(ses, o, rand = Math.random) {
 }
 
 /**
+ * Sandsteinbögen (Arches) in der Auswahl: der Boden wird zur roten Wüste (roter Sand, vereinzelt tote Büsche), darauf
+ * stehen natürliche Felsbögen aus rotem Sandstein mit waagerechten Bändern (Sandstein, glatter Sandstein, Terrakotta)
+ * und rauen Kanten, dazu ein paar schlanke Felstürme (Hoodoos).
+ * @param {import("./state.js").Session} ses
+ * @param {{count:number, hoodoos:number}} o count = Anzahl Bögen, hoodoos = Anzahl Felstürme
+ * @param {() => number} [rand]
+ */
+export function opArches(ses, o, rand = Math.random) {
+  const sel = need(ses);
+  if (!sel) return;
+  const { min, max } = sel;
+  const sx = max.x - min.x + 1;
+  const sz = max.z - min.z + 1;
+  if (Math.min(sx, sz) < 10) return err(ses.player, "Die Auswahl ist zu klein – mindestens 10 × 10 Blöcke.");
+  const BANDS = ["minecraft:red_sandstone", "minecraft:red_sandstone", "minecraft:smooth_red_sandstone", "minecraft:orange_terracotta", "minecraft:red_sandstone", "minecraft:red_terracotta"];
+  const P = (/** @type {string} */ id) => BlockPermutation.resolve(id);
+  const band = (/** @type {number} */ y) => P(BANDS[((Math.floor(y / 2) % BANDS.length) + BANDS.length) % BANDS.length]);
+  const h3 = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) => {
+    let v = (x * 73856093) ^ (y * 19349663) ^ (z * 83492791);
+    v = Math.imul(v ^ (v >>> 13), 1274126177);
+    return ((v ^ (v >>> 16)) >>> 0) / 4294967296;
+  };
+  const alongX = sx >= sz;
+  const n = Math.max(1, Math.min(4, o.count));
+  const NATURAL_TOP = /^minecraft:(grass_block|dirt|sand|coarse_dirt|podzol|gravel|red_sand|stone|mycelium)$/;
+  runEdit(ses.player, { label: "Sandsteinbögen", region: { min, max } }, function* (es) {
+    /** @type {Map<string, number>} */
+    const G = new Map();
+    for (let x = min.x; x <= max.x; x++)
+      for (let z = min.z; z <= max.z; z++) {
+        const g = groundY(es, x, z, max.y, max.y - min.y);
+        if (g === null || g >= max.y) continue;
+        G.set(x + "," + z, g);
+        // rote Wüste
+        if (NATURAL_TOP.test(es.id(x, g, z) ?? "")) {
+          es.set(x, g, z, P("minecraft:red_sand"));
+          if (es.id(x, g - 1, z) !== "minecraft:air") es.set(x, g - 1, z, P("minecraft:red_sandstone"));
+        }
+        const above = es.id(x, g + 1, z);
+        if (above && above !== "minecraft:air" && !isSolidId(above)) es.set(x, g + 1, z, air());
+        if (h3(x, 0, z) < 0.02) es.set(x, g + 1, z, P("minecraft:deadbush"));
+      }
+    yield;
+    const put = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) => {
+      if (selContains(sel, x, y, z)) es.set(x, y, z, band(y));
+    };
+    const L = alongX ? sx : sz;
+    const W = alongX ? sz : sx;
+    // Bögen nebeneinander entlang der längeren Seite, je quer oder längs ausgerichtet
+    const slot = L / n;
+    for (let i = 0; i < n; i++) {
+      const span = Math.max(5, Math.min(18, Math.floor(Math.min(slot, W) * 0.7) - 2));
+      const th = Math.max(2, Math.round(span / 4)); // Dicke des Bogens
+      const ri = span / 2;
+      const ro = ri + th;
+      const cu = (alongX ? min.x : min.z) + slot * (i + 0.5);
+      const cw = (alongX ? min.z : min.x) + W / 2 + (rand() - 0.5) * Math.max(0, W - 2 * ro - 2);
+      const cx = Math.round(alongX ? cu : cw);
+      const cz = Math.round(alongX ? cw : cu);
+      const g0 = G.get(cx + "," + cz);
+      if (g0 === undefined) continue;
+      const turn = rand() < 0.5; // Bogen in x- oder z-Richtung
+      const lift = Math.round(span * 0.35); // gerade Beine unter dem Halbkreis
+      const yc = g0 + lift;
+      if (yc + ro > max.y) continue;
+      const half = Math.ceil(ro) + 1;
+      for (let a = -half; a <= half; a++)
+        for (let w = -th; w <= th; w++) {
+          const x = turn ? cx + a : cx + w;
+          const z = turn ? cz + w : cz + a;
+          const gg = G.get(x + "," + z);
+          if (gg === undefined) continue;
+          for (let y = gg + 1; y <= yc + ro + 1; y++) {
+            const v = y - yc;
+            const wob = (h3(x, y, z) - 0.5) * 0.9;
+            const wd = Math.abs(w) + (v > 0 ? 0 : 0.3);
+            if (wd > th * 0.75 + wob * 0.5) continue;
+            let inside;
+            if (v >= 0) {
+              const d = Math.hypot(a, v);
+              inside = d >= ri + wob && d <= ro + wob;
+            } else inside = Math.abs(a) >= ri + wob && Math.abs(a) <= ro + wob + (-v / (lift + 1)) * 1.2; // Beine, unten breiter
+            if (inside) put(x, y, z);
+          }
+        }
+      yield;
+    }
+    // Felstürme (Hoodoos): schlanke Säulen mit breiterem Kopf
+    for (let i = 0; i < o.hoodoos; i++) {
+      const x = min.x + 1 + Math.floor(rand() * (sx - 2));
+      const z = min.z + 1 + Math.floor(rand() * (sz - 2));
+      const g = G.get(x + "," + z);
+      if (g === undefined || es.id(x, g + 1, z) !== "minecraft:air") continue;
+      const hh = 4 + Math.floor(rand() * 5);
+      if (g + hh + 1 > max.y) continue;
+      for (let y = g + 1; y <= g + hh; y++) {
+        put(x, y, z);
+        if (y - g <= 2) for (const [ox, oz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (h3(x + ox, y, z + oz) < 0.6) put(x + ox, y, z + oz);
+      }
+      for (const [ox, oz] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) put(x + ox, g + hh + 1, z + oz);
+    }
+  });
+}
+
+/**
+ * Sumpf-Bayou in der Auswahl: flaches Wasser (1–2 tief) über Schlamm, dazwischen kleine Inseln aus Schlamm, Gras und
+ * Moos. Hohe Bäume mit Wurzelgeflecht (Mangrovenwurzeln) am Fuß, breiter, flacher Krone und herabhängenden Ranken,
+ * dazu Seerosen. Der Wasserspiegel liegt eins unter der mittleren Bodenhöhe, der Rand der Auswahl bleibt Ufer.
+ * @param {import("./state.js").Session} ses
+ * @param {{trees:number, lilies:number}} o trees = Baumdichte in %, lilies = Seerosen in %
+ * @param {() => number} [rand]
+ */
+export function opBayou(ses, o, rand = Math.random) {
+  const sel = need(ses);
+  if (!sel) return;
+  const { min, max } = sel;
+  const sx = max.x - min.x + 1;
+  const sz = max.z - min.z + 1;
+  if (Math.min(sx, sz) < 10) return err(ses.player, "Die Auswahl ist zu klein – mindestens 10 × 10 Blöcke.");
+  /** @type {Map<string, BlockPermutation>} */
+  const cache = new Map();
+  const P = (/** @type {string} */ id, /** @type {Record<string, any>} */ st = {}) => {
+    const k = id + JSON.stringify(st);
+    let p = cache.get(k);
+    if (!p) {
+      try {
+        p = BlockPermutation.resolve(id, st);
+      } catch {
+        p = BlockPermutation.resolve(id);
+      }
+      cache.set(k, p);
+    }
+    return p;
+  };
+  const seed = rand() * 1000;
+  const A = air();
+  runEdit(ses.player, { label: "Bayou", region: { min, max } }, function* (es) {
+    /** @type {Map<string, number>} */
+    const G = new Map();
+    let sum = 0;
+    for (let x = min.x; x <= max.x; x++)
+      for (let z = min.z; z <= max.z; z++) {
+        const g = groundY(es, x, z, max.y, max.y - min.y);
+        if (g === null) continue;
+        G.set(x + "," + z, g);
+        sum += g;
+      }
+    if (!G.size) return;
+    const wl = Math.round(sum / G.size) - 1;
+    if (wl - 3 < min.y || wl + 10 > max.y) return err(ses.player, "Die Auswahl braucht mehr Höhe – etwa 4 Blöcke unter und 10 über dem Boden.");
+    yield;
+    /** Inseln: Rauschen über der Schwelle; Rand der Auswahl immer Ufer */
+    const island = (/** @type {number} */ x, /** @type {number} */ z) => {
+      if (x === min.x || x === max.x || z === min.z || z === max.z) return true;
+      return fbm(x / 9 + seed, 0.3, z / 9, 2) > 0.62;
+    };
+    /** @type {{x:number, z:number}[]} */
+    const islands = [];
+    let n = 0;
+    for (const [k, g] of G) {
+      const [x, z] = k.split(",").map(Number);
+      for (let y = Math.min(max.y, g + 1); y > wl + 1; y--) es.set(x, y, z, A);
+      if (island(x, z)) {
+        // Insel/Ufer: Oberkante eins über dem Wasser
+        for (let y = Math.min(g, wl); y <= wl; y++) es.set(x, y, z, P("minecraft:mud"));
+        const r = rand();
+        es.set(x, wl + 1, z, P(r < 0.5 ? "minecraft:grass_block" : r < 0.75 ? "minecraft:mud" : "minecraft:moss_block"));
+        if (wl + 1 < g) for (let y = wl + 2; y <= g; y++) es.set(x, y, z, A);
+        if (!(x === min.x || x === max.x || z === min.z || z === max.z)) islands.push({ x, z });
+      } else {
+        const depth = fbm(x / 5, 0.9, z / 5 + seed, 1) > 0.5 ? 2 : 1;
+        es.set(x, wl + 1, z, A);
+        for (let y = wl - depth + 1; y <= wl; y++) es.set(x, y, z, P("minecraft:water"));
+        es.set(x, wl - depth, z, P(rand() < 0.7 ? "minecraft:mud" : "minecraft:clay"));
+        if (rand() * 100 < o.lilies * 0.25) es.set(x, wl + 1, z, P("minecraft:waterlily"));
+      }
+      if (++n % 128 === 0) yield;
+    }
+    yield;
+    // Bäume: im Wasser und auf Inseln, mit Wurzeln, flacher Krone und Ranken
+    // Richtung zum Blatt → vine_direction_bits (1 Süd, 2 West, 4 Nord, 8 Ost: Seite, an der die Ranke hängt)
+    const VINE = /** @type {[number, number, number][]} */ ([
+      [1, 0, 8],
+      [-1, 0, 2],
+      [0, 1, 1],
+      [0, -1, 4],
+    ]);
+    const log = P("minecraft:mangrove_log");
+    const leaves = P("minecraft:mangrove_leaves", { persistent_bit: true });
+    const roots = P("minecraft:mangrove_roots");
+    const step = 6;
+    for (let gx = min.x + 3; gx <= max.x - 3; gx += step)
+      for (let gz = min.z + 3; gz <= max.z - 3; gz += step) {
+        if (rand() * 100 >= o.trees) continue;
+        const x = gx + Math.floor(rand() * 3) - 1;
+        const z = gz + Math.floor(rand() * 3) - 1;
+        const th = 7 + Math.floor(rand() * 4);
+        if (wl + th + 3 > max.y) continue;
+        // Stamm vom Grund bis zur Krone
+        let y0 = wl;
+        while (y0 > min.y && !isSolidId(es.id(x, y0, z) ?? "minecraft:air")) y0--;
+        for (let y = y0 + 1; y <= wl + th; y++) es.set(x, y, z, log);
+        // Wurzelgeflecht ringsum bis knapp über das Wasser
+        for (const [ox, oz] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]]) {
+          if (rand() < 0.3) continue;
+          for (let y = wl - 1; y <= wl + 1 + (Math.abs(ox) + Math.abs(oz) === 1 ? 1 : 0); y++) {
+            const id = es.id(x + ox, y, z + oz);
+            if (id === "minecraft:water" || id === "minecraft:air" || id === "minecraft:waterlily") es.set(x + ox, y, z + oz, roots);
+          }
+        }
+        // flache, breite Krone
+        const top = wl + th;
+        for (let dx = -4; dx <= 4; dx++)
+          for (let dz = -4; dz <= 4; dz++)
+            for (let dy = 0; dy <= 1; dy++) {
+              const r = Math.hypot(dx, dz);
+              if (r > 4.2 - dy * 1.5 || (r > 3.4 && rand() < 0.4)) continue;
+              if (selContains(sel, x + dx, top + dy, z + dz) && es.id(x + dx, top + dy, z + dz) === "minecraft:air") es.set(x + dx, top + dy, z + dz, leaves);
+            }
+        // Ranken an den Kronenrändern
+        for (let dx = -5; dx <= 5; dx++)
+          for (let dz = -5; dz <= 5; dz++) {
+            const vx = x + dx;
+            const vz = z + dz;
+            if (es.id(vx, top, vz) !== "minecraft:air" || rand() > 0.35 || !selContains(sel, vx, top, vz)) continue;
+            const att = VINE.find(([ox, oz]) => es.id(vx + ox, top, vz + oz) === "minecraft:mangrove_leaves");
+            if (!att) continue;
+            const len = 2 + Math.floor(rand() * 4);
+            for (let k = 0; k < len; k++) {
+              const y = top - k;
+              if (y <= wl + 1 || es.id(vx, y, vz) !== "minecraft:air") break;
+              es.set(vx, y, vz, P("minecraft:vine", { vine_direction_bits: att[2] }));
+            }
+          }
+        yield;
+      }
+  });
+}
+
+/**
  * Lavafeld in der Auswahl: ein erkaltetes, buckliges Lavafeld aus Basalt, Schwarzstein und glattem Basalt, durchzogen
  * von glühenden Rissen aus Magma in einem Vieleck-Muster, dazu kleine Lavatümpel. Die Auswahl wird neu gefüllt.
  * @param {import("./state.js").Session} ses

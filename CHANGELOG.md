@@ -1,5 +1,13 @@
 # Änderungen
 
+## 0.123.0 – 01.12.2026 (nächtlicher Ausbau: Terraform)
+- **Sandsteinbögen:** neu im Auswahl-Menü – der Boden der Auswahl wird zur roten Wüste mit vereinzelten toten
+  Büschen, darauf stehen natürliche Felsbögen aus rotem Sandstein mit waagerechten Bändern (glatter Sandstein,
+  Terrakotta) und rauen Kanten sowie schlanke Felstürme mit breiterem Kopf. Anzahl Bögen und Türme einstellbar
+- **Sumpf-Bayou:** neu im Auswahl-Menü – flaches Wasser über Schlamm mit kleinen Inseln aus Schlamm, Gras und Moos,
+  hohe Mangrovenbäume mit Wurzelgeflecht am Fuß, breiter, flacher Krone und herabhängenden Ranken, dazu Seerosen. Der
+  Rand der Auswahl bleibt Ufer, damit nichts ausläuft. Baumdichte und Seerosen einstellbar
+
 ## 0.122.0 – 01.12.2026 (nächtlicher Ausbau: Formen)
 - **Windrad:** neue Form – auf den Boden zielen und benutzen. Es entsteht ein modernes Windrad: Fundament aus
   Glattstein, schlanker Turm aus Muster 1 (unten breiter), oben die Gondel mit roter Warnleuchte, vorn die Nabe aus

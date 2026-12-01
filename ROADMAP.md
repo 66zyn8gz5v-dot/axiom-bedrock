@@ -167,8 +167,10 @@ Zwei Ausbau-Runden pro Nacht: 23 Uhr Terraform, 0 Uhr Formen. Die Punkte werden 
 - [x] **Steinbruch** (v0.119): gestufte Abbaugrube mit Rampe, Erzadern und Wasser am Grund
 - [x] **Felsenmeer** (v0.121): große, runde, bemooste Felsblöcke dicht an dicht in einer Auswahl
 - [x] **Quelltopf** (v0.121): tiefer, klarer Quellsee mit türkisem Grund und abfließendem Bach
-- [ ] **Sandsteinbögen (Arches)**: natürliche Felsbögen aus rotem Sandstein auf einer Wüstenfläche in einer Auswahl
-- [ ] **Sumpfzypressen-Bayou**: flaches, trübes Wasser mit Mangroven-Wurzeln, Seerosen und hohen Bäumen mit Ranken
+- [x] **Sandsteinbögen (Arches)** (v0.123): rote Wüste mit Felsbögen und Felstürmen in einer Auswahl
+- [x] **Sumpf-Bayou** (v0.123): flaches Wasser, Schlamminseln, Wurzelbäume mit Ranken, Seerosen
+- [ ] **Geysirfeld**: Sinterterrassen mit heißen Quellen (Wasser in Kalzit-Becken), Dampflöcher und farbige Ränder
+- [ ] **Flussinsel mit Kiesbank**: Fluss entlang der Pfad-Punkte, der sich um eine bewaldete Insel teilt
 
 ### Formen (Figuren) vertiefen
 - [x] **Vorschau vor dem Setzen** (v0.20): Partikel-Umriss der Form am Blickziel, erst der nächste Klick setzt sie

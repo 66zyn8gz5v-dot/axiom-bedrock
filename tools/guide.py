@@ -134,7 +134,7 @@ PAGES = [
          ("p", "Füllen · Ersetzen · Leeren · Wände · Aushöhlen · Glätten · Verlauf · Ausdünnen · Dach · Bogenfenster · "
                "Stapeln · Array · Verschieben · Drehen · Spiegeln · Wasser · Analysieren"),
          ("p", "Landschaften (über 30): Inseln · Vulkan · Canyon · Moor · Gletscher · Savanne · Bergsee · Pilze · Bambus · "
-               "Riff · Biberdamm · Steinbruch · Felsenmeer · Karst · Eishöhle · Blumen · Wein · Lava · Lichtung · Herbstwald …"),
+               "Biberdamm · Steinbruch · Felsenmeer · Bögen · Bayou · Eishöhle · Blumen · Wein · Lava · Lichtung · Herbstwald …"),
          ("p", "Die Partikel zeigen dir immer, was gerade ausgewählt ist."),
          ("p", "Lasso: Mit dem Pfad Punkte setzen → „Lasso“.")],
     ),

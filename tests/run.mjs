@@ -1864,6 +1864,67 @@ console.log("Felsenmeer");
   dim.blocks.clear();
 }
 
+console.log("Sandsteinbögen & Bayou");
+{
+  dim.blocks.clear();
+  const id = (x, y, z) => dim._get(x, y, z).type.id;
+  let seed = 53;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  ses.sel = boxSel(dim.id, { x: 0, y: 60, z: 0 }, { x: 39, y: 84, z: 19 });
+  await roundTrip("Sandsteinbögen", () => ops.opArches(ses, { count: 2, hoodoos: 4 }, rnd));
+  ops.opArches(ses, { count: 2, hoodoos: 4 }, rnd);
+  await drain();
+  const m = {};
+  let outside = 0;
+  let rock = 0;
+  for (const [k, p] of dim.blocks) {
+    const [x, y, z] = k.split(",").map(Number);
+    m[p.type.id] = (m[p.type.id] ?? 0) + 1;
+    if (x < 0 || x > 39 || z < 0 || z > 19 || y < 60 || y > 84) outside++;
+    if (y > 64 && /red_sandstone|terracotta/.test(p.type.id)) rock++;
+  }
+  const L = (s) => m["minecraft:" + s] ?? 0;
+  check(L("red_sand") > 500 && outside === 0, "Sandsteinbögen: rote Wüste, nur in der Auswahl");
+  // Bogen: über einer freien Öffnung liegt Fels (Luft unter Fels in derselben Spalte, darüber wieder Fels)
+  let openings = 0;
+  for (let x = 0; x <= 39; x++)
+    for (let z = 0; z <= 19; z++) {
+      let sawAirAboveGround = false;
+      for (let y = 65; y <= 84; y++) {
+        const b = id(x, y, z);
+        if (b === "minecraft:air" || b === "minecraft:deadbush") sawAirAboveGround = true;
+        else if (sawAirAboveGround && /red_sandstone|terracotta/.test(b)) {
+          openings++;
+          break;
+        }
+      }
+    }
+  check(rock > 100 && openings >= 6 && L("smooth_red_sandstone") + L("orange_terracotta") > 10, "Sandsteinbögen: Felsbögen mit Öffnung und Bändern (" + rock + "/" + openings + ")");
+  await undo();
+  dim.blocks.clear();
+  ses.sel = boxSel(dim.id, { x: 0, y: 58, z: 0 }, { x: 29, y: 78, z: 29 });
+  await roundTrip("Bayou", () => ops.opBayou(ses, { trees: 100, lilies: 60 }, rnd));
+  ops.opBayou(ses, { trees: 100, lilies: 60 }, rnd);
+  await drain();
+  const b = {};
+  let leak = 0;
+  let out2 = 0;
+  for (const [k, p] of dim.blocks) {
+    const [x, y, z] = k.split(",").map(Number);
+    b[p.type.id] = (b[p.type.id] ?? 0) + 1;
+    if (x < 0 || x > 29 || z < 0 || z > 29 || y < 58 || y > 78) out2++;
+    if (p.type.id === "minecraft:water") for (const [ox, oz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (id(x + ox, y, z + oz) === "minecraft:air") leak++;
+  }
+  const B = (s) => b["minecraft:" + s] ?? 0;
+  check(B("water") > 300 && B("mud") > 100 && leak === 0 && id(0, 64, 15) !== "minecraft:water", "Bayou: flaches Wasser über Schlamm, Rand bleibt Ufer, dicht (" + leak + ")");
+  check(B("mangrove_log") > 30 && B("mangrove_leaves") > 100 && B("mangrove_roots") > 10, "Bayou: hohe Wurzelbäume mit breiter Krone");
+  const vines = [...dim.blocks.values()].filter((p) => p.type.id === "minecraft:vine");
+  check(vines.length > 5 && vines.every((p) => [1, 2, 4, 8].includes(p.getAllStates().vine_direction_bits)) && B("waterlily") > 5 && out2 === 0, "Bayou: Ranken und Seerosen, nur in der Auswahl (" + vines.length + ")");
+  await undo();
+  ses.sel = undefined;
+  dim.blocks.clear();
+}
+
 console.log("Eishöhle & Blumenfelder");
 {
   dim.blocks.clear();

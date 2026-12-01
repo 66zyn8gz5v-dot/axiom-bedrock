@@ -294,6 +294,34 @@ export async function selectionMenu(ses) {
       },
     },
     {
+      text: "Sandsteinbögen (rote Wüste mit Felsbögen)",
+      run: async () => {
+        const c = ses.s.arches;
+        const r = await new Modal("Sandsteinbögen")
+          .slider("count", "Anzahl Bögen", 1, 4, 1, c.count)
+          .slider("hoodoos", "Felstürme", 0, 12, 1, c.hoodoos)
+          .show(p);
+        if (!r) return;
+        Object.assign(c, r);
+        markDirty(ses);
+        ops.opArches(ses, c);
+      },
+    },
+    {
+      text: "Sumpf-Bayou (flaches Wasser, Wurzelbäume, Ranken)",
+      run: async () => {
+        const c = ses.s.bayou;
+        const r = await new Modal("Bayou")
+          .slider("trees", "Baumdichte in %", 10, 100, 10, c.trees)
+          .slider("lilies", "Seerosen in %", 0, 100, 10, c.lilies)
+          .show(p);
+        if (!r) return;
+        Object.assign(c, r);
+        markDirty(ses);
+        ops.opBayou(ses, c);
+      },
+    },
+    {
       text: "Lavafeld erzeugen",
       run: async () => {
         const c = ses.s.lavaField;
