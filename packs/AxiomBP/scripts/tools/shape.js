@@ -39,6 +39,8 @@ export const SHAPES = /** @type {[string,string][]} */ ([
   ["gate", "Burgtor (Torhaus mit Bogen, Fallgitter, zwei Türme – zu dir gedreht)"],
   ["maya", "Maya-Pyramide (Stufen, Treppen an allen 4 Seiten, Tempel oben)"],
   ["lanterndome", "Kuppel mit Laterne (Tambour mit Fensterkranz, Kuppel, Türmchen obendrauf)"],
+  ["balloon", "Heißluftballon (bunte Hülle, Korb an Seilen, schwebt über dem Ziel)"],
+  ["sundial", "Sonnenuhr-Platz (runder Platz, Stundensteine, Zeiger nach Norden)"],
   ["windturbine", "Windrad (moderner weißer Turm, Gondel, drei Rotorblätter zu dir)"],
   ["shipwreck", "Schiffswrack (gekippter Holzrumpf halb im Boden, gebrochener Mast)"],
   ["cherryalley", "Kirschblüten-Allee (Weg mit Kirschbäumen beidseits, Punkt A → B)"],
@@ -796,7 +798,7 @@ export function shapeBetween(c, A, B) {
 }
 
 /** Formen, die sich nicht zwischen zwei Punkte legen lassen. */
-const NO_AB = ["pillar", "disk", "spiral", "torus", "winding", "tower", "lighthouse", "well", "windmill", "straight", "pavilion", "temple", "lanterndome", "maya", "gate", "pagoda", "aqueduct", "cloister", "portal", "chandelier", "fountain", "outstair", "pantheon", "tunnel", "keep", "waterwheel", "campanile", "triumph", "amphitheater", "colonnade", "observatory", "stepwell", "greenhouse", "adcolumn", "drawbridge", "wellhouse", "ruin", "boathouse", "henge", "gardens", "stonebridge", "plaza", "market", "moat", "gardenlantern", "torii", "jpbridge", "tsukubai", "teahouse", "zengarden", "cherryalley", "lanternpath", "windturbine", "shipwreck"];
+const NO_AB = ["pillar", "disk", "spiral", "torus", "winding", "tower", "lighthouse", "well", "windmill", "straight", "pavilion", "temple", "lanterndome", "maya", "gate", "pagoda", "aqueduct", "cloister", "portal", "chandelier", "fountain", "outstair", "pantheon", "tunnel", "keep", "waterwheel", "campanile", "triumph", "amphitheater", "colonnade", "observatory", "stepwell", "greenhouse", "adcolumn", "drawbridge", "wellhouse", "ruin", "boathouse", "henge", "gardens", "stonebridge", "plaza", "market", "moat", "gardenlantern", "torii", "jpbridge", "tsukubai", "teahouse", "zengarden", "cherryalley", "lanternpath", "windturbine", "shipwreck", "balloon", "sundial"];
 
 /**
  * Zwei-Punkte-Modus: 1. Benutzen = Punkt A, 2. Benutzen = Punkt B und bauen.
@@ -1332,6 +1334,111 @@ function hashAt(a, b, c) {
   let h = (a * 374761393 + b * 668265263 + c * 1442695041) | 0;
   h = Math.imul(h ^ (h >>> 13), 1274126177);
   return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+}
+
+/**
+ * Heißluftballon: auf den Boden zielen. Über der Stelle schwebt ein Korb aus Muster 2 (Boden, Rand, Laterne als
+ * Brenner), an vier Seilen (Zäune) hängt darüber die Hülle: unten schmal mit Öffnung, oben rund, aus bunten
+ * senkrechten Wollstreifen. Radius X = Ballonradius, Radius Y = Schwebehöhe über dem Boden.
+ * @param {import("../core/state.js").Session} ses
+ * @param {import("../core/state.js").Settings["shape"]} c
+ */
+function buildBalloon(ses, c) {
+  const t = targetOrAir(ses.player, ses.s);
+  const base = t.hit ? t.adjacent : t.pos;
+  const R = Math.max(4, Math.min(12, c.rx));
+  const lift = Math.max(1, Math.min(30, c.ry));
+  const basket = picker(ses.s.pattern2);
+  const P = (/** @type {string} */ id, /** @type {Record<string, any>} */ st = {}) => {
+    try {
+      return BlockPermutation.resolve(id, st);
+    } catch {
+      return BlockPermutation.resolve(id);
+    }
+  };
+  const COLORS = ["red", "orange", "yellow", "white", "light_blue", "blue", "yellow", "orange"].map((col) => P(`minecraft:${col}_wool`));
+  const fence = P("minecraft:oak_fence");
+  const y0 = base.y + lift; // Korbboden
+  const yb = y0 + 6; // untere Öffnung der Hülle
+  const neck = Math.max(3, Math.round(R * 0.9)); // Höhe des schmalen Teils
+  const cy = yb + neck + Math.round(R * 0.6);
+  /** Außenradius der Hülle in Höhe y (0 = außerhalb) @param {number} y */
+  const rOut = (y) => {
+    if (y < yb || y > cy + R) return 0;
+    const yj = cy - R * 0.6;
+    if (y >= yj) return Math.sqrt(Math.max(0, R * R - (y - cy) ** 2));
+    return 1.5 + (R * 0.8 - 1.5) * ((y - yb) / Math.max(1, yj - yb));
+  };
+  const inside = (/** @type {number} */ dx, /** @type {number} */ y, /** @type {number} */ dz) => Math.hypot(dx, dz) <= rOut(y);
+  runEdit(ses.player, { label: "Heißluftballon", symmetry: true }, function* (es) {
+    // Korb: Boden 3×3, Rand ringsum, Brenner (Laterne) in der Mitte
+    for (let dx = -1; dx <= 1; dx++)
+      for (let dz = -1; dz <= 1; dz++) {
+        es.set(base.x + dx, y0, base.z + dz, basket());
+        es.set(base.x + dx, y0 + 1, base.z + dz, dx === 0 && dz === 0 ? P("minecraft:lantern", { hanging: false }) : basket());
+      }
+    // Seile an den Ecken
+    for (const [dx, dz] of [[-1, -1], [-1, 1], [1, -1], [1, 1]]) for (let y = y0 + 2; y < yb; y++) es.set(base.x + dx, y, base.z + dz, fence);
+    yield;
+    // Hülle: nur die Haut, unten offen
+    for (let y = yb; y <= cy + R; y++) {
+      const r = Math.ceil(rOut(y)) + 1;
+      for (let dx = -r; dx <= r; dx++)
+        for (let dz = -r; dz <= r; dz++) {
+          if (!inside(dx, y, dz)) continue;
+          const skin = !inside(dx + 1, y, dz) || !inside(dx - 1, y, dz) || !inside(dx, y, dz + 1) || !inside(dx, y, dz - 1) || !inside(dx, y + 1, dz) || (!inside(dx, y - 1, dz) && Math.hypot(dx, dz) > 1.5);
+          if (!skin) continue;
+          if (y === yb && Math.hypot(dx, dz) < 1.5) continue; // Öffnung über dem Brenner
+          const k = Math.floor(((Math.atan2(dz, dx) + Math.PI) / (2 * Math.PI)) * COLORS.length) % COLORS.length;
+          es.set(base.x + dx, y, base.z + dz, COLORS[k]);
+        }
+      yield;
+    }
+  });
+}
+
+/**
+ * Sonnenuhr-Platz: auf den Boden zielen. Runder Platz aus Muster 1 mit Rand aus Muster 2, zwölf Stundensteine im
+ * Kreis (der Mittagsstein im Norden doppelt hoch und aus Gold) und in der Mitte ein dreieckiger Zeiger (Gnomon) aus
+ * Muster 2, dessen schräge Kante nach Norden ansteigt – wie bei einer echten Sonnenuhr. Über dem Platz wird frei
+ * geräumt. Radius X = Radius des Platzes.
+ * @param {import("../core/state.js").Session} ses
+ * @param {import("../core/state.js").Settings["shape"]} c
+ */
+function buildSundial(ses, c) {
+  const t = targetOrAir(ses.player, ses.s);
+  const g = t.hit ? t.pos.y : t.pos.y - 1;
+  const cx = t.pos.x;
+  const cz = t.pos.z;
+  const R = Math.max(5, Math.min(20, c.rx));
+  const pave = picker(ses.s.pattern);
+  const accent = picker(ses.s.pattern2);
+  const A = air();
+  const gold = BlockPermutation.resolve("minecraft:gold_block");
+  const H = Math.max(3, Math.round(R * 0.6)); // Höhe des Zeigers
+  runEdit(ses.player, { label: "Sonnenuhr", symmetry: true }, function* (es) {
+    for (let dx = -R; dx <= R; dx++)
+      for (let dz = -R; dz <= R; dz++) {
+        const d = Math.hypot(dx, dz);
+        if (d > R + 0.5) continue;
+        es.set(cx + dx, g, cz + dz, d > R - 0.5 ? accent() : pave());
+        for (let y = 1; y <= H + 1; y++) es.set(cx + dx, g + y, cz + dz, A);
+      }
+    yield;
+    // Stundensteine: 12 Stück, der Mittagsstein im Norden (−z)
+    for (let hr = 0; hr < 12; hr++) {
+      const a = (hr / 12) * Math.PI * 2;
+      const rs = (/** @type {number} */ v) => Math.sign(v) * Math.round(Math.abs(v)); // symmetrisch runden
+      const x = cx + rs(Math.sin(a) * (R - 1.5));
+      const z = cz - rs(Math.cos(a) * (R - 1.5));
+      if (hr === 0) {
+        es.set(x, g + 1, z, gold);
+        es.set(x, g + 2, z, gold);
+      } else es.set(x, g + 1, z, accent());
+    }
+    // Gnomon: dreieckige Platte, steigt nach Norden an
+    for (let k = 1; k <= H; k++) for (let y = 1; y <= k; y++) es.set(cx, g + y, cz - k + 1, accent());
+  });
 }
 
 /**
@@ -3981,6 +4088,8 @@ export const shapeTool = {
     if (c.type === "lanternpath") return buildLanternPath(ses, c);
     if (c.type === "windturbine") return buildWindTurbine(ses, c);
     if (c.type === "shipwreck") return buildShipwreck(ses, c);
+    if (c.type === "balloon") return buildBalloon(ses, c);
+    if (c.type === "sundial") return buildSundial(ses, c);
     if (c.type === "lanterndome") return buildLanternDome(ses, c);
     if (c.type === "maya") return buildMaya(ses, c);
     if (c.type === "gate") return buildGate(ses, c);
@@ -4038,7 +4147,7 @@ export const shapeTool = {
     const c = ses.s.shape;
     if (["straight", "aqueduct", "tunnel", "colonnade", "stonebridge", "jpbridge", "cherryalley", "lanternpath"].includes(c.type) && ses.shapeA) markBlock(ses.player, "axiom:pos1", ses.shapeA);
     if (["temple", "cloister", "amphitheater", "greenhouse", "moat", "zengarden"].includes(c.type)) return; // die Auswahl ist schon sichtbar
-    if (["pillar", "winding", "tower", "lighthouse", "well", "windmill", "straight", "pavilion", "lanterndome", "maya", "gate", "pagoda", "aqueduct", "portal", "chandelier", "fountain", "outstair", "pantheon", "tunnel", "keep", "waterwheel", "campanile", "triumph", "colonnade", "observatory", "stepwell", "adcolumn", "drawbridge", "wellhouse", "ruin", "boathouse", "henge", "gardens", "stonebridge", "plaza", "market", "gardenlantern", "torii", "jpbridge", "tsukubai", "teahouse", "cherryalley", "lanternpath", "windturbine", "shipwreck"].includes(c.type)) return markBlock(ses.player, "axiom:marker", center(ses));
+    if (["pillar", "winding", "tower", "lighthouse", "well", "windmill", "straight", "pavilion", "lanterndome", "maya", "gate", "pagoda", "aqueduct", "portal", "chandelier", "fountain", "outstair", "pantheon", "tunnel", "keep", "waterwheel", "campanile", "triumph", "colonnade", "observatory", "stepwell", "adcolumn", "drawbridge", "wellhouse", "ruin", "boathouse", "henge", "gardens", "stonebridge", "plaza", "market", "gardenlantern", "torii", "jpbridge", "tsukubai", "teahouse", "cherryalley", "lanternpath", "windturbine", "shipwreck", "balloon", "sundial"].includes(c.type)) return markBlock(ses.player, "axiom:marker", center(ses));
     if (c.anchor === "sel") return; // die Auswahl ist schon sichtbar
     if (c.anchor === "ab") {
       // Punkt A und Linie zum Blickziel

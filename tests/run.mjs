@@ -4639,6 +4639,38 @@ console.log("Windrad & Schiffswrack");
   dim.blocks.clear();
 }
 
+console.log("Heißluftballon & Sonnenuhr");
+{
+  dim.blocks.clear();
+  const oldP = ses.s.pattern;
+  const oldP2 = ses.s.pattern2;
+  ses.s.pattern = parsePattern("smooth_stone");
+  ses.s.pattern2 = parsePattern("spruce_planks");
+  const id = (x, y, z) => dim._get(x, y, z).type.id;
+  Object.assign(ses.s.shape, { type: "balloon", rx: 5, ry: 4, rz: 5, anchor: "center" });
+  await roundTrip("Heißluftballon", () => use("axiom:shape", G));
+  await use("axiom:shape", G);
+  check(id(0, 69, 0) === "minecraft:spruce_planks" && id(1, 70, -1) === "minecraft:spruce_planks" && id(0, 70, 0) === "minecraft:lantern" && id(0, 68, 0) === "minecraft:air" && id(1, 72, 1) === "minecraft:oak_fence" && id(-1, 74, 1) === "minecraft:oak_fence", "Heißluftballon: schwebender Korb an Seilen");
+  const wool = [...dim.blocks.values()].filter((p) => p.type.id.endsWith("_wool"));
+  const colors = new Set(wool.map((p) => p.type.id));
+  check(wool.length > 150 && colors.size >= 5 && id(0, 88, 0).endsWith("_wool") && id(5, 83, 0).endsWith("_wool") && id(0, 83, 0) === "minecraft:air" && id(0, 75, 0) === "minecraft:air" && id(0, 89, 0) === "minecraft:air", "Heißluftballon: bunte, hohle Hülle mit Öffnung unten (" + wool.length + ")");
+  await undo();
+  dim.blocks.clear();
+  ses.s.pattern2 = parsePattern("stone_bricks");
+  Object.assign(ses.s.shape, { type: "sundial", rx: 6 });
+  await roundTrip("Sonnenuhr", () => use("axiom:shape", G));
+  await use("axiom:shape", G);
+  const S = "minecraft:stone_bricks";
+  check(id(0, 64, 0) === "minecraft:smooth_stone" && id(3, 64, 3) === "minecraft:smooth_stone" && id(6, 64, 0) === S && id(0, 64, -6) === S, "Sonnenuhr: runder Platz mit Rand");
+  check(id(0, 65, -5) === "minecraft:gold_block" && id(0, 66, -5) === "minecraft:gold_block" && id(5, 65, 0) === S && id(0, 65, 5) === S && id(-5, 65, 0) === S, "Sonnenuhr: Stundensteine, Mittag im Norden aus Gold");
+  check(id(0, 65, 0) === S && id(0, 66, 0) === "minecraft:air" && id(0, 66, -1) === S && id(0, 68, -3) === S && id(0, 69, -3) === "minecraft:air", "Sonnenuhr: Zeiger steigt nach Norden an");
+  await undo();
+  ses.s.pattern = oldP;
+  ses.s.pattern2 = oldP2;
+  Object.assign(ses.s.shape, { type: "sphere", rx: 4, ry: 4, rz: 4 });
+  dim.blocks.clear();
+}
+
 console.log("Gespiegelte Kopie & Brücke");
 {
   dim.blocks.clear();

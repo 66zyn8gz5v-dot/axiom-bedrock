@@ -252,8 +252,10 @@ Zwei Ausbau-Runden pro Nacht: 23 Uhr Terraform, 0 Uhr Formen. Die Punkte werden 
 - [x] **Steinlaternen-Weg** (v0.120): Trittsteine A → B mit Gartenlaternen im Wechsel links und rechts
 - [x] **Windrad (modern)** (v0.122): schlanker Turm, Gondel mit Warnleuchte, drei Rotorblätter zu dir
 - [x] **Schiffswrack** (v0.122): gekippter Holzrumpf halb im Boden, Löcher, Truhe, gebrochener Mast
-- [ ] **Heißluftballon**: bunter Ballon (Streifen aus Wolle) mit Korb an Seilen (Zäune), schwebend über dem Ziel
-- [ ] **Brunnen-Obelisk mit Sonnenuhr**: runder Platz mit Stundensteinen im Kreis und einem schattenwerfenden Zeiger
+- [x] **Heißluftballon** (v0.124): bunte Hülle aus Wollstreifen, Korb an Seilen, schwebend über dem Ziel
+- [x] **Sonnenuhr-Platz** (v0.124): runder Platz mit zwölf Stundensteinen und Zeiger nach Norden
+- [ ] **Riesenrad**: großes Rad mit Speichen und kleinen Gondeln, auf zwei Stützen, zu dir gedreht
+- [ ] **Labyrinth**: in eine Box-Auswahl ein zufälliges Heckenlabyrinth (Laub) mit Eingang und Ausgang
 - [x] **Treppenturm mit Außentreppe** (v0.86): runder Turm, um den außen eine Treppe nach oben läuft
 
 ### Sonstiges

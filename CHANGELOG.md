@@ -1,5 +1,13 @@
 # Änderungen
 
+## 0.124.0 – 02.12.2026 (nächtlicher Ausbau: Formen)
+- **Heißluftballon:** neue Form – auf den Boden zielen und benutzen. Über der Stelle schwebt ein Korb aus Muster 2
+  mit einer Laterne als Brenner, an vier Seilen (Zäune) hängt darüber eine hohle Hülle aus bunten, senkrechten
+  Wollstreifen, unten schmal mit Öffnung, oben rund. Radius X = Ballonradius, Radius Y = Schwebehöhe
+- **Sonnenuhr-Platz:** neue Form – ein runder Platz aus Muster 1 mit Rand aus Muster 2, zwölf Stundensteine im Kreis
+  (der Mittagsstein im Norden doppelt hoch aus Gold) und in der Mitte ein dreieckiger Zeiger, dessen schräge Kante
+  nach Norden ansteigt. Radius X = Radius des Platzes
+
 ## 0.123.0 – 01.12.2026 (nächtlicher Ausbau: Terraform)
 - **Sandsteinbögen:** neu im Auswahl-Menü – der Boden der Auswahl wird zur roten Wüste mit vereinzelten toten
   Büschen, darauf stehen natürliche Felsbögen aus rotem Sandstein mit waagerechten Bändern (glatter Sandstein,
