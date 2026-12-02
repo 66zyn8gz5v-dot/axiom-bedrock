@@ -1624,6 +1624,117 @@ export function spring(ses, o) {
 }
 
 /**
+ * Flussinsel mit Kiesbank entlang der Pfad-Punkte (vom ersten oben zum letzten unten): ein Fluss, der dem Boden folgt
+ * (Wasserspiegel fällt nur) und sich im mittleren Abschnitt um eine längliche, bewaldete Insel teilt. Die Insel hat
+ * an beiden Spitzen und am Rand Kiesbänke, innen Gras und Bäume. Die Ufer werden dicht gemacht.
+ * @param {import("../core/state.js").Session} ses
+ * @param {{width:number, island:number}} o width = Breite jedes Flussarms, island = halbe Breite der Insel
+ */
+export function riverIsland(ses, o) {
+  if (ses.pathPoints.length < 2) return err(ses.player, "Erst mit dem Pfad-Werkzeug mindestens 2 Punkte setzen – oben anfangen, unten aufhören.");
+  const samples = samplePath(ses.pathPoints, true);
+  const W = Math.max(2, Math.min(8, o.width));
+  const Iw = Math.max(2, Math.min(10, o.island));
+  const seed = Math.floor(Math.random() * 100000);
+  const cum = [0];
+  for (let i = 1; i < samples.length; i++) cum.push(cum[i - 1] + Math.hypot(samples[i].x - samples[i - 1].x, samples[i].z - samples[i - 1].z));
+  const total = cum[cum.length - 1] || 1;
+  if (total < 16) return err(ses.player, "Der Flusslauf ist zu kurz – mindestens 16 Blöcke von erstem bis letztem Punkt.");
+  /** halbe Inselbreite an der Stelle t (0..1): Insel im mittleren Abschnitt, spitz zulaufend @param {number} t */
+  const iwAt = (t) => (t <= 0.2 || t >= 0.8 ? 0 : Iw * Math.sin((Math.PI * (t - 0.2)) / 0.6));
+  const reach = Iw + W + 3;
+  runEdit(ses.player, { label: "Flussinsel", symmetry: true }, function* (es) {
+    /** @type {number[]} */
+    const lvl = [];
+    let last = Infinity;
+    for (const s of samples) {
+      const g = groundY(es, Math.round(s.x), Math.round(s.z), Math.round(s.y) + 12, 40);
+      last = Math.min(last, g ?? last);
+      lvl.push(last);
+    }
+    if (lvl[0] === Infinity) return;
+    yield;
+    /** @type {Map<string, {d:number, i:number}>} */
+    const cols = new Map();
+    for (let i = 0; i < samples.length; i++) {
+      const s = samples[i];
+      const Rb = Math.ceil(reach);
+      for (let dx = -Rb; dx <= Rb; dx++)
+        for (let dz = -Rb; dz <= Rb; dz++) {
+          const x = Math.round(s.x + dx);
+          const z = Math.round(s.z + dz);
+          const d = Math.hypot(x - s.x, z - s.z);
+          if (d > reach) continue;
+          const k = x + "," + z;
+          const old = cols.get(k);
+          if (!old || d < old.d) cols.set(k, { d, i });
+        }
+    }
+    yield;
+    const kind = (/** @type {{d:number, i:number}} */ c) => {
+      const iw = iwAt(cum[c.i] / total);
+      if (iw >= 0.8 && c.d <= iw) return "island";
+      if (c.d <= iw + W) return "water";
+      return "bank";
+    };
+    const A = air();
+    const Wt = permOf("minecraft:water");
+    let n = 0;
+    /** @type {[number, number, number][]} */
+    const trees = [];
+    for (const [k, c] of cols) {
+      const [x, z] = k.split(",").map(Number);
+      const y = lvl[c.i];
+      const g = groundY(es, x, z, y + 12, 24) ?? y;
+      const t = kind(c);
+      if (t === "bank") continue;
+      for (let yy = Math.max(g, y + 1) + 1; yy > y + 1; yy--) es.set(x, yy, z, A);
+      if (t === "water") {
+        es.set(x, y + 1, z, A);
+        const iw = iwAt(cum[c.i] / total);
+        const mid = Math.abs(c.d - (iw + W / 2)) < W / 4 + 0.3;
+        const depth = mid && W >= 3 ? 2 : 1;
+        for (let yy = y - depth + 1; yy <= y; yy++) es.set(x, yy, z, Wt);
+        es.set(x, y - depth, z, permOf(hash01(x, z, seed) < 0.6 ? "minecraft:gravel" : "minecraft:sand"));
+      } else {
+        // Insel: eins über dem Wasser, Rand und Spitzen als Kiesbank
+        const iw = iwAt(cum[c.i] / total);
+        for (let yy = Math.min(g, y) + 1; yy <= y; yy++) es.set(x, yy, z, permOf("minecraft:dirt"));
+        es.set(x, y, z, permOf("minecraft:dirt"));
+        const shoal = c.d > iw - 1.5 || iw < 2.5;
+        es.set(x, y + 1, z, permOf(shoal ? (hash01(z, x, seed) < 0.75 ? "minecraft:gravel" : "minecraft:sand") : "minecraft:grass_block"));
+        es.set(x, y + 2, z, A);
+        if (!shoal && c.d < iw - 2 && hash01(x, z, seed + 5) < 0.08) trees.push([x, y + 2, z]);
+        else if (!shoal && hash01(x, z, seed + 6) < 0.25) es.set(x, y + 2, z, permOf("minecraft:short_grass"));
+      }
+      if (++n % 64 === 0) yield;
+    }
+    yield;
+    // Ufer dicht bis zur höchsten benachbarten Wasserhöhe
+    for (const [k, c] of cols) {
+      if (kind(c) !== "bank") continue;
+      const [x, z] = k.split(",").map(Number);
+      let need = -Infinity;
+      for (let dx = -1; dx <= 1; dx++)
+        for (let dz = -1; dz <= 1; dz++) {
+          const nb = cols.get(x + dx + "," + (z + dz));
+          if (nb && kind(nb) === "water") need = Math.max(need, lvl[nb.i]);
+        }
+      if (need === -Infinity) continue;
+      const g = groundY(es, x, z, need + 12, 24);
+      if (g === null) continue;
+      if (g < need) {
+        for (let yy = g + 1; yy < need; yy++) es.set(x, yy, z, permOf("minecraft:dirt"));
+        es.set(x, need, z, permOf(hash01(x, z, seed + 2) < 0.5 ? "minecraft:gravel" : "minecraft:grass_block"));
+      } else if (NATURAL.test(es.id(x, g, z) ?? "") && hash01(x, z, seed + 3) < 0.5) es.set(x, g, z, permOf("minecraft:gravel"));
+      if (++n % 64 === 0) yield;
+    }
+    // Bäume auf der Insel
+    for (const [x, y, z] of trees) growTree(es, x, y, z, hash01(x, z, seed + 7) < 0.6 ? "oak" : "birch", hash01(z, x, seed + 8));
+  });
+}
+
+/**
  * Wasserfall-Kaskade entlang der Pfad-Punkte (von oben nach unten setzen): an jedem Punkt ein Becken mit Wasser,
  * dazwischen eine Rinne im Boden, in der das Wasser zum nächsten Becken hinunterläuft. Stufen im Gelände werden so
  * zu Wasserfällen. Rand der Becken aus bemoostem Bruchstein.

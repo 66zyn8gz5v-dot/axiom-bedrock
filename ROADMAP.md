@@ -169,8 +169,10 @@ Zwei Ausbau-Runden pro Nacht: 23 Uhr Terraform, 0 Uhr Formen. Die Punkte werden 
 - [x] **Quelltopf** (v0.121): tiefer, klarer Quellsee mit türkisem Grund und abfließendem Bach
 - [x] **Sandsteinbögen (Arches)** (v0.123): rote Wüste mit Felsbögen und Felstürmen in einer Auswahl
 - [x] **Sumpf-Bayou** (v0.123): flaches Wasser, Schlamminseln, Wurzelbäume mit Ranken, Seerosen
-- [ ] **Geysirfeld**: Sinterterrassen mit heißen Quellen (Wasser in Kalzit-Becken), Dampflöcher und farbige Ränder
-- [ ] **Flussinsel mit Kiesbank**: Fluss entlang der Pfad-Punkte, der sich um eine bewaldete Insel teilt
+- [x] **Geysirfeld** (v0.125): Sinterboden, heiße Quellen mit farbigen Rändern, Geysirkegel und Dampflöcher
+- [x] **Flussinsel mit Kiesbank** (v0.125): Fluss entlang der Pfad-Punkte, der sich um eine bewaldete Insel teilt
+- [ ] **Gletscherzunge**: Eiszunge aus Packeis und blauem Eis in einem Tal (Pfad-Punkte), mit Spalten und Schmelzwassersee am Ende
+- [ ] **Oasen-Palmenhain**: Palmen (Dschungelholz, gebogene Stämme, Fächerkronen) rund um ein Wasserloch in einer Auswahl
 
 ### Formen (Figuren) vertiefen
 - [x] **Vorschau vor dem Setzen** (v0.20): Partikel-Umriss der Form am Blickziel, erst der nächste Klick setzt sie

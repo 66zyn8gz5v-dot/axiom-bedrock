@@ -1,5 +1,14 @@
 # Änderungen
 
+## 0.125.0 – 02.12.2026 (nächtlicher Ausbau: Terraform)
+- **Geysirfeld:** neu im Auswahl-Menü – der Boden der Auswahl wird zu weißem Sinter (Kalzit, Diorit, weiße
+  Terrakotta). Darin liegen runde heiße Quellen: tiefes Wasser in Kalzit-Becken mit gelben und orangen Rändern, in
+  der Mitte Seelensand, der das Wasser sprudeln lässt. Dazu ein Geysirkegel und Dampflöcher, aus denen Rauch wie
+  Dampf aufsteigt (Lagerfeuer auf Heu). Anzahl Quellen und Dampflöcher einstellbar
+- **Fluss mit Insel und Kiesbank:** neu im Pfad-Menü – Punkte vom oberen zum unteren Ende setzen. Der Fluss folgt
+  dem Boden und teilt sich im mittleren Abschnitt um eine längliche Insel mit Gras und Bäumen; Rand und Spitzen der
+  Insel sind Kiesbänke. Breite der Flussarme und der Insel einstellbar, die Ufer werden dicht gemacht
+
 ## 0.124.0 – 02.12.2026 (nächtlicher Ausbau: Formen)
 - **Heißluftballon:** neue Form – auf den Boden zielen und benutzen. Über der Stelle schwebt ein Korb aus Muster 2
   mit einer Laterne als Brenner, an vier Seilen (Zäune) hängt darüber eine hohle Hülle aus bunten, senkrechten

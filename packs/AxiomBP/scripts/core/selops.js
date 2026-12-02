@@ -1879,6 +1879,119 @@ export function opBayou(ses, o, rand = Math.random) {
 }
 
 /**
+ * Geysirfeld in der Auswahl: der Boden wird zu weißem Sinter (Kalzit, Diorit, weiße Terrakotta). Darin liegen runde
+ * heiße Quellen – tiefblaues Wasser in Kalzit-Becken mit gelben und orangen Rändern, in der Mitte Seelensand, der das
+ * Wasser sprudeln lässt –, ein Geysirkegel mit Dampfsäule (Lagerfeuer auf Heu) und kleine Dampflöcher mit Schwefelrand.
+ * @param {import("./state.js").Session} ses
+ * @param {{pools:number, vents:number}} o pools = Anzahl Quellen, vents = Anzahl Dampflöcher
+ * @param {() => number} [rand]
+ */
+export function opGeyserField(ses, o, rand = Math.random) {
+  const sel = need(ses);
+  if (!sel) return;
+  const { min, max } = sel;
+  const sx = max.x - min.x + 1;
+  const sz = max.z - min.z + 1;
+  if (Math.min(sx, sz) < 10) return err(ses.player, "Die Auswahl ist zu klein – mindestens 10 × 10 Blöcke.");
+  const P = (/** @type {string} */ id) => BlockPermutation.resolve(id);
+  const A = air();
+  runEdit(ses.player, { label: "Geysirfeld", region: { min, max } }, function* (es) {
+    /** @type {Map<string, number>} */
+    const G = new Map();
+    for (let x = min.x; x <= max.x; x++)
+      for (let z = min.z; z <= max.z; z++) {
+        const g = groundY(es, x, z, max.y, max.y - min.y);
+        if (g === null || g >= max.y || g - 6 < min.y) continue;
+        G.set(x + "," + z, g);
+        // Sinterkruste
+        const r = rand();
+        es.set(x, g, z, P(r < 0.6 ? "minecraft:calcite" : r < 0.8 ? "minecraft:white_terracotta" : r < 0.92 ? "minecraft:diorite" : "minecraft:yellow_terracotta"));
+        const above = es.id(x, g + 1, z);
+        if (above && above !== "minecraft:air" && !isSolidId(above)) es.set(x, g + 1, z, A);
+      }
+    yield;
+    /** @type {{x:number, z:number, r:number}[]} */
+    const used = [];
+    const freeSpot = (/** @type {number} */ r) => {
+      for (let tries = 0; tries < 30; tries++) {
+        const x = Math.round(min.x + r + 2 + rand() * (sx - 2 * r - 5));
+        const z = Math.round(min.z + r + 2 + rand() * (sz - 2 * r - 5));
+        if (used.every((u) => Math.hypot(u.x - x, u.z - z) > u.r + r + 2)) {
+          used.push({ x, z, r });
+          return { x, z };
+        }
+      }
+      return null;
+    };
+    // Geysirkegel mit Dampfsäule
+    const gc = freeSpot(3);
+    if (gc) {
+      const g = G.get(gc.x + "," + gc.z);
+      if (g !== undefined)
+        for (let dx = -3; dx <= 3; dx++)
+          for (let dz = -3; dz <= 3; dz++) {
+            const d = Math.hypot(dx, dz);
+            if (d > 3.3) continue;
+            const h = d < 0.5 ? 0 : Math.max(0, Math.round(3 - d));
+            for (let y = 1; y <= h; y++) es.set(gc.x + dx, g + y, gc.z + dz, P(y === h && d < 1.6 ? "minecraft:yellow_terracotta" : "minecraft:calcite"));
+            if (d < 0.5) {
+              es.set(gc.x, g - 1, gc.z, P("minecraft:hay_block"));
+              es.set(gc.x, g, gc.z, P("minecraft:campfire"));
+              for (let y = 1; y <= 3; y++) es.set(gc.x, g + y, gc.z, A);
+            }
+          }
+    }
+    yield;
+    // Heiße Quellen
+    for (let i = 0; i < o.pools; i++) {
+      const r = 2 + Math.floor(rand() * 3);
+      const c = freeSpot(r + 2);
+      if (!c) continue;
+      let wl = Infinity;
+      for (let dx = -r - 2; dx <= r + 2; dx++)
+        for (let dz = -r - 2; dz <= r + 2; dz++) {
+          const g = G.get(c.x + dx + "," + (c.z + dz));
+          if (g !== undefined && Math.hypot(dx, dz) <= r + 2) wl = Math.min(wl, g);
+        }
+      if (wl === Infinity) continue;
+      wl -= 1; // Wasser eins unter dem Sinter
+      for (let dx = -r - 2; dx <= r + 2; dx++)
+        for (let dz = -r - 2; dz <= r + 2; dz++) {
+          const d = Math.hypot(dx, dz);
+          const x = c.x + dx;
+          const z = c.z + dz;
+          const g = G.get(x + "," + z);
+          if (g === undefined || d > r + 2.4) continue;
+          if (d <= r + 0.4) {
+            const depth = d < r * 0.4 ? 4 : d < r * 0.75 ? 2 : 1;
+            for (let y = g; y > wl; y--) es.set(x, y, z, A);
+            for (let y = wl - depth + 1; y <= wl; y++) es.set(x, y, z, P("minecraft:water"));
+            es.set(x, wl - depth, z, P(d < 1 ? "minecraft:soul_sand" : "minecraft:calcite"));
+          } else {
+            // farbige Ränder: innen gelb, außen orange – Oberkante auf Wasserhöhe + 1
+            const col = d <= r + 1.4 ? "minecraft:yellow_terracotta" : "minecraft:orange_terracotta";
+            for (let y = Math.min(g, wl); y <= wl; y++) es.set(x, y, z, P("minecraft:calcite"));
+            for (let y = g; y > wl + 1; y--) es.set(x, y, z, A);
+            es.set(x, wl + 1, z, P(col));
+          }
+        }
+      yield;
+    }
+    // Dampflöcher mit Schwefelrand
+    for (let i = 0; i < o.vents; i++) {
+      const c = freeSpot(1);
+      if (!c) continue;
+      const g = G.get(c.x + "," + c.z);
+      if (g === undefined) continue;
+      for (const [ox, oz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) es.set(c.x + ox, G.get(c.x + ox + "," + (c.z + oz)) ?? g, c.z + oz, P("minecraft:yellow_terracotta"));
+      es.set(c.x, g - 1, c.z, P("minecraft:hay_block"));
+      es.set(c.x, g, c.z, P("minecraft:campfire"));
+      es.set(c.x, g + 1, c.z, A);
+    }
+  });
+}
+
+/**
  * Lavafeld in der Auswahl: ein erkaltetes, buckliges Lavafeld aus Basalt, Schwarzstein und glattem Basalt, durchzogen
  * von glühenden Rissen aus Magma in einem Vieleck-Muster, dazu kleine Lavatümpel. Die Auswahl wird neu gefüllt.
  * @param {import("./state.js").Session} ses

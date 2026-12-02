@@ -322,6 +322,20 @@ export async function selectionMenu(ses) {
       },
     },
     {
+      text: "Geysirfeld (Sinter, heiße Quellen, Dampf)",
+      run: async () => {
+        const c = ses.s.geyserField;
+        const r = await new Modal("Geysirfeld")
+          .slider("pools", "Heiße Quellen", 0, 8, 1, c.pools)
+          .slider("vents", "Dampflöcher", 0, 12, 1, c.vents)
+          .show(p);
+        if (!r) return;
+        Object.assign(c, r);
+        markDirty(ses);
+        ops.opGeyserField(ses, c);
+      },
+    },
+    {
       text: "Lavafeld erzeugen",
       run: async () => {
         const c = ses.s.lavaField;
