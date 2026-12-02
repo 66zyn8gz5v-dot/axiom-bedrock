@@ -4730,6 +4730,62 @@ console.log("Heißluftballon & Sonnenuhr");
   dim.blocks.clear();
 }
 
+console.log("Riesenrad & Labyrinth");
+{
+  dim.blocks.clear();
+  const oldP = ses.s.pattern;
+  const oldP2 = ses.s.pattern2;
+  const oldView = player.view;
+  player.view = { x: 0, y: 0, z: 1 };
+  ses.s.pattern = parsePattern("white_concrete");
+  ses.s.pattern2 = parsePattern("iron_block");
+  const id = (x, y, z) => dim._get(x, y, z).type.id;
+  const Wc = "minecraft:white_concrete";
+  const Ir = "minecraft:iron_block";
+  Object.assign(ses.s.shape, { type: "ferris", rx: 8, ry: 4, rz: 4, sides: 8, anchor: "center" });
+  await roundTrip("Riesenrad", () => use("axiom:shape", G));
+  await use("axiom:shape", G);
+  check(id(-8, 76, -1) === Wc && id(8, 76, 1) === Wc && id(0, 84, 1) === Wc && id(0, 84, -1) === Wc && id(-4, 76, 1) === Wc && id(4, 80, 0) === "minecraft:air", "Riesenrad: zwei Kränze mit Speichen");
+  check(id(0, 76, 0) === Ir && id(0, 76, 2) === Ir && id(5, 65, 2) === Ir && id(-5, 65, -2) === Ir, "Riesenrad: Achse und A-Stützen bis zum Boden");
+  check(id(0, 67, 0) === "minecraft:iron_bars" && id(-1, 66, 0).endsWith("_concrete") && id(1, 66, 0) === id(0, 66, 0) && id(0, 66, 0) !== Wc, "Riesenrad: bunte Gondeln hängen unten");
+  await undo();
+  dim.blocks.clear();
+  ses.s.pattern = parsePattern("oak_leaves");
+  ses.s.pattern2 = parsePattern("gravel");
+  Object.assign(ses.s.shape, { type: "maze" });
+  ses.sel = undefined;
+  await use("axiom:shape", G);
+  check(player.messages.at(-1).includes("Auswahl"), "Labyrinth: ohne Auswahl kommt ein Hinweis");
+  ses.sel = boxSel(dim.id, { x: 0, y: 64, z: 0 }, { x: 14, y: 66, z: 14 });
+  await roundTrip("Labyrinth", () => use("axiom:shape", G));
+  await use("axiom:shape", G);
+  const free = (x, z) => x >= 0 && x <= 14 && z >= 0 && z <= 14 && id(x, 65, z) === "minecraft:air";
+  const seen = new Set(["1,0"]);
+  const q = [[1, 0]];
+  while (q.length) {
+    const [x, z] = q.shift();
+    for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const k = x + a + "," + (z + b);
+      if (!seen.has(k) && free(x + a, z + b)) {
+        seen.add(k);
+        q.push([x + a, z + b]);
+      }
+    }
+  }
+  let cells = 0;
+  for (let x = 1; x < 14; x += 2) for (let z = 1; z < 14; z += 2) if (seen.has(x + "," + z)) cells++;
+  check(free(1, 0) && free(13, 14) && seen.has("13,14") && cells === 49, "Labyrinth: Eingang, Ausgang, alle Gänge erreichbar (" + cells + ")");
+  const hedge = dim._get(0, 66, 0);
+  check(hedge.type.id === "minecraft:oak_leaves" && hedge.getAllStates().persistent_bit === true && id(2, 65, 2) === "minecraft:oak_leaves" && id(5, 64, 5) === "minecraft:gravel" && seen.size < 15 * 15 / 2 + 10, "Labyrinth: dauerhafte Hecken, Kiesweg");
+  await undo();
+  ses.sel = undefined;
+  player.view = oldView;
+  ses.s.pattern = oldP;
+  ses.s.pattern2 = oldP2;
+  Object.assign(ses.s.shape, { type: "sphere", rx: 4, ry: 4, rz: 4 });
+  dim.blocks.clear();
+}
+
 console.log("Gespiegelte Kopie & Brücke");
 {
   dim.blocks.clear();

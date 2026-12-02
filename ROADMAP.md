@@ -256,8 +256,10 @@ Zwei Ausbau-Runden pro Nacht: 23 Uhr Terraform, 0 Uhr Formen. Die Punkte werden 
 - [x] **Schiffswrack** (v0.122): gekippter Holzrumpf halb im Boden, Löcher, Truhe, gebrochener Mast
 - [x] **Heißluftballon** (v0.124): bunte Hülle aus Wollstreifen, Korb an Seilen, schwebend über dem Ziel
 - [x] **Sonnenuhr-Platz** (v0.124): runder Platz mit zwölf Stundensteinen und Zeiger nach Norden
-- [ ] **Riesenrad**: großes Rad mit Speichen und kleinen Gondeln, auf zwei Stützen, zu dir gedreht
-- [ ] **Labyrinth**: in eine Box-Auswahl ein zufälliges Heckenlabyrinth (Laub) mit Eingang und Ausgang
+- [x] **Riesenrad** (v0.126): Rad mit Kränzen, Speichen, A-Stützen und bunten Gondeln, zu dir gedreht
+- [x] **Labyrinth** (v0.126): zufälliges Heckenlabyrinth in einer Box-Auswahl mit Ein- und Ausgang
+- [ ] **Karussell**: rundes Dach auf einer Mittelsäule, Pferde (Zäune + Wolle) auf Stangen im Kreis, Plattform
+- [ ] **Leuchtturm-Insel**: kleine Felsinsel mit Leuchtturm und Steg, aufs Wasser gezielt
 - [x] **Treppenturm mit Außentreppe** (v0.86): runder Turm, um den außen eine Treppe nach oben läuft
 
 ### Sonstiges

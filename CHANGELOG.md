@@ -1,5 +1,13 @@
 # Änderungen
 
+## 0.126.0 – 03.12.2026 (nächtlicher Ausbau: Formen)
+- **Riesenrad:** neue Form – auf den Boden zielen und benutzen. Quer vor dir entsteht ein großes Rad: zwei Kränze
+  mit Speichen aus Muster 1, eine Achse und zwei A-förmige Stützen bis zum Boden aus Muster 2, unten an jeder Speiche
+  eine kleine bunte Gondel an einer Eisenstange. Radius X = Radradius, Ecken-Regler = Anzahl Gondeln
+- **Labyrinth:** neue Form – eine Box-Auswahl aufziehen (mindestens 7×7 und 3 hoch), dann benutzen. Es entsteht ein
+  zufälliges Heckenlabyrinth aus Muster 1 (Laub wird dauerhaft gemacht) mit Wegen aus Muster 2; der Eingang liegt
+  vorn, der Ausgang hinten, und jeder Gang ist erreichbar. Jedes Mal ein neues Labyrinth
+
 ## 0.125.0 – 02.12.2026 (nächtlicher Ausbau: Terraform)
 - **Geysirfeld:** neu im Auswahl-Menü – der Boden der Auswahl wird zu weißem Sinter (Kalzit, Diorit, weiße
   Terrakotta). Darin liegen runde heiße Quellen: tiefes Wasser in Kalzit-Becken mit gelben und orangen Rändern, in

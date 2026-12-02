@@ -39,6 +39,8 @@ export const SHAPES = /** @type {[string,string][]} */ ([
   ["gate", "Burgtor (Torhaus mit Bogen, Fallgitter, zwei Türme – zu dir gedreht)"],
   ["maya", "Maya-Pyramide (Stufen, Treppen an allen 4 Seiten, Tempel oben)"],
   ["lanterndome", "Kuppel mit Laterne (Tambour mit Fensterkranz, Kuppel, Türmchen obendrauf)"],
+  ["ferris", "Riesenrad (großes Rad mit Speichen und bunten Gondeln, zu dir gedreht)"],
+  ["maze", "Labyrinth (in die Box-Auswahl: zufälliges Heckenlabyrinth mit Ein- und Ausgang)"],
   ["balloon", "Heißluftballon (bunte Hülle, Korb an Seilen, schwebt über dem Ziel)"],
   ["sundial", "Sonnenuhr-Platz (runder Platz, Stundensteine, Zeiger nach Norden)"],
   ["windturbine", "Windrad (moderner weißer Turm, Gondel, drei Rotorblätter zu dir)"],
@@ -798,7 +800,7 @@ export function shapeBetween(c, A, B) {
 }
 
 /** Formen, die sich nicht zwischen zwei Punkte legen lassen. */
-const NO_AB = ["pillar", "disk", "spiral", "torus", "winding", "tower", "lighthouse", "well", "windmill", "straight", "pavilion", "temple", "lanterndome", "maya", "gate", "pagoda", "aqueduct", "cloister", "portal", "chandelier", "fountain", "outstair", "pantheon", "tunnel", "keep", "waterwheel", "campanile", "triumph", "amphitheater", "colonnade", "observatory", "stepwell", "greenhouse", "adcolumn", "drawbridge", "wellhouse", "ruin", "boathouse", "henge", "gardens", "stonebridge", "plaza", "market", "moat", "gardenlantern", "torii", "jpbridge", "tsukubai", "teahouse", "zengarden", "cherryalley", "lanternpath", "windturbine", "shipwreck", "balloon", "sundial"];
+const NO_AB = ["pillar", "disk", "spiral", "torus", "winding", "tower", "lighthouse", "well", "windmill", "straight", "pavilion", "temple", "lanterndome", "maya", "gate", "pagoda", "aqueduct", "cloister", "portal", "chandelier", "fountain", "outstair", "pantheon", "tunnel", "keep", "waterwheel", "campanile", "triumph", "amphitheater", "colonnade", "observatory", "stepwell", "greenhouse", "adcolumn", "drawbridge", "wellhouse", "ruin", "boathouse", "henge", "gardens", "stonebridge", "plaza", "market", "moat", "gardenlantern", "torii", "jpbridge", "tsukubai", "teahouse", "zengarden", "cherryalley", "lanternpath", "windturbine", "shipwreck", "balloon", "sundial", "ferris", "maze"];
 
 /**
  * Zwei-Punkte-Modus: 1. Benutzen = Punkt A, 2. Benutzen = Punkt B und bauen.
@@ -1334,6 +1336,143 @@ function hashAt(a, b, c) {
   let h = (a * 374761393 + b * 668265263 + c * 1442695041) | 0;
   h = Math.imul(h ^ (h >>> 13), 1274126177);
   return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+}
+
+/**
+ * Riesenrad: auf den Boden zielen. Ein großes Rad quer vor dir (zu dir gedreht): zwei Kränze aus Muster 1 mit
+ * Speichen, eine Achse aus Muster 2 und zwei A-förmige Stützen bis zum Boden. Unten an jeder Speiche hängt eine
+ * kleine bunte Gondel. Radius X = Radradius, Ecken-Regler = Anzahl Gondeln.
+ * @param {import("../core/state.js").Session} ses
+ * @param {import("../core/state.js").Settings["shape"]} c
+ */
+function buildFerrisWheel(ses, c) {
+  const t = targetOrAir(ses.player, ses.s);
+  const base = t.hit ? t.adjacent : t.pos;
+  const d = cardinal(ses.player.getViewDirection(), true);
+  const R = Math.max(6, Math.min(24, c.rx));
+  const N = Math.max(6, Math.min(16, c.sides ?? 8));
+  const rim = picker(ses.s.pattern);
+  const axle = picker(ses.s.pattern2);
+  const P = (/** @type {string} */ id) => BlockPermutation.resolve(id);
+  const fence = P("minecraft:iron_bars");
+  const COLORS = ["red", "yellow", "lime", "light_blue", "orange", "magenta", "blue", "white"].map((col) => P(`minecraft:${col}_concrete`));
+  const sx = -d.z;
+  const sz = d.x;
+  const at = (/** @type {number} */ l, /** @type {number} */ f) => [base.x + sx * l - d.x * f, base.z + sz * l - d.z * f];
+  const hub = base.y + R + 3;
+  runEdit(ses.player, { label: "Riesenrad", symmetry: true }, function* (es) {
+    const put = (/** @type {number} */ l, /** @type {number} */ f, /** @type {number} */ y, /** @type {BlockPermutation} */ b) => {
+      const [x, z] = at(l, f);
+      es.set(x, y, z, b);
+    };
+    /** Linie in der Radebene (l, y) für die Tiefe f */
+    const line = (/** @type {number} */ l0, /** @type {number} */ y0, /** @type {number} */ l1, /** @type {number} */ y1, /** @type {number} */ f, /** @type {() => BlockPermutation} */ pick) => {
+      const n = Math.max(Math.abs(l1 - l0), Math.abs(y1 - y0)) * 2;
+      for (let k = 0; k <= n; k++) put(Math.round(l0 + ((l1 - l0) * k) / (n || 1)), f, Math.round(y0 + ((y1 - y0) * k) / (n || 1)), pick());
+    };
+    // Zwei Kränze
+    for (const f of [-1, 1]) {
+      for (let l = -R - 1; l <= R + 1; l++)
+        for (let y = hub - R - 1; y <= hub + R + 1; y++) if (Math.abs(Math.hypot(l, y - hub) - R) < 0.5) put(l, f, y, rim());
+      yield;
+    }
+    // Speichen
+    for (let k = 0; k < N; k++) {
+      const a = (k / N) * Math.PI * 2;
+      const el = Math.round(Math.cos(a) * R);
+      const ey = hub + Math.round(Math.sin(a) * R);
+      for (const f of [-1, 1]) line(0, hub, el, ey, f, rim);
+    }
+    yield;
+    // Stützen: A-Form auf beiden Seiten, oben an der Achse
+    const foot = Math.round(R * 0.6);
+    for (const f of [-2, 2]) {
+      line(0, hub, -foot, base.y, f, axle);
+      line(0, hub, foot, base.y, f, axle);
+      line(-Math.round(foot / 2), base.y + Math.round((hub - base.y) / 2), Math.round(foot / 2), base.y + Math.round((hub - base.y) / 2), f, axle);
+    }
+    // Achse
+    for (let f = -2; f <= 2; f++) put(0, f, hub, axle());
+    yield;
+    // Gondeln: unter jedem Speichenende, mittig zwischen den Kränzen
+    for (let k = 0; k < N; k++) {
+      const a = (k / N) * Math.PI * 2;
+      const el = Math.round(Math.cos(a) * R);
+      const ey = hub + Math.round(Math.sin(a) * R);
+      const col = COLORS[k % COLORS.length];
+      put(el, 0, ey, rim());
+      put(el, 0, ey - 1, fence);
+      for (let l = -1; l <= 1; l++) put(el + l, 0, ey - 2, col);
+    }
+  });
+}
+
+/**
+ * Labyrinth in die Box-Auswahl: ein zufälliges Heckenlabyrinth (Irrgarten mit genau einem Weg zwischen je zwei
+ * Stellen). Hecken aus Muster 1 (Laub wird dauerhaft gemacht), Wege aus Muster 2 auf dem Boden der Auswahl, der
+ * Eingang liegt an der Vorderseite (kleines z bzw. x), der Ausgang gegenüber. Hecken bis zu 3 Blöcke hoch.
+ * @param {import("../core/state.js").Session} ses
+ * @param {() => number} [rand]
+ */
+function buildMaze(ses, rand = Math.random) {
+  const sel = ses.sel;
+  if (!sel) return err(ses.player, "Für das Labyrinth erst eine Box-Auswahl machen (Fläche und 3 Blöcke Höhe).");
+  const { min, max } = sel;
+  const W = max.x - min.x + 1;
+  const D = max.z - min.z + 1;
+  const H = max.y - min.y + 1;
+  if (Math.min(W, D) < 7) return err(ses.player, "Die Auswahl ist zu klein – mindestens 7×7 Blöcke.");
+  if (H < 3) return err(ses.player, "Die Auswahl ist zu niedrig – mindestens 3 Blöcke hoch (Boden und Hecke).");
+  const hh = Math.min(3, H - 1);
+  const pick = picker(ses.s.pattern);
+  const hedge = () => {
+    const p = pick();
+    if (!p.type.id.endsWith("_leaves")) return p;
+    try {
+      return p.withState("persistent_bit", true);
+    } catch {
+      return p;
+    }
+  };
+  const path = picker(ses.s.pattern2);
+  const A = air();
+  const cw = Math.floor((W - 1) / 2);
+  const ch = Math.floor((D - 1) / 2);
+  // Raster: true = Weg. Zellen liegen auf ungeraden Koordinaten.
+  const open = new Set();
+  const key = (/** @type {number} */ gx, /** @type {number} */ gz) => gx + "," + gz;
+  const seen = new Set([key(0, 0)]);
+  const stack = [[0, 0]];
+  open.add(key(1, 1));
+  while (stack.length) {
+    const [cx, cz] = stack[stack.length - 1];
+    const nb = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([a, b]) => [cx + a, cz + b]).filter(([a, b]) => a >= 0 && b >= 0 && a < cw && b < ch && !seen.has(key(a, b)));
+    if (!nb.length) {
+      stack.pop();
+      continue;
+    }
+    const [nx, nz] = nb[Math.floor(rand() * nb.length)];
+    seen.add(key(nx, nz));
+    open.add(key(2 * nx + 1, 2 * nz + 1));
+    open.add(key(cx + nx + 1, cz + nz + 1)); // Wand dazwischen öffnen
+    stack.push([nx, nz]);
+  }
+  // Eingang vorn (gz = 0) und Ausgang hinten
+  open.add(key(1, 0));
+  open.add(key(2 * cw - 1, 2 * ch));
+  for (let gz = 2 * ch + 1; gz < D; gz++) open.add(key(2 * cw - 1, gz)); // gerade Breite: Ausgang bis zum Rand
+  runEdit(ses.player, { label: "Labyrinth", symmetry: true, region: { min, max } }, function* (es) {
+    for (let gx = 0; gx < W; gx++) {
+      for (let gz = 0; gz < D; gz++) {
+        const x = min.x + gx;
+        const z = min.z + gz;
+        const isOpen = open.has(key(gx, gz));
+        es.set(x, min.y, z, path());
+        for (let y = 1; y <= hh; y++) es.set(x, min.y + y, z, isOpen ? A : hedge());
+      }
+      yield;
+    }
+  });
 }
 
 /**
@@ -4090,6 +4229,8 @@ export const shapeTool = {
     if (c.type === "shipwreck") return buildShipwreck(ses, c);
     if (c.type === "balloon") return buildBalloon(ses, c);
     if (c.type === "sundial") return buildSundial(ses, c);
+    if (c.type === "ferris") return buildFerrisWheel(ses, c);
+    if (c.type === "maze") return buildMaze(ses);
     if (c.type === "lanterndome") return buildLanternDome(ses, c);
     if (c.type === "maya") return buildMaya(ses, c);
     if (c.type === "gate") return buildGate(ses, c);
@@ -4146,8 +4287,8 @@ export const shapeTool = {
   preview(ses) {
     const c = ses.s.shape;
     if (["straight", "aqueduct", "tunnel", "colonnade", "stonebridge", "jpbridge", "cherryalley", "lanternpath"].includes(c.type) && ses.shapeA) markBlock(ses.player, "axiom:pos1", ses.shapeA);
-    if (["temple", "cloister", "amphitheater", "greenhouse", "moat", "zengarden"].includes(c.type)) return; // die Auswahl ist schon sichtbar
-    if (["pillar", "winding", "tower", "lighthouse", "well", "windmill", "straight", "pavilion", "lanterndome", "maya", "gate", "pagoda", "aqueduct", "portal", "chandelier", "fountain", "outstair", "pantheon", "tunnel", "keep", "waterwheel", "campanile", "triumph", "colonnade", "observatory", "stepwell", "adcolumn", "drawbridge", "wellhouse", "ruin", "boathouse", "henge", "gardens", "stonebridge", "plaza", "market", "gardenlantern", "torii", "jpbridge", "tsukubai", "teahouse", "cherryalley", "lanternpath", "windturbine", "shipwreck", "balloon", "sundial"].includes(c.type)) return markBlock(ses.player, "axiom:marker", center(ses));
+    if (["temple", "cloister", "amphitheater", "greenhouse", "moat", "zengarden", "maze"].includes(c.type)) return; // die Auswahl ist schon sichtbar
+    if (["pillar", "winding", "tower", "lighthouse", "well", "windmill", "straight", "pavilion", "lanterndome", "maya", "gate", "pagoda", "aqueduct", "portal", "chandelier", "fountain", "outstair", "pantheon", "tunnel", "keep", "waterwheel", "campanile", "triumph", "colonnade", "observatory", "stepwell", "adcolumn", "drawbridge", "wellhouse", "ruin", "boathouse", "henge", "gardens", "stonebridge", "plaza", "market", "gardenlantern", "torii", "jpbridge", "tsukubai", "teahouse", "cherryalley", "lanternpath", "windturbine", "shipwreck", "balloon", "sundial", "ferris"].includes(c.type)) return markBlock(ses.player, "axiom:marker", center(ses));
     if (c.anchor === "sel") return; // die Auswahl ist schon sichtbar
     if (c.anchor === "ab") {
       // Punkt A und Linie zum Blickziel
