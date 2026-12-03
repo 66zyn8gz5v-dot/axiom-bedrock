@@ -39,6 +39,8 @@ export const SHAPES = /** @type {[string,string][]} */ ([
   ["gate", "Burgtor (Torhaus mit Bogen, Fallgitter, zwei Türme – zu dir gedreht)"],
   ["maya", "Maya-Pyramide (Stufen, Treppen an allen 4 Seiten, Tempel oben)"],
   ["lanterndome", "Kuppel mit Laterne (Tambour mit Fensterkranz, Kuppel, Türmchen obendrauf)"],
+  ["carousel", "Karussell (Plattform, gestreiftes Dach, Pferde auf Stangen)"],
+  ["lhisland", "Leuchtturm-Insel (aufs Wasser zielen: Felsinsel, Leuchtturm, Steg zu dir)"],
   ["ferris", "Riesenrad (großes Rad mit Speichen und bunten Gondeln, zu dir gedreht)"],
   ["maze", "Labyrinth (in die Box-Auswahl: zufälliges Heckenlabyrinth mit Ein- und Ausgang)"],
   ["balloon", "Heißluftballon (bunte Hülle, Korb an Seilen, schwebt über dem Ziel)"],
@@ -800,7 +802,7 @@ export function shapeBetween(c, A, B) {
 }
 
 /** Formen, die sich nicht zwischen zwei Punkte legen lassen. */
-const NO_AB = ["pillar", "disk", "spiral", "torus", "winding", "tower", "lighthouse", "well", "windmill", "straight", "pavilion", "temple", "lanterndome", "maya", "gate", "pagoda", "aqueduct", "cloister", "portal", "chandelier", "fountain", "outstair", "pantheon", "tunnel", "keep", "waterwheel", "campanile", "triumph", "amphitheater", "colonnade", "observatory", "stepwell", "greenhouse", "adcolumn", "drawbridge", "wellhouse", "ruin", "boathouse", "henge", "gardens", "stonebridge", "plaza", "market", "moat", "gardenlantern", "torii", "jpbridge", "tsukubai", "teahouse", "zengarden", "cherryalley", "lanternpath", "windturbine", "shipwreck", "balloon", "sundial", "ferris", "maze"];
+const NO_AB = ["pillar", "disk", "spiral", "torus", "winding", "tower", "lighthouse", "well", "windmill", "straight", "pavilion", "temple", "lanterndome", "maya", "gate", "pagoda", "aqueduct", "cloister", "portal", "chandelier", "fountain", "outstair", "pantheon", "tunnel", "keep", "waterwheel", "campanile", "triumph", "amphitheater", "colonnade", "observatory", "stepwell", "greenhouse", "adcolumn", "drawbridge", "wellhouse", "ruin", "boathouse", "henge", "gardens", "stonebridge", "plaza", "market", "moat", "gardenlantern", "torii", "jpbridge", "tsukubai", "teahouse", "zengarden", "cherryalley", "lanternpath", "windturbine", "shipwreck", "balloon", "sundial", "ferris", "maze", "carousel", "lhisland"];
 
 /**
  * Zwei-Punkte-Modus: 1. Benutzen = Punkt A, 2. Benutzen = Punkt B und bauen.
@@ -1336,6 +1338,160 @@ function hashAt(a, b, c) {
   let h = (a * 374761393 + b * 668265263 + c * 1442695041) | 0;
   h = Math.imul(h ^ (h >>> 13), 1274126177);
   return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+}
+
+/**
+ * Karussell: auf den Boden zielen. Runde Plattform aus Muster 1 mit Rand aus Muster 2, eine Mittelsäule aus Muster 2,
+ * ein kegelförmiges Dach mit rot-weißen Streifen und Behang, darunter hängende Laternen. Im Kreis Pferde aus Wolle
+ * auf Stangen. Radius X = Radius, Ecken-Regler = Anzahl Pferde.
+ * @param {import("../core/state.js").Session} ses
+ * @param {import("../core/state.js").Settings["shape"]} c
+ */
+function buildCarousel(ses, c) {
+  const t = targetOrAir(ses.player, ses.s);
+  const base = t.hit ? t.adjacent : t.pos;
+  const R = Math.max(4, Math.min(12, c.rx));
+  const N = Math.max(4, Math.min(16, c.sides ?? 8));
+  const floor = picker(ses.s.pattern);
+  const trim = picker(ses.s.pattern2);
+  const P = (/** @type {string} */ id, /** @type {Record<string, any>} */ st = {}) => {
+    try {
+      return BlockPermutation.resolve(id, st);
+    } catch {
+      return BlockPermutation.resolve(id);
+    }
+  };
+  const RED = P("minecraft:red_wool");
+  const WHITE = P("minecraft:white_wool");
+  const pole = P("minecraft:oak_fence");
+  const lantern = P("minecraft:lantern", { hanging: true });
+  const HORSES = ["minecraft:white_wool", "minecraft:brown_wool", "minecraft:light_gray_wool", "minecraft:black_wool"].map((id) => P(id));
+  const A = air();
+  const Hr = base.y + 6; // unterste Dachlage
+  const stripe = (/** @type {number} */ dx, /** @type {number} */ dz) => (Math.floor(((Math.atan2(dz, dx) + Math.PI) / (2 * Math.PI)) * 12) % 2 ? RED : WHITE);
+  runEdit(ses.player, { label: "Karussell", symmetry: true }, function* (es) {
+    // Plattform und Freiraum darüber
+    for (let dx = -R; dx <= R; dx++)
+      for (let dz = -R; dz <= R; dz++) {
+        const d = Math.hypot(dx, dz);
+        if (d > R + 0.5) continue;
+        es.set(base.x + dx, base.y, base.z + dz, d > R - 0.5 ? trim() : floor());
+        for (let y = base.y + 1; y < Hr; y++) es.set(base.x + dx, y, base.z + dz, A);
+      }
+    // Mittelsäule
+    for (let y = base.y + 1; y < Hr; y++) es.set(base.x, y, base.z, trim());
+    yield;
+    // Kegeldach mit Streifen, Behang am Rand
+    for (let k = 0; R + 1 - k >= 0; k++) {
+      const r = R + 1 - k;
+      for (let dx = -r; dx <= r; dx++)
+        for (let dz = -r; dz <= r; dz++) {
+          const d = Math.hypot(dx, dz);
+          if (d > r + 0.4 || (k > 0 && d < r - 1.2)) continue; // ab der 2. Lage nur die Haut
+          es.set(base.x + dx, Hr + k, base.z + dz, r === 0 ? trim() : stripe(dx, dz));
+        }
+    }
+    for (let dx = -R - 1; dx <= R + 1; dx++)
+      for (let dz = -R - 1; dz <= R + 1; dz++) {
+        const d = Math.hypot(dx, dz);
+        if (d > R + 1.4 || d <= R + 0.4) continue;
+        if ((dx + dz) % 2 === 0) es.set(base.x + dx, Hr - 1, base.z + dz, stripe(dx, dz));
+      }
+    yield;
+    // Laternen unter dem Dach
+    for (let k = 0; k < 8; k++) {
+      const a = (k / 8) * Math.PI * 2;
+      es.set(base.x + Math.round(Math.cos(a) * (R - 0.5)), Hr - 1, base.z + Math.round(Math.sin(a) * (R - 0.5)), lantern);
+    }
+    // Pferde auf Stangen
+    const rr = Math.max(2, R - 2);
+    for (let k = 0; k < N; k++) {
+      const a = (k / N) * Math.PI * 2;
+      const px = base.x + Math.round(Math.cos(a) * rr);
+      const pz = base.z + Math.round(Math.sin(a) * rr);
+      // Laufrichtung: Tangente, auf eine Hauptrichtung gerundet
+      const tx = -Math.sin(a);
+      const tz = Math.cos(a);
+      const [ux, uz] = Math.abs(tx) >= Math.abs(tz) ? [Math.sign(tx), 0] : [0, Math.sign(tz)];
+      for (let y = base.y + 1; y < Hr; y++) es.set(px, y, pz, pole);
+      const horse = HORSES[k % HORSES.length];
+      const hy = base.y + 2 + (k % 2); // abwechselnd hoch und tief
+      for (const s of [-1, 0, 1]) es.set(px + ux * s, hy, pz + uz * s, horse);
+      es.set(px + ux * 2, hy + 1, pz + uz * 2, horse); // Kopf
+      es.set(px - ux, hy - 1, pz - uz, horse); // Hinterbein
+      es.set(px + ux, hy - 1, pz + uz, horse); // Vorderbein
+    }
+  });
+}
+
+/**
+ * Leuchtturm-Insel: aufs Wasser zielen. Aus dem Meeresgrund wächst eine kleine Felsinsel mit Sand am Rand und Gras
+ * oben, darauf ein gestreifter Leuchtturm (Muster 1/2) mit Galerie und Laterne, und zu dir hin führt ein Holzsteg auf
+ * Pfählen. Radius X = Inselradius, Radius Y = Turmhöhe.
+ * @param {import("../core/state.js").Session} ses
+ * @param {import("../core/state.js").Settings["shape"]} c
+ */
+function buildLighthouseIsland(ses, c) {
+  const t = targetOrAir(ses.player, ses.s);
+  const p = t.hit ? t.adjacent : t.pos;
+  const d = cardinal(ses.player.getViewDirection(), true);
+  const Ri = Math.max(5, Math.min(16, c.rx + 3));
+  const H = Math.max(9, Math.min(40, 2 * c.ry + 1));
+  const p1 = picker(ses.s.pattern);
+  const p2 = picker(ses.s.pattern2);
+  const P = (/** @type {string} */ id) => BlockPermutation.resolve(id);
+  const h = (/** @type {number} */ x, /** @type {number} */ z) => {
+    let v = (x * 73856093) ^ (z * 19349663);
+    v = Math.imul(v ^ (v >>> 13), 1274126177);
+    return ((v ^ (v >>> 16)) >>> 0) / 4294967296;
+  };
+  runEdit(ses.player, { label: "Leuchtturm-Insel", symmetry: true }, function* (es) {
+    // Wasserspiegel suchen (höchstes Wasser in der Spalte am Ziel), sonst Boden am Ziel
+    let wl = p.y - 1;
+    for (let y = p.y + 2; y >= p.y - 6; y--)
+      if (es.id(p.x, y, p.z) === "minecraft:water") {
+        wl = y;
+        break;
+      }
+    const cx = p.x;
+    const cz = p.z;
+    let topC = wl;
+    for (let dx = -Ri - 1; dx <= Ri + 1; dx++)
+      for (let dz = -Ri - 1; dz <= Ri + 1; dz++) {
+        const dd = Math.hypot(dx, dz) / (Ri * (0.85 + 0.3 * h(cx + dx, cz + dz)));
+        if (dd > 1) continue;
+        const x = cx + dx;
+        const z = cz + dz;
+        const top = wl + Math.round(3.5 * (1 - dd * dd)) - (dd > 0.8 ? 1 : 0);
+        if (dx === 0 && dz === 0) topC = top;
+        let y = top;
+        while (y > wl - 30 && !isSolidId(es.id(x, y, z) ?? "minecraft:air") || y === top) {
+          es.set(x, y, z, P(y < top ? (h(x + y, z) < 0.3 ? "minecraft:andesite" : "minecraft:stone") : top <= wl + 1 ? (h(z, x) < 0.6 ? "minecraft:sand" : "minecraft:gravel") : dd < 0.6 ? "minecraft:grass_block" : h(x, z) < 0.5 ? "minecraft:stone" : "minecraft:mossy_cobblestone"));
+          y--;
+        }
+        for (let yy = top + 1; yy <= top + 3; yy++) if (es.id(x, yy, z) !== "minecraft:air") es.set(x, yy, z, air());
+      }
+    yield;
+    // Leuchtturm in der Mitte
+    yield* lighthouseGen(es, { x: cx, y: topC + 1, z: cz }, 2, H, p1, p2, 3, d);
+    // Steg zu dir hin auf Pfählen
+    const planks = P("minecraft:oak_planks");
+    const fence = P("minecraft:oak_fence");
+    for (let k = Ri - 2; k <= Ri + 7; k++) {
+      const x = cx - d.x * k;
+      const z = cz - d.z * k;
+      if (isSolidId(es.id(x, wl + 1, z) ?? "minecraft:air") && k < Ri) continue;
+      es.set(x, wl + 1, z, planks);
+      if (k % 3 === 0)
+        for (const s of [-1, 1]) {
+          const px = x - d.z * s;
+          const pz = z + d.x * s;
+          es.set(px, wl + 2, pz, fence);
+          let y = wl + 1;
+          while (y > wl - 20 && !isSolidId(es.id(px, y, pz) ?? "minecraft:air")) es.set(px, y--, pz, fence);
+        }
+    }
+  });
 }
 
 /**
@@ -4122,56 +4278,69 @@ function buildLighthouse(ses, c) {
   const p1 = picker(ses.s.pattern);
   const p2 = picker(ses.s.pattern2);
   const band = Math.max(1, c.band ?? 2) + 1;
+  const dir = cardinal(ses.player.getViewDirection(), true);
+  runEdit(ses.player, { label: "Leuchtturm", symmetry: true }, function* (es) {
+    yield* lighthouseGen(es, base, R0, H, p1, p2, band, dir);
+  });
+}
+
+/**
+ * Leuchtturm aufbauen (Generator, auch für die Leuchtturm-Insel).
+ * @param {import("../core/edit.js").EditSession} es
+ * @param {{x:number, y:number, z:number}} base
+ * @param {number} R0 @param {number} H
+ * @param {() => BlockPermutation} p1 @param {() => BlockPermutation} p2
+ * @param {number} band
+ * @param {{x:number, z:number}} dir Blickrichtung (Tür zeigt zum Spieler)
+ */
+function* lighthouseGen(es, base, R0, H, p1, p2, band, dir) {
   const A = air();
   const P = (/** @type {string} */ id) => BlockPermutation.resolve(id);
   const glass = P("minecraft:glass");
   const bars = P("minecraft:iron_bars");
   const light = P("minecraft:sea_lantern");
   const deck = P("minecraft:smooth_stone");
-  runEdit(ses.player, { label: "Leuchtturm", symmetry: true }, function* (es) {
-    const rTop = Math.max(1.5, R0 * 0.65);
-    for (let y = 0; y < H; y++) {
-      const r = R0 + (rTop - R0) * (y / (H - 1));
-      for (let dx = -R0; dx <= R0; dx++)
-        for (let dz = -R0; dz <= R0; dz++) {
-          const d = Math.hypot(dx, dz);
-          if (d > r + 0.5) continue;
-          const x = base.x + dx;
-          const z = base.z + dz;
-          if (y === 0) es.set(x, base.y, z, p1());
-          else if (d > r - 0.5) es.set(x, base.y + y, z, Math.floor((y - 1) / band) % 2 ? p2() : p1());
-          else es.set(x, base.y + y, z, A);
-        }
-      yield;
-    }
-    // Tür zur Blickrichtung
-    const dir = cardinal(ses.player.getViewDirection(), true);
-    for (let y = 1; y <= 2; y++) es.set(base.x - dir.x * R0, base.y + y, base.z - dir.z * R0, A);
-    // Galerie: Plattform 1 Block breiter als die Turmspitze, Eisengeländer am Rand
-    const gy = base.y + H;
-    const gr = Math.ceil(rTop) + 1;
-    for (let dx = -gr; dx <= gr; dx++)
-      for (let dz = -gr; dz <= gr; dz++) {
+  const rTop = Math.max(1.5, R0 * 0.65);
+  for (let y = 0; y < H; y++) {
+    const r = R0 + (rTop - R0) * (y / (H - 1));
+    for (let dx = -R0; dx <= R0; dx++)
+      for (let dz = -R0; dz <= R0; dz++) {
         const d = Math.hypot(dx, dz);
-        if (d > gr + 0.5) continue;
-        es.set(base.x + dx, gy, base.z + dz, deck);
-        if (d > gr - 0.5) es.set(base.x + dx, gy + 1, base.z + dz, bars);
+        if (d > r + 0.5) continue;
+        const x = base.x + dx;
+        const z = base.z + dz;
+        if (y === 0) es.set(x, base.y, z, p1());
+        else if (d > r - 0.5) es.set(x, base.y + y, z, Math.floor((y - 1) / band) % 2 ? p2() : p1());
+        else es.set(x, base.y + y, z, A);
       }
     yield;
-    // Laterne: Glasring (3 hoch) um eine Seelaterne, darüber ein spitzes Dach aus Muster 2
-    const lr = Math.max(1, Math.floor(rTop) - 0);
-    for (let y = 1; y <= 3; y++)
-      for (let dx = -lr; dx <= lr; dx++)
-        for (let dz = -lr; dz <= lr; dz++) {
-          const d = Math.hypot(dx, dz);
-          if (d > lr + 0.5) continue;
-          es.set(base.x + dx, gy + y, base.z + dz, d > lr - 0.5 ? glass : !dx && !dz && y === 2 ? light : A);
-        }
-    for (let k = 0; k <= lr + 1; k++) {
-      const r = lr + 1 - k;
-      for (let dx = -r; dx <= r; dx++) for (let dz = -r; dz <= r; dz++) if (Math.hypot(dx, dz) <= r + 0.3) es.set(base.x + dx, gy + 4 + k, base.z + dz, p2());
+  }
+  // Tür zur Blickrichtung
+  for (let y = 1; y <= 2; y++) es.set(base.x - dir.x * R0, base.y + y, base.z - dir.z * R0, A);
+  // Galerie: Plattform 1 Block breiter als die Turmspitze, Eisengeländer am Rand
+  const gy = base.y + H;
+  const gr = Math.ceil(rTop) + 1;
+  for (let dx = -gr; dx <= gr; dx++)
+    for (let dz = -gr; dz <= gr; dz++) {
+      const d = Math.hypot(dx, dz);
+      if (d > gr + 0.5) continue;
+      es.set(base.x + dx, gy, base.z + dz, deck);
+      if (d > gr - 0.5) es.set(base.x + dx, gy + 1, base.z + dz, bars);
     }
-  });
+  yield;
+  // Laterne: Glasring (3 hoch) um eine Seelaterne, darüber ein spitzes Dach aus Muster 2
+  const lr = Math.max(1, Math.floor(rTop) - 0);
+  for (let y = 1; y <= 3; y++)
+    for (let dx = -lr; dx <= lr; dx++)
+      for (let dz = -lr; dz <= lr; dz++) {
+        const d = Math.hypot(dx, dz);
+        if (d > lr + 0.5) continue;
+        es.set(base.x + dx, gy + y, base.z + dz, d > lr - 0.5 ? glass : !dx && !dz && y === 2 ? light : A);
+      }
+  for (let k = 0; k <= lr + 1; k++) {
+    const r = lr + 1 - k;
+    for (let dx = -r; dx <= r; dx++) for (let dz = -r; dz <= r; dz++) if (Math.hypot(dx, dz) <= r + 0.3) es.set(base.x + dx, gy + 4 + k, base.z + dz, p2());
+  }
 }
 
 /** @type {import("./registry.js").Tool} */
@@ -4231,6 +4400,8 @@ export const shapeTool = {
     if (c.type === "sundial") return buildSundial(ses, c);
     if (c.type === "ferris") return buildFerrisWheel(ses, c);
     if (c.type === "maze") return buildMaze(ses);
+    if (c.type === "carousel") return buildCarousel(ses, c);
+    if (c.type === "lhisland") return buildLighthouseIsland(ses, c);
     if (c.type === "lanterndome") return buildLanternDome(ses, c);
     if (c.type === "maya") return buildMaya(ses, c);
     if (c.type === "gate") return buildGate(ses, c);
@@ -4288,7 +4459,7 @@ export const shapeTool = {
     const c = ses.s.shape;
     if (["straight", "aqueduct", "tunnel", "colonnade", "stonebridge", "jpbridge", "cherryalley", "lanternpath"].includes(c.type) && ses.shapeA) markBlock(ses.player, "axiom:pos1", ses.shapeA);
     if (["temple", "cloister", "amphitheater", "greenhouse", "moat", "zengarden", "maze"].includes(c.type)) return; // die Auswahl ist schon sichtbar
-    if (["pillar", "winding", "tower", "lighthouse", "well", "windmill", "straight", "pavilion", "lanterndome", "maya", "gate", "pagoda", "aqueduct", "portal", "chandelier", "fountain", "outstair", "pantheon", "tunnel", "keep", "waterwheel", "campanile", "triumph", "colonnade", "observatory", "stepwell", "adcolumn", "drawbridge", "wellhouse", "ruin", "boathouse", "henge", "gardens", "stonebridge", "plaza", "market", "gardenlantern", "torii", "jpbridge", "tsukubai", "teahouse", "cherryalley", "lanternpath", "windturbine", "shipwreck", "balloon", "sundial", "ferris"].includes(c.type)) return markBlock(ses.player, "axiom:marker", center(ses));
+    if (["pillar", "winding", "tower", "lighthouse", "well", "windmill", "straight", "pavilion", "lanterndome", "maya", "gate", "pagoda", "aqueduct", "portal", "chandelier", "fountain", "outstair", "pantheon", "tunnel", "keep", "waterwheel", "campanile", "triumph", "colonnade", "observatory", "stepwell", "adcolumn", "drawbridge", "wellhouse", "ruin", "boathouse", "henge", "gardens", "stonebridge", "plaza", "market", "gardenlantern", "torii", "jpbridge", "tsukubai", "teahouse", "cherryalley", "lanternpath", "windturbine", "shipwreck", "balloon", "sundial", "ferris", "carousel", "lhisland"].includes(c.type)) return markBlock(ses.player, "axiom:marker", center(ses));
     if (c.anchor === "sel") return; // die Auswahl ist schon sichtbar
     if (c.anchor === "ab") {
       // Punkt A und Linie zum Blickziel

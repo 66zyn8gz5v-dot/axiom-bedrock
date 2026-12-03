@@ -1,5 +1,14 @@
 # Änderungen
 
+## 0.128.0 – 04.12.2026 (nächtlicher Ausbau: Formen)
+- **Karussell:** neue Form – auf den Boden zielen und benutzen. Es entsteht eine runde Plattform aus Muster 1 mit
+  Rand und Mittelsäule aus Muster 2, darüber ein kegelförmiges Dach mit rot-weißen Streifen und Behang, darunter
+  hängende Laternen und im Kreis Pferde aus Wolle auf Stangen (abwechselnd hoch und tief). Radius X = Radius,
+  Ecken-Regler = Anzahl Pferde
+- **Leuchtturm-Insel:** neue Form – aufs Wasser zielen. Aus dem Meeresgrund wächst eine kleine Felsinsel mit Sand am
+  Rand und Gras oben, darauf ein gestreifter Leuchtturm (Muster 1/2) mit Galerie und Laterne; zu dir hin führt ein
+  Holzsteg auf Pfählen. Radius X = Inselgröße, Radius Y = Turmhöhe
+
 ## 0.127.0 – 03.12.2026 (nächtlicher Ausbau: Terraform)
 - **Gletscherzunge:** neu im Pfad-Menü – Punkte vom oberen Ende des Tals bis nach unten setzen. Es entsteht ein
   gewölbter Eisstrom aus Packeis mit Schnee, der nach unten schmaler und dünner wird, mit Querspalten und

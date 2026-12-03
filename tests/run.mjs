@@ -4850,6 +4850,44 @@ console.log("Riesenrad & Labyrinth");
   dim.blocks.clear();
 }
 
+console.log("Karussell & Leuchtturm-Insel");
+{
+  dim.blocks.clear();
+  const oldP = ses.s.pattern;
+  const oldP2 = ses.s.pattern2;
+  const oldView = player.view;
+  player.view = { x: 0, y: 0, z: 1 };
+  ses.s.pattern = parsePattern("oak_planks");
+  ses.s.pattern2 = parsePattern("gold_block");
+  const id = (x, y, z) => dim._get(x, y, z).type.id;
+  const Gd = "minecraft:gold_block";
+  Object.assign(ses.s.shape, { type: "carousel", rx: 6, ry: 5, rz: 6, sides: 8, anchor: "center" });
+  await roundTrip("Karussell", () => use("axiom:shape", G));
+  await use("axiom:shape", G);
+  check(id(6, 65, 0) === Gd && id(3, 65, 0) === "minecraft:oak_planks" && id(0, 66, 0) === Gd && id(0, 70, 0) === Gd && id(2, 68, 2) === "minecraft:air", "Karussell: Plattform mit Rand und Mittelsäule");
+  check(["minecraft:red_wool", "minecraft:white_wool"].includes(id(0, 71, 0)) && ["minecraft:red_wool", "minecraft:white_wool"].includes(id(5, 72, 0)) && id(0, 78, 0) === Gd && id(6, 70, 0) === "minecraft:lantern", "Karussell: gestreiftes Kegeldach mit Laternen");
+  check(id(4, 66, 0) === "minecraft:oak_fence" && id(4, 70, 0) === "minecraft:oak_fence" && id(4, 67, -1) === "minecraft:white_wool" && id(4, 67, 1) === "minecraft:white_wool" && id(4, 68, 2) === "minecraft:white_wool", "Karussell: Pferde auf Stangen");
+  await undo();
+  dim.blocks.clear();
+  // Meer: Wasser von y 60 bis 64
+  const WT = BlockPermutation.resolve("minecraft:water");
+  for (let x = -22; x <= 22; x++) for (let z = -22; z <= 22; z++) for (let y = 60; y <= 64; y++) dim._set(x, y, z, WT);
+  ses.s.pattern = parsePattern("white_concrete");
+  ses.s.pattern2 = parsePattern("red_concrete");
+  Object.assign(ses.s.shape, { type: "lhisland", rx: 4, ry: 5, rz: 4 });
+  await roundTrip("Leuchtturm-Insel", () => use("axiom:shape", G));
+  await use("axiom:shape", G);
+  check(id(0, 68, 0) === "minecraft:grass_block" && ["minecraft:stone", "minecraft:andesite"].includes(id(0, 62, 0)) && id(0, 60, 0) !== "minecraft:water" && id(12, 64, 0) === "minecraft:water", "Leuchtturm-Insel: Felsinsel aus dem Meeresgrund");
+  check(["minecraft:white_concrete", "minecraft:red_concrete"].includes(id(0, 69, 0)) && ["minecraft:white_concrete", "minecraft:red_concrete"].includes(id(2, 72, 0)) && id(0, 80, 0) === "minecraft:smooth_stone" && id(0, 82, 0) === "minecraft:sea_lantern", "Leuchtturm-Insel: Leuchtturm mit Galerie und Laterne");
+  check(id(0, 65, -10) === "minecraft:oak_planks" && id(0, 65, -14) === "minecraft:oak_planks" && id(1, 66, -12) === "minecraft:oak_fence" && id(1, 60, -12) === "minecraft:oak_fence" && id(0, 64, -10) === "minecraft:water", "Leuchtturm-Insel: Steg auf Pfählen zu dir");
+  await undo();
+  player.view = oldView;
+  ses.s.pattern = oldP;
+  ses.s.pattern2 = oldP2;
+  Object.assign(ses.s.shape, { type: "sphere", rx: 4, ry: 4, rz: 4 });
+  dim.blocks.clear();
+}
+
 console.log("Gespiegelte Kopie & Brücke");
 {
   dim.blocks.clear();

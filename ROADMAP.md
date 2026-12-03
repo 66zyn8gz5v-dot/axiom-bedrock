@@ -260,8 +260,10 @@ Zwei Ausbau-Runden pro Nacht: 23 Uhr Terraform, 0 Uhr Formen. Die Punkte werden 
 - [x] **Sonnenuhr-Platz** (v0.124): runder Platz mit zwölf Stundensteinen und Zeiger nach Norden
 - [x] **Riesenrad** (v0.126): Rad mit Kränzen, Speichen, A-Stützen und bunten Gondeln, zu dir gedreht
 - [x] **Labyrinth** (v0.126): zufälliges Heckenlabyrinth in einer Box-Auswahl mit Ein- und Ausgang
-- [ ] **Karussell**: rundes Dach auf einer Mittelsäule, Pferde (Zäune + Wolle) auf Stangen im Kreis, Plattform
-- [ ] **Leuchtturm-Insel**: kleine Felsinsel mit Leuchtturm und Steg, aufs Wasser gezielt
+- [x] **Karussell** (v0.128): Plattform, gestreiftes Kegeldach, Laternen, Pferde auf Stangen
+- [x] **Leuchtturm-Insel** (v0.128): Felsinsel vom Meeresgrund mit Leuchtturm und Steg auf Pfählen
+- [ ] **Burgruine mit Bergfried**: verfallene Ringmauer mit Lücken, Efeu und eingestürztem Turm auf einem Hügel
+- [ ] **Wassermühle am Bach**: Haus mit Mühlrad an der Seite, Rinne mit Wasser, aufs Ufer gezielt
 - [x] **Treppenturm mit Außentreppe** (v0.86): runder Turm, um den außen eine Treppe nach oben läuft
 
 ### Sonstiges
