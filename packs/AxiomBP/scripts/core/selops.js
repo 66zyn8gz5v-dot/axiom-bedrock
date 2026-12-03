@@ -1992,6 +1992,126 @@ export function opGeyserField(ses, o, rand = Math.random) {
 }
 
 /**
+ * Oasen-Palmenhain in der Auswahl: in der Mitte ein Wasserloch mit Grasrand und Schilf, ringsum Sand mit vereinzelten
+ * Büschen und Palmen mit gebogenen Stämmen (Tropenholz), die sich zum Wasser neigen, und Fächerkronen aus Wedeln,
+ * die nach außen herabhängen.
+ * @param {import("./state.js").Session} ses
+ * @param {{palms:number, pond:number}} o palms = Anzahl Palmen, pond = Radius des Wasserlochs
+ * @param {() => number} [rand]
+ */
+export function opPalmGrove(ses, o, rand = Math.random) {
+  const sel = need(ses);
+  if (!sel) return;
+  const { min, max } = sel;
+  const sx = max.x - min.x + 1;
+  const sz = max.z - min.z + 1;
+  if (Math.min(sx, sz) < 12) return err(ses.player, "Die Auswahl ist zu klein – mindestens 12 × 12 Blöcke.");
+  const cx = Math.round((min.x + max.x) / 2);
+  const cz = Math.round((min.z + max.z) / 2);
+  const rw = Math.max(2, Math.min(Math.floor(Math.min(sx, sz) / 2) - 4, o.pond));
+  /** @type {Map<string, BlockPermutation>} */
+  const cache = new Map();
+  const P = (/** @type {string} */ id, /** @type {Record<string, any>} */ st = {}) => {
+    const k = id + JSON.stringify(st);
+    let p = cache.get(k);
+    if (!p) {
+      try {
+        p = BlockPermutation.resolve(id, st);
+      } catch {
+        p = BlockPermutation.resolve(id);
+      }
+      cache.set(k, p);
+    }
+    return p;
+  };
+  const A = air();
+  runEdit(ses.player, { label: "Palmenhain", region: { min, max } }, function* (es) {
+    /** @type {Map<string, number>} */
+    const G = new Map();
+    for (let x = min.x; x <= max.x; x++)
+      for (let z = min.z; z <= max.z; z++) {
+        const g = groundY(es, x, z, max.y, max.y - min.y);
+        if (g !== null && g < max.y) G.set(x + "," + z, g);
+      }
+    yield;
+    // Wasserloch: Spiegel = niedrigster Boden in der Nähe
+    let wl = Infinity;
+    for (const [k, g] of G) {
+      const [x, z] = k.split(",").map(Number);
+      if (Math.hypot(x - cx, z - cz) <= rw + 2) wl = Math.min(wl, g);
+    }
+    if (wl === Infinity || wl - 3 < min.y) return;
+    for (const [k, g] of G) {
+      const [x, z] = k.split(",").map(Number);
+      const d = Math.hypot(x - cx, z - cz);
+      if (d <= rw + 0.4) {
+        const depth = d < rw * 0.5 ? 3 : d < rw * 0.8 ? 2 : 1;
+        for (let y = g + 1; y > wl; y--) es.set(x, y, z, A);
+        for (let y = wl - depth + 1; y <= wl; y++) es.set(x, y, z, P("minecraft:water"));
+        es.set(x, wl - depth, z, P("minecraft:sand"));
+        if (d > rw - 1.5 && rand() < 0.12) es.set(x, wl + 1, z, P("minecraft:waterlily"));
+        G.set(k, -Infinity);
+      } else {
+        const ring = d <= rw + 2.5;
+        if (g < wl) for (let y = g + 1; y <= wl; y++) es.set(x, y, z, P("minecraft:sand"));
+        const top = Math.max(g, wl);
+        G.set(k, top);
+        if (top - 1 >= min.y && !isSolidId(es.id(x, top - 1, z) ?? "")) es.set(x, top - 1, z, P("minecraft:sandstone"));
+        es.set(x, top, z, P(ring ? "minecraft:grass_block" : "minecraft:sand"));
+        const above = es.id(x, top + 1, z);
+        if (above && above !== "minecraft:air" && !isSolidId(above)) es.set(x, top + 1, z, A);
+        const r = rand();
+        if (ring && d <= rw + 1.4 && r < 0.3) for (let j = 1; j <= 1 + Math.floor(rand() * 3); j++) es.set(x, top + j, z, P("minecraft:reeds"));
+        else if (ring && r < 0.5) es.set(x, top + 1, z, P(r < 0.42 ? "minecraft:short_grass" : "minecraft:fern"));
+        else if (!ring && r < 0.025) es.set(x, top + 1, z, P("minecraft:deadbush"));
+      }
+    }
+    yield;
+    // Palmen: im Kreis um das Wasser, Stamm neigt sich zum Wasser
+    const log = P("minecraft:jungle_log");
+    const leaves = P("minecraft:jungle_leaves", { persistent_bit: true });
+    /** @type {{x:number, z:number}[]} */
+    const placed = [];
+    const rMax = Math.min(sx, sz) / 2 - 3;
+    for (let tries = 0; tries < o.palms * 8 && placed.length < o.palms; tries++) {
+      const a = rand() * Math.PI * 2;
+      const dist = rw + 2 + rand() * Math.max(1, rMax - rw - 2);
+      const x = Math.round(cx + Math.cos(a) * dist);
+      const z = Math.round(cz + Math.sin(a) * dist);
+      const g = G.get(x + "," + z);
+      if (g === undefined || g === -Infinity) continue;
+      if (!placed.every((p) => Math.hypot(p.x - x, p.z - z) >= 4)) continue;
+      const H = 6 + Math.floor(rand() * 4);
+      if (g + H + 2 > max.y) continue;
+      placed.push({ x, z });
+      // Neigung zum Wasser: quadratisch zunehmend
+      const lean = 1.5 + rand() * 1.5;
+      const ux = (cx - x) / (dist || 1);
+      const uz = (cz - z) / (dist || 1);
+      let tx = x;
+      let tz = z;
+      for (let i = 1; i <= H; i++) {
+        const off = lean * (i / H) ** 2;
+        tx = Math.round(x + ux * off);
+        tz = Math.round(z + uz * off);
+        if (selContains(sel, tx, g + i, tz)) es.set(tx, g + i, tz, log);
+      }
+      const top = g + H;
+      // Fächerkrone: 8 Wedel, die nach außen herabhängen
+      const leaf = (/** @type {number} */ a2, /** @type {number} */ b2, /** @type {number} */ c2) => {
+        if (selContains(sel, a2, b2, c2) && es.id(a2, b2, c2) === "minecraft:air") es.set(a2, b2, c2, leaves);
+      };
+      leaf(tx, top + 1, tz);
+      for (const [ox, oz] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]]) {
+        const len = ox && oz ? 3 : 4;
+        for (let k = 1; k <= len; k++) leaf(tx + ox * k, top + (k <= 1 ? 1 : k <= 2 ? 0 : k === 3 ? -1 : -2), tz + oz * k);
+      }
+      yield;
+    }
+  });
+}
+
+/**
  * Lavafeld in der Auswahl: ein erkaltetes, buckliges Lavafeld aus Basalt, Schwarzstein und glattem Basalt, durchzogen
  * von glühenden Rissen aus Magma in einem Vieleck-Muster, dazu kleine Lavatümpel. Die Auswahl wird neu gefüllt.
  * @param {import("./state.js").Session} ses

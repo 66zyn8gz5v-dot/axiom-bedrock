@@ -1,5 +1,14 @@
 # Änderungen
 
+## 0.127.0 – 03.12.2026 (nächtlicher Ausbau: Terraform)
+- **Gletscherzunge:** neu im Pfad-Menü – Punkte vom oberen Ende des Tals bis nach unten setzen. Es entsteht ein
+  gewölbter Eisstrom aus Packeis mit Schnee, der nach unten schmaler und dünner wird, mit Querspalten und
+  Blaueis-Rändern, Seitenmoränen aus Kies und Geröll und einem Schmelzwassersee mit Eisschollen vor der
+  Gletscherstirn. Breite und Eisdicke einstellbar
+- **Oasen-Palmenhain:** neu im Auswahl-Menü – in der Mitte ein Wasserloch mit Grasrand, Schilf und Seerosen,
+  ringsum Sand mit vereinzelten Büschen und Palmen, deren gebogene Stämme sich zum Wasser neigen und deren
+  Fächerkronen nach außen herabhängen. Anzahl Palmen und Größe des Wasserlochs einstellbar
+
 ## 0.126.0 – 03.12.2026 (nächtlicher Ausbau: Formen)
 - **Riesenrad:** neue Form – auf den Boden zielen und benutzen. Quer vor dir entsteht ein großes Rad: zwei Kränze
   mit Speichen aus Muster 1, eine Achse und zwei A-förmige Stützen bis zum Boden aus Muster 2, unten an jeder Speiche

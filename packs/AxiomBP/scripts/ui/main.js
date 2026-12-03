@@ -336,6 +336,20 @@ export async function selectionMenu(ses) {
       },
     },
     {
+      text: "Oasen-Palmenhain (Wasserloch, gebogene Palmen)",
+      run: async () => {
+        const c = ses.s.palmGrove;
+        const r = await new Modal("Palmenhain")
+          .slider("palms", "Anzahl Palmen", 2, 20, 1, c.palms)
+          .slider("pond", "Radius des Wasserlochs", 2, 8, 1, c.pond)
+          .show(p);
+        if (!r) return;
+        Object.assign(c, r);
+        markDirty(ses);
+        ops.opPalmGrove(ses, c);
+      },
+    },
+    {
       text: "Lavafeld erzeugen",
       run: async () => {
         const c = ses.s.lavaField;

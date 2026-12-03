@@ -1735,6 +1735,118 @@ export function riverIsland(ses, o) {
 }
 
 /**
+ * Gletscherzunge entlang der Pfad-Punkte (vom ersten Punkt oben im Tal zum letzten unten): ein gewölbter Eisstrom aus
+ * Packeis, oben mit Schnee, der zum Ende hin schmaler und dünner wird. Quer verlaufen Spalten mit Blaueis-Rändern,
+ * an den Seiten liegen Moränen aus Kies und Geröll, und vor der Gletscherstirn liegt ein Schmelzwassersee mit
+ * Eisschollen. Breite und Dicke einstellbar.
+ * @param {import("../core/state.js").Session} ses
+ * @param {{width:number, thick:number}} o width = halbe Breite oben, thick = Eisdicke oben
+ */
+export function glacierTongue(ses, o) {
+  if (ses.pathPoints.length < 2) return err(ses.player, "Erst mit dem Pfad-Werkzeug mindestens 2 Punkte setzen – oben im Tal anfangen, unten aufhören.");
+  const samples = samplePath(ses.pathPoints, true);
+  const W = Math.max(3, Math.min(16, o.width));
+  const T = Math.max(3, Math.min(20, o.thick));
+  const cum = [0];
+  for (let i = 1; i < samples.length; i++) cum.push(cum[i - 1] + Math.hypot(samples[i].x - samples[i - 1].x, samples[i].z - samples[i - 1].z));
+  const total = cum[cum.length - 1] || 1;
+  if (total < 12) return err(ses.player, "Der Gletscher ist zu kurz – mindestens 12 Blöcke von erstem bis letztem Punkt.");
+  const seed = Math.floor(Math.random() * 100000);
+  const hw = (/** @type {number} */ t) => W * (1 - 0.45 * t);
+  const th = (/** @type {number} */ t) => 2 + (T - 2) * (1 - t);
+  const last = samples[samples.length - 1];
+  const prev = samples[Math.max(0, samples.length - 4)];
+  const dl = Math.hypot(last.x - prev.x, last.z - prev.z) || 1;
+  const Lr = Math.max(3, Math.round(hw(1) * 0.9));
+  const lake = { x: Math.round(last.x + ((last.x - prev.x) / dl) * Lr * 0.7), z: Math.round(last.z + ((last.z - prev.z) / dl) * Lr * 0.7) };
+  runEdit(ses.player, { label: "Gletscherzunge", symmetry: true }, function* (es) {
+    /** @type {Map<string, {d:number, i:number}>} */
+    const cols = new Map();
+    for (let i = 0; i < samples.length; i++) {
+      const s = samples[i];
+      const R = Math.ceil(W + 3);
+      for (let dx = -R; dx <= R; dx++)
+        for (let dz = -R; dz <= R; dz++) {
+          const x = Math.round(s.x + dx);
+          const z = Math.round(s.z + dz);
+          const d = Math.hypot(x - s.x, z - s.z);
+          if (d > hw(cum[i] / total) + 2.5) continue;
+          const k = x + "," + z;
+          const old = cols.get(k);
+          if (!old || d < old.d) cols.set(k, { d, i });
+        }
+    }
+    yield;
+    const A = air();
+    let n = 0;
+    for (const [k, c] of cols) {
+      const [x, z] = k.split(",").map(Number);
+      const t = cum[c.i] / total;
+      const w = hw(t);
+      const s = samples[c.i];
+      const g = groundY(es, x, z, Math.round(s.y) + 24, 60);
+      if (g === null) continue;
+      if (c.d > w) {
+        // Seitenmoräne
+        const r = hash01(x, z, seed);
+        if (NATURAL.test(es.id(x, g, z) ?? "") || c.d <= w + 1.2) es.set(x, g, z, permOf(r < 0.5 ? "minecraft:gravel" : r < 0.8 ? "minecraft:cobblestone" : "minecraft:andesite"));
+        if (c.d <= w + 1.2 && r < 0.35) es.set(x, g + 1, z, permOf("minecraft:cobblestone"));
+        continue;
+      }
+      const top = g + Math.max(1, Math.round(th(t) * Math.sqrt(Math.max(0, 1 - (c.d / (w + 0.5)) ** 2))));
+      // Querspalten: alle 7 Blöcke, nicht am Rand
+      const ph = (cum[c.i] + (hash01(c.i, 0, seed) - 0.5) * 0.6) % 7;
+      const crevasse = t > 0.1 && t < 0.9 && c.d < w * 0.8 && ph < 0.9;
+      const lip = t > 0.1 && t < 0.9 && c.d < w * 0.8 && ph >= 0.9 && ph < 2;
+      for (let y = g + 1; y <= top; y++) {
+        let b = "minecraft:packed_ice";
+        if (crevasse && y > g + 1) b = "";
+        else if (y === top) b = lip ? "minecraft:blue_ice" : t < 0.55 ? "minecraft:snow_block" : hash01(x, y, z) < 0.6 ? "minecraft:packed_ice" : "minecraft:snow_block";
+        else if (crevasse || lip) b = "minecraft:blue_ice";
+        es.set(x, y, z, b ? permOf(b) : A);
+      }
+      // Pflanzen über dem Eis entfernen
+      for (let y = top + 1; y <= top + 2; y++) {
+        const id = es.id(x, y, z);
+        if (id && id !== "minecraft:air" && !isSolidId(id)) es.set(x, y, z, A);
+      }
+      if (++n % 64 === 0) yield;
+    }
+    yield;
+    // Schmelzwassersee vor der Stirn
+    let wl = Infinity;
+    for (let dx = -Lr - 2; dx <= Lr + 2; dx++)
+      for (let dz = -Lr - 2; dz <= Lr + 2; dz++) {
+        if (Math.hypot(dx, dz) > Lr + 2) continue;
+        const g = groundY(es, lake.x + dx, lake.z + dz, Math.round(last.y) + 24, 60);
+        // nur echter Boden, nicht das Eis
+        let y = g;
+        while (y !== null && /ice|snow_block/.test(es.id(lake.x + dx, y, lake.z + dz) ?? "")) y--;
+        if (y !== null) wl = Math.min(wl, y);
+      }
+    if (wl === Infinity) return;
+    for (let dx = -Lr - 2; dx <= Lr + 2; dx++)
+      for (let dz = -Lr - 2; dz <= Lr + 2; dz++) {
+        const d = Math.hypot(dx, dz);
+        const x = lake.x + dx;
+        const z = lake.z + dz;
+        if (d <= Lr + 0.4) {
+          const depth = d < Lr * 0.5 ? 3 : d < Lr * 0.8 ? 2 : 1;
+          for (let y = wl + 20; y > wl; y--) es.set(x, y, z, A); // auch Eis der Stirn abbrechen
+          for (let y = wl - depth + 1; y <= wl; y++) es.set(x, y, z, permOf("minecraft:water"));
+          es.set(x, wl - depth, z, permOf(hash01(x, z, seed + 4) < 0.5 ? "minecraft:gravel" : "minecraft:clay"));
+          if (d < Lr - 1 && hash01(z, x, seed + 5) < 0.08) es.set(x, wl, z, permOf("minecraft:packed_ice")); // Eisscholle
+        } else if (d <= Lr + 2.4) {
+          if (isSolidId(es.id(x, wl, z) ?? "minecraft:air")) continue;
+          let y = wl;
+          while (y > wl - 12 && !isSolidId(es.id(x, y, z) ?? "minecraft:air")) y--;
+          for (let yy = y + 1; yy <= wl; yy++) es.set(x, yy, z, permOf(yy === wl ? "minecraft:gravel" : "minecraft:dirt"));
+        }
+      }
+  });
+}
+
+/**
  * Wasserfall-Kaskade entlang der Pfad-Punkte (von oben nach unten setzen): an jedem Punkt ein Becken mit Wasser,
  * dazwischen eine Rinne im Boden, in der das Wasser zum nächsten Becken hinunterläuft. Stufen im Gelände werden so
  * zu Wasserfällen. Rand der Becken aus bemoostem Bruchstein.

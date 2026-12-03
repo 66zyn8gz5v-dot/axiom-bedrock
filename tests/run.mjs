@@ -1560,6 +1560,40 @@ console.log("Flussinsel");
   dim.blocks.clear();
 }
 
+console.log("Gletscherzunge");
+{
+  const { glacierTongue } = await import("../packs/AxiomBP/scripts/tools/terrain.js");
+  const id = (x, y, z) => dim._get(x, y, z).type.id;
+  dim.blocks.clear();
+  ses.pathPoints = [];
+  glacierTongue(ses, { width: 6, thick: 8 });
+  check(player.messages.at(-1).includes("Pfad"), "Gletscherzunge: ohne Punkte kommt ein Hinweis");
+  ses.pathPoints = [{ x: -20, y: 65, z: 0 }, { x: 20, y: 65, z: 0 }];
+  await roundTrip("Gletscherzunge", () => glacierTongue(ses, { width: 6, thick: 8 }));
+  glacierTongue(ses, { width: 6, thick: 8 });
+  await drain();
+  const m = {};
+  let leak = 0;
+  for (const [k, p] of dim.blocks) {
+    m[p.type.id] = (m[p.type.id] ?? 0) + 1;
+    const [x, y, z] = k.split(",").map(Number);
+    if (p.type.id === "minecraft:water") for (const [ox, oz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (id(x + ox, y, z + oz) === "minecraft:air") leak++;
+  }
+  const L = (s) => m["minecraft:" + s] ?? 0;
+  let thickUp = 0;
+  let thickDown = 0;
+  for (let y = 65; y < 80; y++) {
+    if (id(-17, y, 0) !== "minecraft:air") thickUp++;
+    if (id(12, y, 0) !== "minecraft:air") thickDown++;
+  }
+  check(L("packed_ice") > 300 && L("snow_block") > 40 && thickUp > thickDown && thickDown >= 2, "Gletscherzunge: gewölbtes Eis mit Schnee, unten dünner (" + thickUp + "/" + thickDown + ")");
+  check(L("blue_ice") > 10 && L("gravel") + L("cobblestone") + L("andesite") > 20, "Gletscherzunge: Spalten mit Blaueis, Seitenmoränen");
+  check(L("water") > 15 && leak === 0 && id(22, 64, 0) === "minecraft:water", "Gletscherzunge: Schmelzwassersee vor der Stirn, dicht (" + leak + ")");
+  await undo();
+  ses.pathPoints = [];
+  dim.blocks.clear();
+}
+
 console.log("Fjord");
 {
   const { fjord } = await import("../packs/AxiomBP/scripts/tools/terrain.js");
@@ -1979,6 +2013,36 @@ console.log("Geysirfeld");
   check(L("calcite") > 300 && outside === 0, "Geysirfeld: Sinterboden, nur in der Auswahl");
   check(L("water") > 20 && leak === 0 && L("soul_sand") >= 2 && L("yellow_terracotta") + L("orange_terracotta") > 30, "Geysirfeld: heiße Quellen mit farbigen Rändern, dicht (" + L("water") + "/" + leak + ")");
   check(steam >= 3, "Geysirfeld: Geysir und Dampflöcher (" + steam + ")");
+  await undo();
+  ses.sel = undefined;
+  dim.blocks.clear();
+}
+
+console.log("Palmenhain");
+{
+  dim.blocks.clear();
+  const id = (x, y, z) => dim._get(x, y, z).type.id;
+  let seed = 89;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  ses.sel = boxSel(dim.id, { x: 0, y: 58, z: 0 }, { x: 29, y: 80, z: 29 });
+  await roundTrip("Palmenhain", () => ops.opPalmGrove(ses, { palms: 8, pond: 4 }, rnd));
+  ops.opPalmGrove(ses, { palms: 8, pond: 4 }, rnd);
+  await drain();
+  const m = {};
+  let leak = 0;
+  let outside = 0;
+  const logCols = new Set();
+  for (const [k, p] of dim.blocks) {
+    const [x, y, z] = k.split(",").map(Number);
+    m[p.type.id] = (m[p.type.id] ?? 0) + 1;
+    if (x < 0 || x > 29 || z < 0 || z > 29 || y < 58 || y > 80) outside++;
+    if (p.type.id === "minecraft:jungle_log") logCols.add(x + "," + z);
+    if (p.type.id === "minecraft:water") for (const [ox, oz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (id(x + ox, y, z + oz) === "minecraft:air") leak++;
+  }
+  const L = (s) => m["minecraft:" + s] ?? 0;
+  check(id(15, 64, 15) === "minecraft:water" && leak === 0 && L("sand") > 300 && id(20, 64, 15) === "minecraft:grass_block" && id(26, 64, 15) === "minecraft:sand", "Palmenhain: Wasserloch mit Grasrand im Sand (" + leak + ")");
+  check(L("jungle_log") > 40 && L("jungle_leaves") > 80 && logCols.size > 8, "Palmenhain: Palmen mit gebogenen Stämmen und Fächerkronen (" + logCols.size + ")");
+  check(outside === 0, "Palmenhain: nur in der Auswahl");
   await undo();
   ses.sel = undefined;
   dim.blocks.clear();

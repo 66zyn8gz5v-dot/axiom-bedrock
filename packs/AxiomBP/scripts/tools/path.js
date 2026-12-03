@@ -920,6 +920,22 @@ export const pathTool = {
         },
       },
       {
+        text: "Gletscherzunge entlang der Punkte (oben im Tal anfangen)",
+        run: async () => {
+          if (ses.pathPoints.length < 2) return err(ses.player, "Mindestens 2 Punkte setzen.");
+          const c = ses.s.glacierTongue;
+          const r = await new Modal("Gletscherzunge")
+            .slider("width", "Halbe Breite oben", 3, 16, 1, c.width)
+            .slider("thick", "Eisdicke oben", 3, 20, 1, c.thick)
+            .show(ses.player);
+          if (!r) return;
+          Object.assign(c, r);
+          markDirty(ses);
+          const { glacierTongue } = await import("./terrain.js");
+          glacierTongue(ses, c);
+        },
+      },
+      {
         text: "Bach mit Trittsteinen entlang der Punkte (oben anfangen)",
         run: async () => {
           if (ses.pathPoints.length < 2) return err(ses.player, "Mindestens 2 Punkte setzen.");
