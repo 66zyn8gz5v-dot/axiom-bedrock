@@ -1,5 +1,15 @@
 # Änderungen
 
+## 0.129.0 – 04.12.2026 (nächtlicher Ausbau: Terraform)
+- **Vulkaninsel-Kette:** neu im Pfad-Menü – Punkte aufs Meer setzen, jeder Punkt wird eine Insel. Vom Meeresgrund
+  wächst ein Kegel aus Basalt, Schwarzstein und Tuff mit Sandstrand am Fuß, oben ein Krater mit eingefasstem
+  Lavasee und an einer Flanke ein glühender Lavastrom aus Magma bis zum Wasser. Die Inseln sind abwechselnd etwas
+  größer und kleiner, der Inselradius ist einstellbar
+- **Felsnadeln im Meer:** neu im Auswahl-Menü – wie die Halong-Bucht: steile, leicht bauchige Kalksteinfelsen ragen
+  aus dem Wasser, an der Wasserlinie ausgewaschen, oben mit grüner Kuppe aus Gras und Büschen und herabhängenden
+  Ranken. Liegt in der Auswahl noch kein Wasser, wird sie zuerst zum Meer (der Rand bleibt Ufer). Anzahl und Höhe
+  einstellbar
+
 ## 0.128.0 – 04.12.2026 (nächtlicher Ausbau: Formen)
 - **Karussell:** neue Form – auf den Boden zielen und benutzen. Es entsteht eine runde Plattform aus Muster 1 mit
   Rand und Mittelsäule aus Muster 2, darüber ein kegelförmiges Dach mit rot-weißen Streifen und Behang, darunter

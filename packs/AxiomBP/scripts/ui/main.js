@@ -350,6 +350,20 @@ export async function selectionMenu(ses) {
       },
     },
     {
+      text: "Felsnadeln im Meer (wie die Halong-Bucht)",
+      run: async () => {
+        const c = ses.s.seaStacks;
+        const r = await new Modal("Felsnadeln")
+          .slider("count", "Anzahl Felsen", 1, 16, 1, c.count)
+          .slider("height", "Größte Höhe über dem Wasser", 6, 40, 2, c.height)
+          .show(p);
+        if (!r) return;
+        Object.assign(c, r);
+        markDirty(ses);
+        ops.opSeaStacks(ses, c);
+      },
+    },
+    {
       text: "Lavafeld erzeugen",
       run: async () => {
         const c = ses.s.lavaField;

@@ -1594,6 +1594,37 @@ console.log("Gletscherzunge");
   dim.blocks.clear();
 }
 
+console.log("Vulkaninsel-Kette");
+{
+  const { volcanoChain } = await import("../packs/AxiomBP/scripts/tools/terrain.js");
+  const id = (x, y, z) => dim._get(x, y, z).type.id;
+  dim.blocks.clear();
+  ses.pathPoints = [];
+  volcanoChain(ses, { size: 8 });
+  check(player.messages.at(-1).includes("Punkte"), "Vulkaninsel-Kette: ohne Punkte kommt ein Hinweis");
+  const WT = BlockPermutation.resolve("minecraft:water");
+  for (let x = -30; x <= 30; x++) for (let z = -16; z <= 16; z++) for (let y = 60; y <= 64; y++) dim._set(x, y, z, WT);
+  ses.pathPoints = [{ x: -12, y: 65, z: 0 }, { x: 12, y: 65, z: 0 }];
+  await roundTrip("Vulkaninsel-Kette", () => volcanoChain(ses, { size: 8 }));
+  volcanoChain(ses, { size: 8 });
+  await drain();
+  const m = {};
+  let lavaLeak = 0;
+  for (const [k, p] of dim.blocks) {
+    m[p.type.id] = (m[p.type.id] ?? 0) + 1;
+    if (p.type.id !== "minecraft:lava") continue;
+    const [x, y, z] = k.split(",").map(Number);
+    for (const [ox, oz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (["minecraft:air", "minecraft:water"].includes(id(x + ox, y, z + oz))) lavaLeak++;
+  }
+  const L = (s) => m["minecraft:" + s] ?? 0;
+  check(L("basalt") + L("blackstone") + L("tuff") > 300 && id(-12, 61, 0) !== "minecraft:water" && id(12, 61, 0) !== "minecraft:water" && id(0, 64, 0) === "minecraft:water", "Vulkaninsel-Kette: zwei Inseln vom Meeresgrund, Meer dazwischen");
+  check(L("lava") >= 4 && lavaLeak === 0 && L("magma") > 8, "Vulkaninsel-Kette: Lavasee im Krater (eingefasst), Lavastrom (" + lavaLeak + ")");
+  check(L("sand") + L("gravel") > 10, "Vulkaninsel-Kette: Strand am Fuß");
+  await undo();
+  ses.pathPoints = [];
+  dim.blocks.clear();
+}
+
 console.log("Fjord");
 {
   const { fjord } = await import("../packs/AxiomBP/scripts/tools/terrain.js");
@@ -2043,6 +2074,39 @@ console.log("Palmenhain");
   check(id(15, 64, 15) === "minecraft:water" && leak === 0 && L("sand") > 300 && id(20, 64, 15) === "minecraft:grass_block" && id(26, 64, 15) === "minecraft:sand", "Palmenhain: Wasserloch mit Grasrand im Sand (" + leak + ")");
   check(L("jungle_log") > 40 && L("jungle_leaves") > 80 && logCols.size > 8, "Palmenhain: Palmen mit gebogenen Stämmen und Fächerkronen (" + logCols.size + ")");
   check(outside === 0, "Palmenhain: nur in der Auswahl");
+  await undo();
+  ses.sel = undefined;
+  dim.blocks.clear();
+}
+
+console.log("Felsnadeln im Meer");
+{
+  dim.blocks.clear();
+  const id = (x, y, z) => dim._get(x, y, z).type.id;
+  let seed = 101;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  ses.sel = boxSel(dim.id, { x: 0, y: 56, z: 0 }, { x: 29, y: 90, z: 29 });
+  await roundTrip("Felsnadeln", () => ops.opSeaStacks(ses, { count: 5, height: 16 }, rnd));
+  ops.opSeaStacks(ses, { count: 5, height: 16 }, rnd);
+  await drain();
+  const m = {};
+  let leak = 0;
+  let outside = 0;
+  let high = 0;
+  let caps = 0;
+  for (const [k, p] of dim.blocks) {
+    const [x, y, z] = k.split(",").map(Number);
+    m[p.type.id] = (m[p.type.id] ?? 0) + 1;
+    if (x < 0 || x > 29 || z < 0 || z > 29 || y < 56 || y > 90) outside++;
+    if (y > 68 && /stone|andesite|tuff|diorite/.test(p.type.id)) high++;
+    if (y > 68 && p.type.id === "minecraft:grass_block") caps++;
+    if (p.type.id === "minecraft:water") for (const [ox, oz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (id(x + ox, y, z + oz) === "minecraft:air") leak++;
+  }
+  const L = (s) => m["minecraft:" + s] ?? 0;
+  check(L("water") > 400 && leak === 0 && outside === 0, "Felsnadeln: Meer in der Auswahl, dicht (" + leak + ")");
+  check(high > 80 && caps >= 3, "Felsnadeln: hohe Felsen mit grünen Kuppen (" + high + "/" + caps + ")");
+  const vines = [...dim.blocks.values()].filter((p) => p.type.id === "minecraft:vine");
+  check(vines.length >= 3 && vines.every((p) => [1, 2, 4, 8].includes(p.getAllStates().vine_direction_bits)), "Felsnadeln: Ranken an den Seiten (" + vines.length + ")");
   await undo();
   ses.sel = undefined;
   dim.blocks.clear();

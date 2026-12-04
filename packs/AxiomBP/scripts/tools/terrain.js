@@ -1847,6 +1847,74 @@ export function glacierTongue(ses, o) {
 }
 
 /**
+ * Vulkaninsel-Kette: an jedem Pfad-Punkt (aufs Meer gesetzt) wächst vom Meeresgrund eine kleine Vulkaninsel – ein
+ * Kegel aus Basalt, Schwarzstein und Tuff mit Sandstrand am Fuß, oben ein Krater mit Lavasee und an einer Flanke ein
+ * glühender Lavastrom (Magma) bis zum Wasser. Größe einstellbar, die Inseln werden abwechselnd etwas größer/kleiner.
+ * @param {import("../core/state.js").Session} ses
+ * @param {{size:number}} o size = Inselradius
+ */
+export function volcanoChain(ses, o) {
+  if (ses.pathPoints.length < 1) return err(ses.player, "Erst mit dem Pfad-Werkzeug Punkte aufs Meer setzen – jeder Punkt wird eine Insel.");
+  const pts = ses.pathPoints.slice();
+  const seed = Math.floor(Math.random() * 100000);
+  runEdit(ses.player, { label: "Vulkaninseln", symmetry: true }, function* (es) {
+    for (let n = 0; n < pts.length; n++) {
+      const c = pts[n];
+      const Ri = Math.max(4, Math.round(Math.max(4, Math.min(14, o.size)) * (n % 2 ? 0.75 : 1) * (0.9 + 0.2 * hash01(n, 0, seed))));
+      const Hc = Math.max(5, Math.round(Ri * 1.3));
+      // Wasserspiegel am Punkt suchen, sonst Boden
+      let wl = c.y - 1;
+      for (let y = c.y + 2; y >= c.y - 8; y--)
+        if (es.id(c.x, y, c.z) === "minecraft:water") {
+          wl = y;
+          break;
+        }
+      const flowA = hash01(n, 1, seed) * Math.PI * 2; // Richtung des Lavastroms
+      const fx = Math.cos(flowA);
+      const fz = Math.sin(flowA);
+      const cr = Math.max(1.5, Ri * 0.22); // Kraterradius
+      const peak = wl + Hc;
+      for (let dx = -Ri - 1; dx <= Ri + 1; dx++)
+        for (let dz = -Ri - 1; dz <= Ri + 1; dz++) {
+          const x = c.x + dx;
+          const z = c.z + dz;
+          const d = Math.hypot(dx, dz) * (0.92 + 0.16 * hash01(x, z, seed));
+          if (d > Ri && Math.hypot(dx, dz) > cr + 1.6) continue;
+          // Kegel, oben Krater
+          let top = wl + Math.round(Hc * (1 - d / Ri) ** 1.2) - (d < Ri * 0.85 ? 0 : 1);
+          const dt = Math.hypot(dx, dz); // Krater und Rand ohne Rauschen, damit die Lava sicher eingefasst ist
+          const crater = dt <= cr;
+          const rim = dt <= cr + 1.6;
+          if (crater) top = peak - 3;
+          else if (rim) top = Math.max(top, peak - 1);
+          // Lavastrom: Streifen von der Kraterkante bergab
+          const along = dx * fx + dz * fz;
+          const across = Math.abs(-dx * fz + dz * fx);
+          const flow = along > cr && across < 1.1 && top > wl;
+          let y = top;
+          while ((y > wl - 30 && !isSolidId(es.id(x, y, z) ?? "minecraft:air")) || y === top) {
+            const r = hash01(x + y * 7, z, seed + 2);
+            let id = r < 0.45 ? "minecraft:basalt" : r < 0.75 ? "minecraft:blackstone" : r < 0.9 ? "minecraft:tuff" : "minecraft:stone";
+            if (y === top) {
+              if (top <= wl + 1) id = r < 0.7 ? "minecraft:sand" : "minecraft:gravel";
+              else if (flow) id = "minecraft:magma";
+              else if (crater) id = "minecraft:magma";
+            }
+            es.set(x, y, z, permOf(id));
+            y--;
+          }
+          for (let yy = top + 1; yy <= top + 3; yy++) {
+            const cur = es.id(x, yy, z);
+            if (cur && cur !== "minecraft:air" && !(crater && yy === top + 1)) es.set(x, yy, z, air());
+          }
+          if (crater) es.set(x, top + 1, z, permOf("minecraft:lava")); // Lavasee im Krater (Rand ist höher)
+        }
+      yield;
+    }
+  });
+}
+
+/**
  * Wasserfall-Kaskade entlang der Pfad-Punkte (von oben nach unten setzen): an jedem Punkt ein Becken mit Wasser,
  * dazwischen eine Rinne im Boden, in der das Wasser zum nächsten Becken hinunterläuft. Stufen im Gelände werden so
  * zu Wasserfällen. Rand der Becken aus bemoostem Bruchstein.

@@ -173,8 +173,10 @@ Zwei Ausbau-Runden pro Nacht: 23 Uhr Terraform, 0 Uhr Formen. Die Punkte werden 
 - [x] **Flussinsel mit Kiesbank** (v0.125): Fluss entlang der Pfad-Punkte, der sich um eine bewaldete Insel teilt
 - [x] **Gletscherzunge** (v0.127): Eisstrom entlang der Pfad-Punkte mit Spalten, Moränen und Schmelzwassersee
 - [x] **Oasen-Palmenhain** (v0.127): gebogene Palmen mit Fächerkronen rund um ein Wasserloch
-- [ ] **Vulkaninsel-Kette**: mehrere kleine Vulkaninseln entlang der Pfad-Punkte im Meer, mit Lavaströmen und Strand
-- [ ] **Pilzfelsen / Tafelberge im Meer**: steile Felsnadeln mit grünen Kuppen, aus dem Wasser ragend (Halong-Bucht)
+- [x] **Vulkaninsel-Kette** (v0.129): an jedem Pfad-Punkt eine Vulkaninsel mit Krater, Lavastrom und Strand
+- [x] **Felsnadeln im Meer** (v0.129): Halong-Bucht – Kalksteinfelsen mit grünen Kuppen und Ranken
+- [ ] **Höhlensee mit Lichtschacht**: unterirdische Höhle mit See, durch ein Loch in der Decke fällt Licht (Auswahl)
+- [ ] **Terrassen-Wasserfälle (Plitvice)**: Kette kleiner Seen auf Stufen mit Wasserfällen dazwischen, entlang der Pfad-Punkte
 
 ### Formen (Figuren) vertiefen
 - [x] **Vorschau vor dem Setzen** (v0.20): Partikel-Umriss der Form am Blickziel, erst der nächste Klick setzt sie

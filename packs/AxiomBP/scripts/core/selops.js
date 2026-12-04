@@ -2112,6 +2112,137 @@ export function opPalmGrove(ses, o, rand = Math.random) {
 }
 
 /**
+ * Felsnadeln im Meer (wie die Halong-Bucht) in der Auswahl: steile, leicht bauchige Kalksteinfelsen aus Stein, Andesit
+ * und Tuff ragen aus dem Wasser, an der Wasserlinie ausgewaschen, oben mit grüner Kuppe (Gras, Laub, Büsche) und
+ * herabhängenden Ranken. Liegt in der Auswahl noch kein Wasser, wird sie zuerst zum Meer (Rand bleibt Ufer).
+ * @param {import("./state.js").Session} ses
+ * @param {{count:number, height:number}} o count = Anzahl Felsen, height = größte Höhe über dem Wasser
+ * @param {() => number} [rand]
+ */
+export function opSeaStacks(ses, o, rand = Math.random) {
+  const sel = need(ses);
+  if (!sel) return;
+  const { min, max } = sel;
+  const sx = max.x - min.x + 1;
+  const sz = max.z - min.z + 1;
+  if (Math.min(sx, sz) < 10) return err(ses.player, "Die Auswahl ist zu klein – mindestens 10 × 10 Blöcke.");
+  /** @type {Map<string, BlockPermutation>} */
+  const cache = new Map();
+  const P = (/** @type {string} */ id, /** @type {Record<string, any>} */ st = {}) => {
+    const k = id + JSON.stringify(st);
+    let p = cache.get(k);
+    if (!p) {
+      try {
+        p = BlockPermutation.resolve(id, st);
+      } catch {
+        p = BlockPermutation.resolve(id);
+      }
+      cache.set(k, p);
+    }
+    return p;
+  };
+  const ROCK = ["minecraft:stone", "minecraft:stone", "minecraft:andesite", "minecraft:tuff", "minecraft:diorite"];
+  const A = air();
+  runEdit(ses.player, { label: "Felsnadeln", region: { min, max } }, function* (es) {
+    // Wasserspiegel: höchstes Wasser in der Auswahl
+    let wl = -Infinity;
+    /** @type {Map<string, number>} */
+    const G = new Map();
+    let sum = 0;
+    for (let x = min.x; x <= max.x; x++)
+      for (let z = min.z; z <= max.z; z++) {
+        for (let y = max.y; y >= min.y; y--) {
+          const id = es.id(x, y, z);
+          if (id === "minecraft:water") {
+            wl = Math.max(wl, y);
+            break;
+          }
+          if (id && isSolidId(id)) break;
+        }
+        const g = groundY(es, x, z, max.y, max.y - min.y);
+        if (g !== null) {
+          G.set(x + "," + z, g);
+          sum += g;
+        }
+      }
+    if (!G.size) return;
+    if (wl === -Infinity) {
+      // noch kein Meer: Auswahl fluten, Rand bleibt Ufer
+      wl = Math.round(sum / G.size) - 1;
+      if (wl - 4 < min.y) return err(ses.player, "Die Auswahl braucht mehr Tiefe – etwa 5 Blöcke unter dem Boden.");
+      for (const [k, g] of G) {
+        const [x, z] = k.split(",").map(Number);
+        const edge = x === min.x || x === max.x || z === min.z || z === max.z;
+        for (let y = Math.min(max.y, g + 1); y > wl; y--) es.set(x, y, z, A);
+        if (edge) {
+          for (let y = Math.min(g, wl) + 1; y <= wl; y++) es.set(x, y, z, P("minecraft:sand"));
+          es.set(x, wl + 1, z, P("minecraft:sand"));
+          continue;
+        }
+        const depth = 3;
+        for (let y = wl - depth + 1; y <= wl; y++) es.set(x, y, z, P("minecraft:water"));
+        es.set(x, wl - depth, z, P(rand() < 0.6 ? "minecraft:sand" : "minecraft:gravel"));
+      }
+      yield;
+    }
+    const hMax = Math.max(6, Math.min(max.y - wl - 2, o.height));
+    /** @type {{x:number, z:number, r:number}[]} */
+    const placed = [];
+    for (let tries = 0; tries < o.count * 10 && placed.length < o.count; tries++) {
+      const r = 1.5 + rand() * 2.5;
+      const cx = min.x + r + 2 + rand() * (sx - 2 * r - 4);
+      const cz = min.z + r + 2 + rand() * (sz - 2 * r - 4);
+      if (!placed.every((p) => Math.hypot(p.x - cx, p.z - cz) > p.r + r + 2)) continue;
+      placed.push({ x: cx, z: cz, r });
+      const H = Math.round(hMax * (0.55 + 0.45 * rand()));
+      const top = wl + H;
+      const R = Math.ceil(r + 1.5);
+      for (let dx = -R; dx <= R; dx++)
+        for (let dz = -R; dz <= R; dz++) {
+          const x = Math.round(cx) + dx;
+          const z = Math.round(cz) + dz;
+          const d = Math.hypot(x - cx, z - cz);
+          let y = top + 1;
+          let colTop = -Infinity;
+          for (y = top + 1; y > min.y; y--) {
+            const t = (y - wl) / H; // 0 an der Wasserlinie, 1 oben
+            // bauchig in der Mitte, an der Wasserlinie ausgewaschen, oben gerundet
+            let rr = r * (1 + 0.25 * Math.sin(Math.PI * Math.min(1, Math.max(0, t))));
+            if (t >= -0.1 && t < 0.15) rr -= 0.8;
+            if (t > 0.85) rr *= Math.sqrt(Math.max(0, (1 - t) / 0.15 + 0.05));
+            const cur = es.id(x, y, z);
+            if (t < -0.1 && cur && isSolidId(cur) && cur !== "minecraft:water") break; // Meeresgrund erreicht
+            if (d > rr + (hashCell(x + y, z, 3) - 0.5) * 0.6) continue;
+            es.set(x, y, z, P(ROCK[Math.floor(rand() * ROCK.length)]));
+            colTop = Math.max(colTop, y);
+          }
+          if (colTop > wl + 2) {
+            // grüne Kuppe
+            es.set(x, colTop, z, P("minecraft:grass_block"));
+            if (selContains(sel, x, colTop + 1, z) && rand() < 0.45) es.set(x, colTop + 1, z, P(rand() < 0.5 ? "minecraft:azalea_leaves" : "minecraft:oak_leaves", { persistent_bit: true }));
+          }
+        }
+      // Ranken an den Seiten der Kuppe
+      for (let dx = -R - 1; dx <= R + 1; dx++)
+        for (let dz = -R - 1; dz <= R + 1; dz++) {
+          const x = Math.round(cx) + dx;
+          const z = Math.round(cz) + dz;
+          if (rand() > 0.3) continue;
+          for (let y = top; y > top - 4; y--) {
+            if (es.id(x, y, z) !== "minecraft:air" || !selContains(sel, x, y, z)) continue;
+            const att = /** @type {[number, number, number][]} */ ([[1, 0, 8], [-1, 0, 2], [0, 1, 1], [0, -1, 4]]).find(([ox, oz]) => /stone|andesite|tuff|diorite|grass_block/.test(es.id(x + ox, y, z + oz) ?? ""));
+            if (!att) continue;
+            const len = 2 + Math.floor(rand() * 5);
+            for (let k = 0; k < len && y - k > wl + 1 && es.id(x, y - k, z) === "minecraft:air"; k++) es.set(x, y - k, z, P("minecraft:vine", { vine_direction_bits: att[2] }));
+            break;
+          }
+        }
+      yield;
+    }
+  });
+}
+
+/**
  * Lavafeld in der Auswahl: ein erkaltetes, buckliges Lavafeld aus Basalt, Schwarzstein und glattem Basalt, durchzogen
  * von glühenden Rissen aus Magma in einem Vieleck-Muster, dazu kleine Lavatümpel. Die Auswahl wird neu gefüllt.
  * @param {import("./state.js").Session} ses
