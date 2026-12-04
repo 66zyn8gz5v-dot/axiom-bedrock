@@ -264,8 +264,10 @@ Zwei Ausbau-Runden pro Nacht: 23 Uhr Terraform, 0 Uhr Formen. Die Punkte werden 
 - [x] **Labyrinth** (v0.126): zufälliges Heckenlabyrinth in einer Box-Auswahl mit Ein- und Ausgang
 - [x] **Karussell** (v0.128): Plattform, gestreiftes Kegeldach, Laternen, Pferde auf Stangen
 - [x] **Leuchtturm-Insel** (v0.128): Felsinsel vom Meeresgrund mit Leuchtturm und Steg auf Pfählen
-- [ ] **Burgruine mit Bergfried**: verfallene Ringmauer mit Lücken, Efeu und eingestürztem Turm auf einem Hügel
-- [ ] **Wassermühle am Bach**: Haus mit Mühlrad an der Seite, Rinne mit Wasser, aufs Ufer gezielt
+- [x] **Burgruine mit Bergfried** (v0.130): Hügel, verfallene Ringmauer, abgebrochener Bergfried, Efeu
+- [x] **Wassermühle am Bach** (v0.130): Mühlenhaus, Mühlrad im gegrabenen Bach, Wasserrinne auf Pfosten
+- [ ] **Marktbrunnen mit Statue**: achteckiges Becken, Säule mit Figur (Rüstungsständer-Optik aus Blöcken) und Wasserspeiern
+- [ ] **Holzfällerhütte**: Blockhaus aus Stämmen mit Holzstapeln, Hackklotz und Axt-Deko
 - [x] **Treppenturm mit Außentreppe** (v0.86): runder Turm, um den außen eine Treppe nach oben läuft
 
 ### Sonstiges

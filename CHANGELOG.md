@@ -1,5 +1,14 @@
 # Änderungen
 
+## 0.130.0 – 05.12.2026 (nächtlicher Ausbau: Formen)
+- **Burgruine mit Bergfried:** neue Form – auf den Boden zielen und benutzen. Ein flacher Hügel wird aufgeschüttet,
+  oben steht eine verfallene quadratische Ringmauer aus Muster 1 (bei Steinziegeln bemoost und rissig) mit Lücken,
+  Zinnenresten und Schutt, in einer Ecke ein hohler, schräg abgebrochener Bergfried mit Schießscharten; an der Mauer
+  wächst Efeu. Radius X = halbe Mauerlänge, Radius Y = Turmhöhe
+- **Wassermühle am Bach:** neue Form – ein Mühlenhaus aus Muster 1 mit Satteldach aus Muster 2, Tür zu dir und
+  Fenstern; rechts daneben wird ein Bach gegraben, in dem ein Mühlrad mit Schaufeln steht (Achse ins Haus), und
+  darüber führt eine Holzrinne mit Wasser auf Pfosten bis über das Rad. Radius X/Z = Hausgröße
+
 ## 0.129.0 – 04.12.2026 (nächtlicher Ausbau: Terraform)
 - **Vulkaninsel-Kette:** neu im Pfad-Menü – Punkte aufs Meer setzen, jeder Punkt wird eine Insel. Vom Meeresgrund
   wächst ein Kegel aus Basalt, Schwarzstein und Tuff mit Sandstrand am Fuß, oben ein Krater mit eingefasstem

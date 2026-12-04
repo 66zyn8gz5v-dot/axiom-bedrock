@@ -4952,6 +4952,59 @@ console.log("Karussell & Leuchtturm-Insel");
   dim.blocks.clear();
 }
 
+console.log("Burgruine & Wassermühle");
+{
+  dim.blocks.clear();
+  const oldP = ses.s.pattern;
+  const oldP2 = ses.s.pattern2;
+  const oldView = player.view;
+  player.view = { x: 0, y: 0, z: 1 };
+  ses.s.pattern = parsePattern("stone_bricks");
+  const id = (x, y, z) => dim._get(x, y, z).type.id;
+  const brick = (b) => /stone_bricks$/.test(b);
+  Object.assign(ses.s.shape, { type: "castleruin", rx: 6, ry: 5, rz: 6, anchor: "center" });
+  await roundTrip("Burgruine", () => use("axiom:shape", G));
+  await use("axiom:shape", G);
+  check(id(0, 66, 0) === "minecraft:grass_block" && id(0, 65, 0) === "minecraft:dirt" && id(0, 67, 0) === "minecraft:air", "Burgruine: Hügel mit Plateau");
+  let wall = 0;
+  let gaps = 0;
+  let mossy = 0;
+  for (let i = -6; i <= 6; i++)
+    for (const [x, z] of [[i, -6], [i, 6], [-6, i], [6, i]]) {
+      if (brick(id(x, 67, z))) wall++;
+      if (!brick(id(x, 70, z))) gaps++;
+    }
+  for (const [, p] of dim.blocks) if (p.type.id === "minecraft:mossy_stone_bricks" || p.type.id === "minecraft:cracked_stone_bricks") mossy++;
+  check(wall > 20 && gaps > 3 && mossy > 10, "Burgruine: verfallene Ringmauer, bemoost und rissig (" + wall + "/" + gaps + ")");
+  check(brick(id(-5, 67, -4)) && brick(id(-5, 77, -5)) && id(-1, 74, -1) === "minecraft:air" && id(-3, 70, -3) === "minecraft:air", "Burgruine: hohler, abgebrochener Bergfried");
+  const vines = [...dim.blocks.values()].filter((p) => p.type.id === "minecraft:vine");
+  check(vines.length >= 2 && vines.every((p) => [1, 2, 4, 8].includes(p.getAllStates().vine_direction_bits)), "Burgruine: Efeu an der Mauer (" + vines.length + ")");
+  await undo();
+  dim.blocks.clear();
+  ses.s.pattern = parsePattern("white_terracotta");
+  ses.s.pattern2 = parsePattern("dark_oak_planks");
+  Object.assign(ses.s.shape, { type: "watermill", rx: 4, ry: 4, rz: 3 });
+  await roundTrip("Wassermühle", () => use("axiom:shape", G));
+  await use("axiom:shape", G);
+  check(id(-4, 65, -3) === "minecraft:oak_log" && id(0, 65, -3) === "minecraft:air" && id(-1, 66, 3) === "minecraft:white_terracotta" && id(0, 64, 0) === "minecraft:cobblestone" && [...dim.blocks.values()].some((p) => p.type.id === "minecraft:dark_oak_planks"), "Wassermühle: Haus mit Tür und Dach");
+  check(id(-7, 64, 5) === "minecraft:water" && id(-7, 63, 5) === "minecraft:water" && id(-7, 62, 5) === "minecraft:gravel" && id(-5, 64, 5) === "minecraft:cobblestone", "Wassermühle: Bach neben dem Haus");
+  check(id(-7, 66, 0) === "minecraft:oak_log" && id(-7, 66, -3) === "minecraft:oak_planks" && id(-6, 70, 0) === "minecraft:oak_planks" && id(-8, 70, 0) === "minecraft:oak_planks", "Wassermühle: Mühlrad mit Schaufeln und Achse");
+  check(id(-7, 71, 3) === "minecraft:oak_planks" && id(-7, 72, 3) === "minecraft:water" && id(-7, 72, 0) === "minecraft:oak_planks" && id(-7, 68, 6) === "minecraft:oak_fence", "Wassermühle: Wasserrinne auf Pfosten");
+  let leak = 0;
+  for (const [k, p] of dim.blocks) {
+    if (p.type.id !== "minecraft:water") continue;
+    const [x, y, z] = k.split(",").map(Number);
+    for (const [ox, oz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (id(x + ox, y, z + oz) === "minecraft:air") leak++;
+  }
+  check(leak === 0, "Wassermühle: Wasser läuft nicht aus (" + leak + ")");
+  await undo();
+  player.view = oldView;
+  ses.s.pattern = oldP;
+  ses.s.pattern2 = oldP2;
+  Object.assign(ses.s.shape, { type: "sphere", rx: 4, ry: 4, rz: 4 });
+  dim.blocks.clear();
+}
+
 console.log("Gespiegelte Kopie & Brücke");
 {
   dim.blocks.clear();
