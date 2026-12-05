@@ -1915,6 +1915,95 @@ export function volcanoChain(ses, o) {
 }
 
 /**
+ * Terrassen-Wasserfälle (wie Plitvice) entlang der Pfad-Punkte (vom ersten oben zum letzten unten): an jedem Punkt ein
+ * runder, türkiser See, jeder eine Stufe tiefer als der vorige, eingefasst von bemoosten Sinterdämmen (Kalzit). Von
+ * See zu See führt eine gemauerte Rinne mit kleinen Wasserfällen. Liegt das Gelände zu tief, werden Seen und Rinnen
+ * auf Sintersockel gebaut.
+ * @param {import("../core/state.js").Session} ses
+ * @param {{radius:number, step:number}} o radius = Seeradius, step = Höhenunterschied zwischen den Seen
+ */
+export function travertineLakes(ses, o) {
+  const pts = ses.pathPoints.slice();
+  if (pts.length < 2) return err(ses.player, "Erst mit dem Pfad-Werkzeug mindestens 2 Punkte setzen – jeder Punkt wird ein See, oben anfangen.");
+  const R = Math.max(2, Math.min(10, o.radius));
+  const step = Math.max(1, Math.min(8, o.step));
+  const seed = Math.floor(Math.random() * 100000);
+  runEdit(ses.player, { label: "Terrassen-Wasserfälle", symmetry: true }, function* (es) {
+    const g0 = groundY(es, pts[0].x, pts[0].z, pts[0].y + 12, 40);
+    if (g0 === null) return;
+    const lvl = pts.map((_, i) => g0 - i * step);
+    const W = permOf("minecraft:water");
+    const A = air();
+    const sinter = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) => permOf(hash01(x + y * 3, z, seed) < 0.75 ? "minecraft:calcite" : "minecraft:diorite");
+    /** Säule bis Höhe top mit Sinter auffüllen bzw. darüber freiräumen @param {number} x @param {number} z @param {number} top */
+    const column = (x, z, top) => {
+      const g = groundY(es, x, z, top + 16, 48) ?? top - 1;
+      for (let y = g + 1; y <= top; y++) es.set(x, y, z, sinter(x, y, z));
+      if (g >= top) for (let y = top - 1; y <= top; y++) es.set(x, y, z, sinter(x, y, z)); // Oberfläche wird Sinter
+      for (let y = top + 1; y <= Math.max(g, top) + 2; y++) es.set(x, y, z, A);
+    };
+    // Seen
+    for (let i = 0; i < pts.length; i++) {
+      const c = pts[i];
+      const wl = lvl[i];
+      for (let dx = -R - 2; dx <= R + 2; dx++)
+        for (let dz = -R - 2; dz <= R + 2; dz++) {
+          const d = Math.hypot(dx, dz);
+          const x = c.x + dx;
+          const z = c.z + dz;
+          if (d <= R + 0.4) {
+            const depth = d < R * 0.5 ? 3 : d < R * 0.8 ? 2 : 1;
+            column(x, z, wl - depth);
+            es.set(x, wl - depth, z, permOf(hash01(x, z, seed + 1) < 0.5 ? "minecraft:clay" : "minecraft:prismarine"));
+            for (let y = wl - depth + 1; y <= wl; y++) es.set(x, y, z, W);
+          } else if (d <= R + 2.4) {
+            // Sinterdamm, oben bemoost
+            if (es.id(x, wl, z) === "minecraft:water") continue;
+            column(x, z, wl + 1);
+            if (hash01(z, x, seed + 2) < 0.45) es.set(x, wl + 1, z, permOf("minecraft:moss_block"));
+          }
+        }
+      yield;
+    }
+    // Rinnen mit Wasserfällen zwischen den Seen
+    for (let i = 0; i + 1 < pts.length; i++) {
+      const a = pts[i];
+      const b = pts[i + 1];
+      const L = Math.hypot(b.x - a.x, b.z - a.z) || 1;
+      const ux = (b.x - a.x) / L;
+      const uz = (b.z - a.z) / L;
+      const s0 = R - 0.5;
+      const s1 = L - R + 0.5;
+      if (s1 <= s0) continue;
+      let prevLevel = lvl[i];
+      /** @type {Set<string>} */
+      const done = new Set();
+      for (let s = s0; s <= s1 + 0.01; s += 0.5) {
+        const f = (s - s0) / (s1 - s0);
+        const level = lvl[i] - Math.round((lvl[i] - lvl[i + 1]) * f);
+        const x = Math.round(a.x + ux * s);
+        const z = Math.round(a.z + uz * s);
+        const k = x + "," + z;
+        if (done.has(k)) continue;
+        done.add(k);
+        // Wände links und rechts (über der vorigen Stufe), Boden darunter, Wasser in der Rinne
+        for (const side of [-1, 1]) {
+          const wx = Math.round(x - uz * side);
+          const wz = Math.round(z + ux * side);
+          if (es.id(wx, level, wz) === "minecraft:water" && Math.hypot(wx - b.x, wz - b.z) <= R + 0.4) continue;
+          if (es.id(wx, level, wz) === "minecraft:water" && Math.hypot(wx - a.x, wz - a.z) <= R + 0.4) continue;
+          column(wx, wz, Math.max(level, prevLevel) + 1);
+        }
+        column(x, z, level - 1);
+        es.set(x, level, z, W);
+        prevLevel = level;
+      }
+      yield;
+    }
+  });
+}
+
+/**
  * Wasserfall-Kaskade entlang der Pfad-Punkte (von oben nach unten setzen): an jedem Punkt ein Becken mit Wasser,
  * dazwischen eine Rinne im Boden, in der das Wasser zum nächsten Becken hinunterläuft. Stufen im Gelände werden so
  * zu Wasserfällen. Rand der Becken aus bemoostem Bruchstein.

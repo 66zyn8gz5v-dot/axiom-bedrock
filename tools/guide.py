@@ -134,7 +134,7 @@ PAGES = [
          ("p", "Füllen · Ersetzen · Leeren · Wände · Aushöhlen · Glätten · Verlauf · Ausdünnen · Dach · Bogenfenster · "
                "Stapeln · Array · Verschieben · Drehen · Spiegeln · Wasser · Analysieren"),
          ("p", "Landschaften (über 30): Inseln · Vulkan · Canyon · Moor · Gletscher · Savanne · Bergsee · Pilze · Bambus · "
-               "Biberdamm · Steinbruch · Felsenmeer · Bögen · Bayou · Geysire · Palmen · Felsnadeln · Eishöhle · Blumen · Wein · Lava · Lichtung · Herbstwald …"),
+               "Biberdamm · Steinbruch · Felsenmeer · Bögen · Bayou · Geysire · Palmen · Felsnadeln · Höhlensee · Eishöhle · Blumen · Wein · Lava · Lichtung · Herbstwald …"),
          ("p", "Die Partikel zeigen dir immer, was gerade ausgewählt ist."),
          ("p", "Lasso: Mit dem Pfad Punkte setzen → „Lasso“.")],
     ),
@@ -177,7 +177,7 @@ PAGES = [
     (
         [("h", "6. Pfad & Co."),
          ("tool", "path", "Pfad", "Benutzen setzt Punkte. Schleichen + Benutzen zum Bauen."),
-         ("p", "Daraus wird: Straße · Brücke · Fluss · Kaskade · Bach · Quelltopf · Flussinsel · Gletscher · Vulkaninseln · Küste & Dünen · Steilküste · Fjord · Lavaspalte · Klamm · Felsbrücke · Hügel · Bogengang · Stadtmauer · Hängebrücke · Mole · Steg"),
+         ("p", "Daraus wird: Straße · Brücke · Fluss · Kaskade · Bach · Quelltopf · Flussinsel · Gletscher · Vulkaninseln · Seen-Stufen · Küste & Dünen · Steilküste · Fjord · Lavaspalte · Klamm · Felsbrücke · Hügel · Bogengang · Stadtmauer · Hängebrücke · Mole · Steg"),
          ("img", "bridge")],
         [("h", "Text & Pixel-Art"),
          ("tool", "text", "Text", "Schreibt Wörter aus Blöcken – an die Wand oder auf den Boden."),

@@ -949,6 +949,22 @@ export const pathTool = {
         },
       },
       {
+        text: "Terrassen-Wasserfälle wie Plitvice (jeder Punkt ein See)",
+        run: async () => {
+          if (ses.pathPoints.length < 2) return err(ses.player, "Mindestens 2 Punkte setzen.");
+          const c = ses.s.plitvice;
+          const r = await new Modal("Terrassen-Wasserfälle")
+            .slider("radius", "Seeradius", 2, 10, 1, c.radius)
+            .slider("step", "Stufe zwischen den Seen", 1, 8, 1, c.step)
+            .show(ses.player);
+          if (!r) return;
+          Object.assign(c, r);
+          markDirty(ses);
+          const { travertineLakes } = await import("./terrain.js");
+          travertineLakes(ses, c);
+        },
+      },
+      {
         text: "Bach mit Trittsteinen entlang der Punkte (oben anfangen)",
         run: async () => {
           if (ses.pathPoints.length < 2) return err(ses.player, "Mindestens 2 Punkte setzen.");

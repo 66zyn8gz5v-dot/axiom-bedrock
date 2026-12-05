@@ -1,5 +1,15 @@
 # Änderungen
 
+## 0.131.0 – 05.12.2026 (nächtlicher Ausbau: Terraform)
+- **Höhlensee mit Lichtschacht:** neu im Auswahl-Menü – eine Box-Auswahl von der Oberfläche tief in den Boden
+  aufziehen. Darunter wird eine große, gewölbte Höhle ausgehöhlt, deren Boden ein See füllt; durch ein rundes Loch
+  in der Decke fällt Tageslicht auf eine Moosinsel mit Azaleenbusch. Von der Decke hängen Tropfsteine, am Ufer wächst
+  Moos. Die Decke bleibt mindestens 3 Blöcke dick. Seetiefe und Tropfsteine einstellbar
+- **Terrassen-Wasserfälle:** neu im Pfad-Menü – wie die Plitvicer Seen: jeder Pfad-Punkt (oben anfangen) wird ein
+  runder, türkiser See, jeder eine Stufe tiefer als der vorige, eingefasst von bemoosten Sinterdämmen aus Kalzit.
+  Von See zu See führt eine gemauerte Rinne mit kleinen Wasserfällen. Seeradius und Stufenhöhe einstellbar
+- Test der Gletscherzunge rechnet jetzt mit Eisschollen im See (schlug sonst gelegentlich fehl)
+
 ## 0.130.0 – 05.12.2026 (nächtlicher Ausbau: Formen)
 - **Burgruine mit Bergfried:** neue Form – auf den Boden zielen und benutzen. Ein flacher Hügel wird aufgeschüttet,
   oben steht eine verfallene quadratische Ringmauer aus Muster 1 (bei Steinziegeln bemoost und rissig) mit Lücken,

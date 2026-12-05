@@ -1588,7 +1588,7 @@ console.log("Gletscherzunge");
   }
   check(L("packed_ice") > 300 && L("snow_block") > 40 && thickUp > thickDown && thickDown >= 2, "Gletscherzunge: gewölbtes Eis mit Schnee, unten dünner (" + thickUp + "/" + thickDown + ")");
   check(L("blue_ice") > 10 && L("gravel") + L("cobblestone") + L("andesite") > 20, "Gletscherzunge: Spalten mit Blaueis, Seitenmoränen");
-  check(L("water") > 15 && leak === 0 && id(22, 64, 0) === "minecraft:water", "Gletscherzunge: Schmelzwassersee vor der Stirn, dicht (" + leak + ")");
+  check(L("water") > 15 && leak === 0 && ["minecraft:water", "minecraft:packed_ice"].includes(id(22, 64, 0)) && id(22, 63, 0) === "minecraft:water", "Gletscherzunge: Schmelzwassersee vor der Stirn, dicht (" + leak + ")");
   await undo();
   ses.pathPoints = [];
   dim.blocks.clear();
@@ -1620,6 +1620,34 @@ console.log("Vulkaninsel-Kette");
   check(L("basalt") + L("blackstone") + L("tuff") > 300 && id(-12, 61, 0) !== "minecraft:water" && id(12, 61, 0) !== "minecraft:water" && id(0, 64, 0) === "minecraft:water", "Vulkaninsel-Kette: zwei Inseln vom Meeresgrund, Meer dazwischen");
   check(L("lava") >= 4 && lavaLeak === 0 && L("magma") > 8, "Vulkaninsel-Kette: Lavasee im Krater (eingefasst), Lavastrom (" + lavaLeak + ")");
   check(L("sand") + L("gravel") > 10, "Vulkaninsel-Kette: Strand am Fuß");
+  await undo();
+  ses.pathPoints = [];
+  dim.blocks.clear();
+}
+
+console.log("Terrassen-Wasserfälle");
+{
+  const { travertineLakes } = await import("../packs/AxiomBP/scripts/tools/terrain.js");
+  const id = (x, y, z) => dim._get(x, y, z).type.id;
+  dim.blocks.clear();
+  ses.pathPoints = [{ x: 0, y: 65, z: 0 }];
+  travertineLakes(ses, { radius: 4, step: 3 });
+  check(player.messages.at(-1).includes("Punkte"), "Terrassen-Wasserfälle: mit zu wenig Punkten kommt ein Hinweis");
+  ses.pathPoints = [{ x: 0, y: 65, z: 0 }, { x: 16, y: 65, z: 0 }, { x: 32, y: 65, z: 0 }];
+  await roundTrip("Terrassen-Wasserfälle", () => travertineLakes(ses, { radius: 4, step: 3 }));
+  travertineLakes(ses, { radius: 4, step: 3 });
+  await drain();
+  check(id(0, 64, 0) === "minecraft:water" && id(16, 61, 0) === "minecraft:water" && id(16, 62, 0) === "minecraft:air" && id(32, 58, 0) === "minecraft:water", "Terrassen-Wasserfälle: Seen Stufe für Stufe tiefer");
+  check(["minecraft:clay", "minecraft:prismarine"].includes(id(16, 58, 0)) && ["minecraft:calcite", "minecraft:diorite", "minecraft:moss_block"].includes(id(16, 62, 6)), "Terrassen-Wasserfälle: türkiser Grund, Sinterdamm");
+  let channel = 0;
+  for (let x = 4; x <= 12; x++) for (let y = 61; y <= 64; y++) if (id(x, y, 0) === "minecraft:water") channel++;
+  let spill = 0;
+  for (const [k, p] of dim.blocks) {
+    if (p.type.id !== "minecraft:water") continue;
+    const [x, y, z] = k.split(",").map(Number);
+    for (const [ox, oz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (id(x + ox, y, z + oz) === "minecraft:air" && id(x + ox, y - 1, z + oz) !== "minecraft:water") spill++;
+  }
+  check(channel >= 6 && spill === 0, "Terrassen-Wasserfälle: Rinne mit Wasserfällen, nichts läuft aufs Trockene (" + channel + "/" + spill + ")");
   await undo();
   ses.pathPoints = [];
   dim.blocks.clear();
@@ -2107,6 +2135,34 @@ console.log("Felsnadeln im Meer");
   check(high > 80 && caps >= 3, "Felsnadeln: hohe Felsen mit grünen Kuppen (" + high + "/" + caps + ")");
   const vines = [...dim.blocks.values()].filter((p) => p.type.id === "minecraft:vine");
   check(vines.length >= 3 && vines.every((p) => [1, 2, 4, 8].includes(p.getAllStates().vine_direction_bits)), "Felsnadeln: Ranken an den Seiten (" + vines.length + ")");
+  await undo();
+  ses.sel = undefined;
+  dim.blocks.clear();
+}
+
+console.log("Höhlensee");
+{
+  dim.blocks.clear();
+  const id = (x, y, z) => dim._get(x, y, z).type.id;
+  let seed = 113;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  ses.sel = boxSel(dim.id, { x: 0, y: 30, z: 0 }, { x: 23, y: 70, z: 23 });
+  await roundTrip("Höhlensee", () => ops.opCaveLake(ses, { depth: 4, drip: 60 }, rnd));
+  ops.opCaveLake(ses, { depth: 4, drip: 60 }, rnd);
+  await drain();
+  const m = {};
+  let leak = 0;
+  for (const [k, p] of dim.blocks) {
+    m[p.type.id] = (m[p.type.id] ?? 0) + 1;
+    if (p.type.id !== "minecraft:water") continue;
+    const [x, y, z] = k.split(",").map(Number);
+    for (const [ox, oz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (id(x + ox, y, z + oz) === "minecraft:air") leak++;
+  }
+  const L = (s) => m["minecraft:" + s] ?? 0;
+  check(id(11, 32, 11) === "minecraft:water" && id(11, 40, 11) === "minecraft:air" && id(5, 64, 5) === "minecraft:grass_block" && id(5, 62, 5) !== "minecraft:air", "Höhlensee: Höhle mit See unter geschlossener Decke");
+  check(L("water") > 100 && leak === 0, "Höhlensee: See dicht (" + leak + ")");
+  check(id(15, 34, 12) === "minecraft:moss_block" && id(15, 35, 12) === "minecraft:azalea" && id(15, 64, 12) === "minecraft:air" && id(15, 50, 12) === "minecraft:air", "Höhlensee: Lichtschacht auf eine Moosinsel");
+  check(L("pointed_dripstone") > 3 && L("moss_block") > 20, "Höhlensee: Tropfsteine und Moos am Ufer (" + L("pointed_dripstone") + ")");
   await undo();
   ses.sel = undefined;
   dim.blocks.clear();

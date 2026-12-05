@@ -2243,6 +2243,105 @@ export function opSeaStacks(ses, o, rand = Math.random) {
 }
 
 /**
+ * Höhlensee mit Lichtschacht in der Auswahl (die Auswahl reicht von der Oberfläche in die Tiefe): unter der Erde wird
+ * eine große, gewölbte Höhle ausgehöhlt, deren Boden ein See füllt. Durch ein rundes Loch in der Decke fällt
+ * Tageslicht auf eine kleine Moosinsel mit einem Azaleenbusch im See; von der Decke hängen Tropfsteine, am Ufer
+ * wächst Moos. Die Höhlendecke bleibt mindestens 3 Blöcke dick.
+ * @param {import("./state.js").Session} ses
+ * @param {{depth:number, drip:number}} o depth = Seetiefe, drip = Tropfsteine in %
+ * @param {() => number} [rand]
+ */
+export function opCaveLake(ses, o, rand = Math.random) {
+  const sel = need(ses);
+  if (!sel) return;
+  const { min, max } = sel;
+  const sx = max.x - min.x + 1;
+  const sz = max.z - min.z + 1;
+  if (Math.min(sx, sz) < 10) return err(ses.player, "Die Auswahl ist zu klein – mindestens 10 × 10 Blöcke.");
+  const P = (/** @type {string} */ id, /** @type {Record<string, any>} */ st = {}) => {
+    try {
+      return BlockPermutation.resolve(id, st);
+    } catch {
+      return BlockPermutation.resolve(id);
+    }
+  };
+  const A = air();
+  const ecx = (min.x + max.x) / 2;
+  const ecz = (min.z + max.z) / 2;
+  const rx = sx / 2 - 1.5;
+  const rz = sz / 2 - 1.5;
+  runEdit(ses.player, { label: "Höhlensee", region: { min, max } }, function* (es) {
+    /** @type {Map<string, number>} */
+    const G = new Map();
+    let gMin = Infinity;
+    for (let x = min.x; x <= max.x; x++)
+      for (let z = min.z; z <= max.z; z++) {
+        const g = groundY(es, x, z, max.y, max.y - min.y);
+        if (g === null) continue;
+        G.set(x + "," + z, g);
+        gMin = Math.min(gMin, g);
+      }
+    const yb = min.y + 1;
+    const yt = gMin - 3;
+    if (yt - yb < 6) return err(ses.player, "Die Auswahl reicht nicht tief genug – unter der Oberfläche werden mindestens 10 Blöcke gebraucht.");
+    const cy = (yb + yt) / 2;
+    const ry = (yt - yb) / 2;
+    const wl = Math.min(Math.floor(cy), yb + Math.max(1, Math.min(8, o.depth)) - 1);
+    const inside = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) => {
+      const q = ((x - ecx) / rx) ** 2 + ((y - cy) / ry) ** 2 + ((z - ecz) / rz) ** 2;
+      // oberhalb des Wassers etwas rau, darunter glatt (damit der See dicht bleibt)
+      return y > wl ? q <= 1 + (hashCell(x, y, z) - 0.5) * 0.12 : q <= 1;
+    };
+    // Lichtschacht über dem See, etwas aus der Mitte
+    const shx = Math.round(ecx + rx / 3);
+    const shz = Math.round(ecz);
+    const shR = 1.6;
+    for (let x = min.x + 1; x < max.x; x++) {
+      for (let z = min.z + 1; z < max.z; z++)
+        for (let y = yb; y <= yt; y++) {
+          if (!inside(x, y, z)) continue;
+          es.set(x, y, z, y <= wl ? P("minecraft:water") : A);
+        }
+      yield;
+    }
+    // Ufer: Moos und Kies auf dem Höhlenboden über dem Wasser
+    for (let x = min.x + 1; x < max.x; x++)
+      for (let z = min.z + 1; z < max.z; z++)
+        for (let y = wl + 1; y <= yt; y++) {
+          if (!inside(x, y, z) || inside(x, y - 1, z)) continue;
+          const r = rand();
+          es.set(x, y - 1, z, P(r < 0.55 ? "minecraft:moss_block" : r < 0.8 ? "minecraft:gravel" : "minecraft:stone"));
+          if (r < 0.2) es.set(x, y, z, P("minecraft:moss_carpet"));
+          break;
+        }
+    yield;
+    // Tropfsteine an der Decke
+    for (let x = min.x + 1; x < max.x; x++)
+      for (let z = min.z + 1; z < max.z; z++) {
+        if (Math.hypot(x - shx, z - shz) <= shR + 1 || rand() * 100 >= o.drip * 0.3) continue;
+        for (let y = yt; y > wl + 2; y--) {
+          if (!inside(x, y, z)) continue;
+          if (!inside(x, y - 1, z) || !inside(x, y - 2, z)) break;
+          es.set(x, y, z, P("minecraft:pointed_dripstone", { dripstone_thickness: "tip", hanging: true }));
+          break;
+        }
+      }
+    // Schacht nach oben und Moosinsel darunter
+    for (let dx = -2; dx <= 2; dx++)
+      for (let dz = -2; dz <= 2; dz++) {
+        const dd = Math.hypot(dx, dz);
+        const x = shx + dx;
+        const z = shz + dz;
+        if (dd > shR + 0.5) continue;
+        const g = G.get(x + "," + z) ?? yt + 3;
+        for (let y = wl + 1; y <= g + 1; y++) es.set(x, y, z, A);
+        es.set(x, wl, z, P("minecraft:moss_block"));
+        es.set(x, wl + 1, z, dd < 0.5 ? P("minecraft:azalea") : P("minecraft:moss_carpet"));
+      }
+  });
+}
+
+/**
  * Lavafeld in der Auswahl: ein erkaltetes, buckliges Lavafeld aus Basalt, Schwarzstein und glattem Basalt, durchzogen
  * von glühenden Rissen aus Magma in einem Vieleck-Muster, dazu kleine Lavatümpel. Die Auswahl wird neu gefüllt.
  * @param {import("./state.js").Session} ses

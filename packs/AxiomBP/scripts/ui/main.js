@@ -364,6 +364,20 @@ export async function selectionMenu(ses) {
       },
     },
     {
+      text: "Höhlensee mit Lichtschacht (unter der Oberfläche)",
+      run: async () => {
+        const c = ses.s.caveLake;
+        const r = await new Modal("Höhlensee")
+          .slider("depth", "Tiefe des Sees", 1, 8, 1, c.depth)
+          .slider("drip", "Tropfsteine in %", 0, 100, 10, c.drip)
+          .show(p);
+        if (!r) return;
+        Object.assign(c, r);
+        markDirty(ses);
+        ops.opCaveLake(ses, c);
+      },
+    },
+    {
       text: "Lavafeld erzeugen",
       run: async () => {
         const c = ses.s.lavaField;
