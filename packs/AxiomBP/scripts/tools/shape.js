@@ -39,6 +39,8 @@ export const SHAPES = /** @type {[string,string][]} */ ([
   ["gate", "Burgtor (Torhaus mit Bogen, Fallgitter, zwei Türme – zu dir gedreht)"],
   ["maya", "Maya-Pyramide (Stufen, Treppen an allen 4 Seiten, Tempel oben)"],
   ["lanterndome", "Kuppel mit Laterne (Tambour mit Fensterkranz, Kuppel, Türmchen obendrauf)"],
+  ["statuefountain", "Marktbrunnen mit Statue (achteckiges Becken, Figur, Wasserspeier)"],
+  ["cabin", "Holzfällerhütte (Blockhaus aus Stämmen, Holzstapel, Hackklotz)"],
   ["castleruin", "Burgruine mit Bergfried (auf einem Hügel, verfallene Mauer, Efeu)"],
   ["watermill", "Wassermühle am Bach (Haus, Mühlrad im Bach, Wasserrinne)"],
   ["carousel", "Karussell (Plattform, gestreiftes Dach, Pferde auf Stangen)"],
@@ -804,7 +806,7 @@ export function shapeBetween(c, A, B) {
 }
 
 /** Formen, die sich nicht zwischen zwei Punkte legen lassen. */
-const NO_AB = ["pillar", "disk", "spiral", "torus", "winding", "tower", "lighthouse", "well", "windmill", "straight", "pavilion", "temple", "lanterndome", "maya", "gate", "pagoda", "aqueduct", "cloister", "portal", "chandelier", "fountain", "outstair", "pantheon", "tunnel", "keep", "waterwheel", "campanile", "triumph", "amphitheater", "colonnade", "observatory", "stepwell", "greenhouse", "adcolumn", "drawbridge", "wellhouse", "ruin", "boathouse", "henge", "gardens", "stonebridge", "plaza", "market", "moat", "gardenlantern", "torii", "jpbridge", "tsukubai", "teahouse", "zengarden", "cherryalley", "lanternpath", "windturbine", "shipwreck", "balloon", "sundial", "ferris", "maze", "carousel", "lhisland", "castleruin", "watermill"];
+const NO_AB = ["pillar", "disk", "spiral", "torus", "winding", "tower", "lighthouse", "well", "windmill", "straight", "pavilion", "temple", "lanterndome", "maya", "gate", "pagoda", "aqueduct", "cloister", "portal", "chandelier", "fountain", "outstair", "pantheon", "tunnel", "keep", "waterwheel", "campanile", "triumph", "amphitheater", "colonnade", "observatory", "stepwell", "greenhouse", "adcolumn", "drawbridge", "wellhouse", "ruin", "boathouse", "henge", "gardens", "stonebridge", "plaza", "market", "moat", "gardenlantern", "torii", "jpbridge", "tsukubai", "teahouse", "zengarden", "cherryalley", "lanternpath", "windturbine", "shipwreck", "balloon", "sundial", "ferris", "maze", "carousel", "lhisland", "castleruin", "watermill", "statuefountain", "cabin"];
 
 /**
  * Zwei-Punkte-Modus: 1. Benutzen = Punkt A, 2. Benutzen = Punkt B und bauen.
@@ -1340,6 +1342,142 @@ function hashAt(a, b, c) {
   let h = (a * 374761393 + b * 668265263 + c * 1442695041) | 0;
   h = Math.imul(h ^ (h >>> 13), 1274126177);
   return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+}
+
+/**
+ * Marktbrunnen mit Statue: auf den Boden zielen. Ein achteckiges Becken aus Muster 1 mit Wasser, in der Mitte ein
+ * Sockel, auf dem eine Figur aus Muster 2 steht (Beine, Körper, ausgebreitete Arme, Kopf – wie ein Rüstungsständer)
+ * mit einer Laterne als Krone. Aus vier Wasserspeiern am Sockel fällt Wasser ins Becken. Radius X = Beckenradius.
+ * @param {import("../core/state.js").Session} ses
+ * @param {import("../core/state.js").Settings["shape"]} c
+ */
+function buildStatueFountain(ses, c) {
+  const t = targetOrAir(ses.player, ses.s);
+  const g = t.hit ? t.pos.y : t.pos.y - 1;
+  const cx = t.pos.x;
+  const cz = t.pos.z;
+  const R = Math.max(3, Math.min(12, c.rx));
+  const stone = picker(ses.s.pattern);
+  const figure = picker(ses.s.pattern2);
+  const W = BlockPermutation.resolve("minecraft:water");
+  const A = air();
+  const d = cardinal(ses.player.getViewDirection(), true);
+  const oct = (/** @type {number} */ dx, /** @type {number} */ dz) => Math.max(Math.abs(dx), Math.abs(dz), (Math.abs(dx) + Math.abs(dz)) / 1.414);
+  const y0 = g + 1; // Beckenrand / Wasserhöhe
+  const ped = y0 + 3; // Oberkante Sockel
+  runEdit(ses.player, { label: "Marktbrunnen", symmetry: true }, function* (es) {
+    for (let dx = -R - 1; dx <= R + 1; dx++)
+      for (let dz = -R - 1; dz <= R + 1; dz++) {
+        const o = oct(dx, dz);
+        if (o > R + 0.5) continue;
+        const x = cx + dx;
+        const z = cz + dz;
+        es.set(x, g, z, stone());
+        if (o > R - 0.5) {
+          es.set(x, y0, z, stone()); // Beckenrand
+        } else es.set(x, y0, z, W);
+        for (let y = y0 + 1; y <= ped + 7; y++) es.set(x, y, z, A);
+      }
+    yield;
+    // Sockel (schmale Säule, damit die Speier direkt ins Becken fallen)
+    for (let y = y0; y <= ped; y++) es.set(cx, y, cz, stone());
+    // Wasserspeier: Quellen an allen vier Seiten des Sockels, das Wasser fällt ins Becken
+    for (const [ox, oz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) es.set(cx + ox, ped - 1, cz + oz, W);
+    // Figur, Blick zu dir: Füße/Beine, Körper, Arme quer, Kopf
+    const sx = -d.z;
+    const sz = d.x;
+    es.set(cx, ped + 1, cz, figure());
+    es.set(cx, ped + 2, cz, figure());
+    es.set(cx, ped + 3, cz, figure());
+    es.set(cx, ped + 4, cz, figure());
+    for (const s of [-1, 1]) {
+      es.set(cx + sx * s, ped + 4, cz + sz * s, figure()); // ausgebreitete Arme
+      es.set(cx + sx * s * 2, ped + 4, cz + sz * s * 2, figure());
+    }
+    es.set(cx, ped + 5, cz, figure()); // Kopf
+    es.set(cx, ped + 6, cz, BlockPermutation.resolve("minecraft:lantern")); // Laterne auf dem Kopf als Krone
+  });
+}
+
+/**
+ * Holzfällerhütte: auf den Boden zielen. Ein Blockhaus aus liegenden Stämmen (Holzart aus Muster 1, Ecken senkrecht)
+ * auf einem Bruchsteinsockel, Satteldach aus Muster 2, Tür zu dir, Fenster und ein Schornstein mit rauchendem
+ * Lagerfeuer. Daneben ein Holzstapel, ein Hackklotz und ein paar liegende Stämme. Radius X/Z = Hausgröße.
+ * @param {import("../core/state.js").Session} ses
+ * @param {import("../core/state.js").Settings["shape"]} c
+ */
+function buildLoggerCabin(ses, c) {
+  const t = targetOrAir(ses.player, ses.s);
+  const base = t.hit ? t.adjacent : t.pos;
+  const d = cardinal(ses.player.getViewDirection(), true);
+  const L = Math.max(3, Math.min(8, c.rx));
+  const D = Math.max(2, Math.min(6, c.rz));
+  const Hw = 3;
+  const roof = picker(ses.s.pattern2);
+  const id0 = ses.s.pattern[0]?.id ?? "minecraft:spruce_log";
+  const logId = id0.endsWith("_log") ? id0 : "minecraft:spruce_log";
+  const P = (/** @type {string} */ id, /** @type {Record<string, any>} */ st = {}) => {
+    try {
+      return BlockPermutation.resolve(id, st);
+    } catch {
+      return BlockPermutation.resolve(id);
+    }
+  };
+  const sx = -d.z;
+  const sz = d.x;
+  const axL = sx !== 0 ? "x" : "z"; // Achse entlang l
+  const axF = sx !== 0 ? "z" : "x"; // Achse entlang f
+  const logL = P(logId, { pillar_axis: axL });
+  const logF = P(logId, { pillar_axis: axF });
+  const logY = P(logId, { pillar_axis: "y" });
+  const pane = P("minecraft:glass_pane");
+  const cobble = P("minecraft:cobblestone");
+  const A = air();
+  const at = (/** @type {number} */ l, /** @type {number} */ f) => [base.x + sx * l - d.x * f, base.z + sz * l - d.z * f];
+  const g = base.y - 1;
+  runEdit(ses.player, { label: "Holzfällerhütte", symmetry: true }, function* (es) {
+    const put = (/** @type {number} */ l, /** @type {number} */ f, /** @type {number} */ y, /** @type {BlockPermutation} */ b) => {
+      const [x, z] = at(l, f);
+      es.set(x, y, z, b);
+    };
+    for (let l = -L; l <= L; l++)
+      for (let f = -D; f <= D; f++) {
+        put(l, f, g, cobble);
+        const sideL = Math.abs(f) === D; // Wand verläuft entlang l
+        const sideF = Math.abs(l) === L;
+        for (let y = 1; y <= Hw; y++) {
+          let b = A;
+          if (sideL && sideF) b = logY;
+          else if (sideL) b = logL;
+          else if (sideF) b = logF;
+          if (f === D && l === 0 && y <= 2) b = A; // Tür
+          if (y === 2 && sideL && !sideF && Math.abs(l) === Math.ceil(L / 2)) b = pane;
+          if (y === 2 && sideF && !sideL && f === 0) b = pane;
+          put(l, f, g + y, b);
+        }
+      }
+    yield;
+    // Satteldach (First entlang l), Giebel aus Stämmen
+    for (let k = 0; k <= D + 1; k++) {
+      const y = g + Hw + 1 + k;
+      for (let l = -L - 1; l <= L + 1; l++)
+        for (let f = -(D + 1); f <= D + 1; f++) {
+          if (Math.abs(f) === D + 1 - k) put(l, f, y, roof());
+          else if (Math.abs(f) < D + 1 - k && Math.abs(l) === L) put(l, f, y, logF);
+          else if (Math.abs(f) < D + 1 - k && Math.abs(l) < L) put(l, f, y, A);
+        }
+      yield;
+    }
+    // Schornstein an der linken Giebelseite mit Lagerfeuer (Rauch)
+    const ch = g + Hw + D + 4;
+    for (let y = g + 1; y <= ch; y++) put(-L - 1, 0, y, cobble);
+    put(-L - 1, 0, ch + 1, P("minecraft:campfire"));
+    // Holzstapel rechts neben der Hütte: liegende Stämme, 3 lang, 2 hoch, 2 tief
+    for (let f = -1; f <= 1; f++) for (let y = 1; y <= 2; y++) for (const l of [L + 2, L + 3]) put(l, f, g + y, logF);
+    // Hackklotz vor der Hütte und ein paar liegende Stämme
+    put(2, D + 3, g + 1, logY);
+    for (let l = -3; l <= -1; l++) put(l, D + 4, g + 1, logL);
+  });
 }
 
 /**
@@ -4619,6 +4757,8 @@ export const shapeTool = {
     if (c.type === "lhisland") return buildLighthouseIsland(ses, c);
     if (c.type === "castleruin") return buildCastleRuin(ses, c);
     if (c.type === "watermill") return buildWatermill(ses, c);
+    if (c.type === "statuefountain") return buildStatueFountain(ses, c);
+    if (c.type === "cabin") return buildLoggerCabin(ses, c);
     if (c.type === "lanterndome") return buildLanternDome(ses, c);
     if (c.type === "maya") return buildMaya(ses, c);
     if (c.type === "gate") return buildGate(ses, c);
@@ -4676,7 +4816,7 @@ export const shapeTool = {
     const c = ses.s.shape;
     if (["straight", "aqueduct", "tunnel", "colonnade", "stonebridge", "jpbridge", "cherryalley", "lanternpath"].includes(c.type) && ses.shapeA) markBlock(ses.player, "axiom:pos1", ses.shapeA);
     if (["temple", "cloister", "amphitheater", "greenhouse", "moat", "zengarden", "maze"].includes(c.type)) return; // die Auswahl ist schon sichtbar
-    if (["pillar", "winding", "tower", "lighthouse", "well", "windmill", "straight", "pavilion", "lanterndome", "maya", "gate", "pagoda", "aqueduct", "portal", "chandelier", "fountain", "outstair", "pantheon", "tunnel", "keep", "waterwheel", "campanile", "triumph", "colonnade", "observatory", "stepwell", "adcolumn", "drawbridge", "wellhouse", "ruin", "boathouse", "henge", "gardens", "stonebridge", "plaza", "market", "gardenlantern", "torii", "jpbridge", "tsukubai", "teahouse", "cherryalley", "lanternpath", "windturbine", "shipwreck", "balloon", "sundial", "ferris", "carousel", "lhisland", "castleruin", "watermill"].includes(c.type)) return markBlock(ses.player, "axiom:marker", center(ses));
+    if (["pillar", "winding", "tower", "lighthouse", "well", "windmill", "straight", "pavilion", "lanterndome", "maya", "gate", "pagoda", "aqueduct", "portal", "chandelier", "fountain", "outstair", "pantheon", "tunnel", "keep", "waterwheel", "campanile", "triumph", "colonnade", "observatory", "stepwell", "adcolumn", "drawbridge", "wellhouse", "ruin", "boathouse", "henge", "gardens", "stonebridge", "plaza", "market", "gardenlantern", "torii", "jpbridge", "tsukubai", "teahouse", "cherryalley", "lanternpath", "windturbine", "shipwreck", "balloon", "sundial", "ferris", "carousel", "lhisland", "castleruin", "watermill", "statuefountain", "cabin"].includes(c.type)) return markBlock(ses.player, "axiom:marker", center(ses));
     if (c.anchor === "sel") return; // die Auswahl ist schon sichtbar
     if (c.anchor === "ab") {
       // Punkt A und Linie zum Blickziel

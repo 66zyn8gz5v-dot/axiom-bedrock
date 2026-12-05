@@ -152,7 +152,7 @@ PAGES = [
     ),
     (
         [("h", "4. Formen"),
-         ("tool", "shape", "Formen", "91 Formen: Kugel, Pyramide, Burgruine, Wassermühle, Karussell …"),
+         ("tool", "shape", "Formen", "93 Formen: Kugel, Pyramide, Burgruine, Wassermühle, Marktbrunnen …"),
          ("p", "Schleichen + Benutzen: Form, Größe, hohl, offen oder nur Kanten, drehen & kippen, in die Auswahl einpassen oder von Punkt A nach B ziehen."),
          ("p", "Benutzen setzt die Form dort, wo du hinschaust – auch in der Luft. Der Umriss aus Partikeln zeigt sie vorher."),
          ("img", "sphere")],

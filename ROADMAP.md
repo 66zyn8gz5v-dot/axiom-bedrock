@@ -268,8 +268,10 @@ Zwei Ausbau-Runden pro Nacht: 23 Uhr Terraform, 0 Uhr Formen. Die Punkte werden 
 - [x] **Leuchtturm-Insel** (v0.128): Felsinsel vom Meeresgrund mit Leuchtturm und Steg auf Pfählen
 - [x] **Burgruine mit Bergfried** (v0.130): Hügel, verfallene Ringmauer, abgebrochener Bergfried, Efeu
 - [x] **Wassermühle am Bach** (v0.130): Mühlenhaus, Mühlrad im gegrabenen Bach, Wasserrinne auf Pfosten
-- [ ] **Marktbrunnen mit Statue**: achteckiges Becken, Säule mit Figur (Rüstungsständer-Optik aus Blöcken) und Wasserspeiern
-- [ ] **Holzfällerhütte**: Blockhaus aus Stämmen mit Holzstapeln, Hackklotz und Axt-Deko
+- [x] **Marktbrunnen mit Statue** (v0.132): achteckiges Becken, Sockel mit Wasserspeiern, Figur aus Muster 2
+- [x] **Holzfällerhütte** (v0.132): Blockhaus aus liegenden Stämmen, Schornstein mit Rauch, Holzstapel, Hackklotz
+- [ ] **Baumhaus**: Plattform mit Hütte in einem großen Baum, Strickleiter (Leiter) und Hängebrücke zu einem zweiten Baum
+- [ ] **Kapelle**: kleine Kirche mit Spitzbogenfenstern, Glockentürmchen und Friedhofsmauer
 - [x] **Treppenturm mit Außentreppe** (v0.86): runder Turm, um den außen eine Treppe nach oben läuft
 
 ### Sonstiges

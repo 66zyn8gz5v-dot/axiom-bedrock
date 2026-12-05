@@ -5061,6 +5061,46 @@ console.log("Burgruine & Wassermühle");
   dim.blocks.clear();
 }
 
+console.log("Marktbrunnen & Holzfällerhütte");
+{
+  dim.blocks.clear();
+  const oldP = ses.s.pattern;
+  const oldP2 = ses.s.pattern2;
+  const oldView = player.view;
+  player.view = { x: 0, y: 0, z: 1 };
+  ses.s.pattern = parsePattern("stone_bricks");
+  ses.s.pattern2 = parsePattern("gold_block");
+  const id = (x, y, z) => dim._get(x, y, z).type.id;
+  const S = "minecraft:stone_bricks";
+  const Gd = "minecraft:gold_block";
+  Object.assign(ses.s.shape, { type: "statuefountain", rx: 5, ry: 4, rz: 5, anchor: "center" });
+  await roundTrip("Marktbrunnen", () => use("axiom:shape", G));
+  await use("axiom:shape", G);
+  let leak = 0;
+  for (let x = -6; x <= 6; x++) for (let z = -6; z <= 6; z++) if (id(x, 65, z) === "minecraft:water") for (const [ox, oz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (id(x + ox, 65, z + oz) === "minecraft:air") leak++;
+  check(id(5, 65, 0) === S && id(4, 65, 3) === S && id(3, 65, 0) === "minecraft:water" && id(3, 64, 0) === S && leak === 0, "Marktbrunnen: achteckiges Becken mit Wasser, dicht");
+  check(id(0, 65, 0) === S && id(0, 68, 0) === S && id(1, 67, 0) === "minecraft:water" && id(0, 67, -1) === "minecraft:water" && id(1, 66, 0) === "minecraft:air", "Marktbrunnen: Sockel mit vier Wasserspeiern");
+  check(id(0, 69, 0) === Gd && id(0, 72, 0) === Gd && id(1, 72, 0) === Gd && id(-2, 72, 0) === Gd && id(0, 73, 0) === Gd && id(0, 74, 0) === "minecraft:lantern" && id(0, 72, 1) === "minecraft:air", "Marktbrunnen: Figur mit Armen quer zu dir");
+  await undo();
+  dim.blocks.clear();
+  ses.s.pattern = parsePattern("spruce_log");
+  ses.s.pattern2 = parsePattern("spruce_planks");
+  Object.assign(ses.s.shape, { type: "cabin", rx: 4, ry: 4, rz: 3 });
+  await roundTrip("Holzfällerhütte", () => use("axiom:shape", G));
+  await use("axiom:shape", G);
+  const ax = (x, y, z) => (dim._get(x, y, z).type.id === "minecraft:spruce_log" ? dim._get(x, y, z).getAllStates().pillar_axis : "-");
+  check(ax(-4, 65, -3) === "y" && ax(-2, 65, -3) === "x" && ax(-4, 65, -1) === "z" && id(0, 64, 0) === "minecraft:cobblestone", "Holzfällerhütte: Blockhaus aus liegenden Stämmen, Ecken senkrecht");
+  check(id(0, 65, -3) === "minecraft:air" && id(0, 66, -3) === "minecraft:air" && id(-2, 66, -3) === "minecraft:glass_pane" && id(-4, 66, 0) === "minecraft:glass_pane" && [...dim.blocks.values()].some((p) => p.type.id === "minecraft:spruce_planks"), "Holzfällerhütte: Tür, Fenster und Dach");
+  check(id(5, 65, 0) === "minecraft:cobblestone" && id(5, 74, 0) === "minecraft:cobblestone" && id(5, 75, 0) === "minecraft:campfire", "Holzfällerhütte: Schornstein mit Rauch");
+  check(ax(-6, 65, 1) === "z" && ax(-7, 66, -1) === "z" && ax(-2, 65, -6) === "y" && ax(2, 65, -7) === "x", "Holzfällerhütte: Holzstapel, Hackklotz, liegende Stämme");
+  await undo();
+  player.view = oldView;
+  ses.s.pattern = oldP;
+  ses.s.pattern2 = oldP2;
+  Object.assign(ses.s.shape, { type: "sphere", rx: 4, ry: 4, rz: 4 });
+  dim.blocks.clear();
+}
+
 console.log("Gespiegelte Kopie & Brücke");
 {
   dim.blocks.clear();

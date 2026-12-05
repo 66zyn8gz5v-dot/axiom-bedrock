@@ -1,5 +1,14 @@
 # Änderungen
 
+## 0.132.0 – 06.12.2026 (nächtlicher Ausbau: Formen)
+- **Marktbrunnen mit Statue:** neue Form – auf den Boden zielen und benutzen. Es entsteht ein achteckiges Becken aus
+  Muster 1 mit Wasser, in der Mitte ein schmaler Sockel, aus dessen vier Wasserspeiern Wasser ins Becken fällt, und
+  oben eine Figur aus Muster 2 mit ausgebreiteten Armen (quer zu dir) und einer Laterne als Krone. Radius X =
+  Beckenradius
+- **Holzfällerhütte:** neue Form – ein Blockhaus aus liegenden Stämmen (Holzart aus Muster 1, Ecken senkrecht) auf
+  einem Bruchsteinsockel, Satteldach aus Muster 2, Tür zu dir, Fenster und ein Schornstein mit rauchendem Lagerfeuer;
+  daneben ein Holzstapel, ein Hackklotz und ein paar liegende Stämme. Radius X/Z = Hausgröße
+
 ## 0.131.0 – 05.12.2026 (nächtlicher Ausbau: Terraform)
 - **Höhlensee mit Lichtschacht:** neu im Auswahl-Menü – eine Box-Auswahl von der Oberfläche tief in den Boden
   aufziehen. Darunter wird eine große, gewölbte Höhle ausgehöhlt, deren Boden ein See füllt; durch ein rundes Loch
