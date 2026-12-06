@@ -272,8 +272,10 @@ Zwei Ausbau-Runden pro Nacht: 23 Uhr Terraform, 0 Uhr Formen. Die Punkte werden 
 - [x] **Wassermühle am Bach** (v0.130): Mühlenhaus, Mühlrad im gegrabenen Bach, Wasserrinne auf Pfosten
 - [x] **Marktbrunnen mit Statue** (v0.132): achteckiges Becken, Sockel mit Wasserspeiern, Figur aus Muster 2
 - [x] **Holzfällerhütte** (v0.132): Blockhaus aus liegenden Stämmen, Schornstein mit Rauch, Holzstapel, Hackklotz
-- [ ] **Baumhaus**: Plattform mit Hütte in einem großen Baum, Strickleiter (Leiter) und Hängebrücke zu einem zweiten Baum
-- [ ] **Kapelle**: kleine Kirche mit Spitzbogenfenstern, Glockentürmchen und Friedhofsmauer
+- [x] **Baumhaus** (v0.134): Hütte in einer großen Eiche, Leiter durch eine Luke, Hängebrücke zum zweiten Baum
+- [x] **Kapelle** (v0.134): Schiff mit Spitzbogenfenstern, Glockentürmchen, Bänken, Altar und Friedhofsmauer
+- [ ] **Bahnhof mit Gleis**: Bahnsteig mit Dach, Schienen (Gleise) entlang der Blickrichtung und kleiner Wartehalle
+- [ ] **Bauernhof**: Scheune mit Rundbogentor, Feld mit Weizen und Wasserrinnen, Zaun mit Gatter
 - [x] **Treppenturm mit Außentreppe** (v0.86): runder Turm, um den außen eine Treppe nach oben läuft
 
 ### Sonstiges

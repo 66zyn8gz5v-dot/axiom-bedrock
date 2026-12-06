@@ -1,5 +1,15 @@
 # Änderungen
 
+## 0.134.0 – 07.12.2026 (nächtlicher Ausbau: Formen)
+- **Baumhaus:** neue Form – auf den Boden zielen und benutzen. Es wächst eine große Eiche mit 2×2-Stamm und breiter
+  Krone; auf halber Höhe liegt eine Plattform aus Muster 1 mit Geländer und einer Hütte (Tür zu dir, Fenster, Dach
+  aus Muster 2). Eine Leiter führt am Stamm durch eine Luke hinauf, rechts steht ein zweiter Baum mit kleiner
+  Plattform, verbunden durch eine durchhängende Hängebrücke. Radius Y = Höhe der Plattform
+- **Kapelle:** neue Form – ein kleines Kirchenschiff aus Muster 1 in Blickrichtung mit Satteldach aus Muster 2,
+  hohen Spitzbogenfenstern, Rundfenster über dem Portal zu dir und einem offenen Glockentürmchen mit Glocke. Innen
+  Bänke mit Mittelgang und ein Altar mit Laterne, ringsum eine bemooste Friedhofsmauer mit Tor und Grabsteinen.
+  Radius X = halbe Breite, Radius Z × 2 = halbe Länge
+
 ## 0.133.0 – 06.12.2026 (nächtlicher Ausbau: Terraform)
 - **Mangrovenküste:** neuer Stil im Pfad-Menü „Küste entlang der Punkte“. Auf der Meerseite entsteht flaches
   Schlammwasser (1–2 tief) mit ein paar Seerosen, an Land Schlammbänke mit Gras; im Uferbereich stehen Mangroven auf

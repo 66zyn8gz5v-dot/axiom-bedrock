@@ -5161,6 +5161,44 @@ console.log("Marktbrunnen & Holzfällerhütte");
   dim.blocks.clear();
 }
 
+console.log("Baumhaus & Kapelle");
+{
+  dim.blocks.clear();
+  const oldP = ses.s.pattern;
+  const oldP2 = ses.s.pattern2;
+  const oldView = player.view;
+  player.view = { x: 0, y: 0, z: 1 };
+  ses.s.pattern = parsePattern("oak_planks");
+  ses.s.pattern2 = parsePattern("spruce_planks");
+  const id = (x, y, z) => dim._get(x, y, z).type.id;
+  const O = "minecraft:oak_planks";
+  Object.assign(ses.s.shape, { type: "treehouse", rx: 4, ry: 4, rz: 4, anchor: "center" });
+  await roundTrip("Baumhaus", () => use("axiom:shape", G));
+  await use("axiom:shape", G);
+  check(id(0, 65, 0) === "minecraft:oak_log" && id(-1, 70, 1) === "minecraft:oak_log" && id(3, 71, -2) === O && id(4, 72, 0) === "minecraft:oak_fence", "Baumhaus: dicker Stamm, Plattform mit Geländer");
+  check(id(0, 65, -1) === "minecraft:ladder" && id(0, 71, -1) === "minecraft:ladder" && dim._get(0, 68, -1).getAllStates().facing_direction === 2, "Baumhaus: Leiter am Stamm durch die Luke");
+  check(id(0, 72, -2) === "minecraft:air" && id(3, 72, -2) === O && id(3, 73, 1) === "minecraft:glass_pane" && [...dim.blocks.values()].filter((p) => p.type.id === "minecraft:spruce_planks").length > 20 && [...dim.blocks.values()].filter((p) => p.type.id === "minecraft:oak_leaves").length > 200, "Baumhaus: Hütte mit Tür, Fenster, Dach und Krone");
+  check(id(-18, 65, 1) === "minecraft:oak_log" && id(-17, 71, 1) === O && id(-6, 71, 1) === O && id(-10, 69, 1) === O && id(-10, 70, 2) === "minecraft:oak_fence" && id(-10, 70, 0) === "minecraft:oak_fence", "Baumhaus: zweiter Baum und durchhängende Hängebrücke");
+  await undo();
+  dim.blocks.clear();
+  ses.s.pattern = parsePattern("stone_bricks");
+  ses.s.pattern2 = parsePattern("dark_oak_planks");
+  const S = "minecraft:stone_bricks";
+  Object.assign(ses.s.shape, { type: "chapel", rx: 4, ry: 4, rz: 3 });
+  await roundTrip("Kapelle", () => use("axiom:shape", G));
+  await use("axiom:shape", G);
+  check(id(0, 65, -6) === "minecraft:air" && id(0, 67, -6) === "minecraft:air" && id(0, 68, -6) === S && id(0, 64, 0) === S && id(-4, 66, -1) === "minecraft:glass_pane" && id(-4, 66, 4) === "minecraft:glass_pane" && id(-4, 66, 0) === S, "Kapelle: Schiff mit Portal und Spitzbogenfenstern");
+  check(id(5, 70, 0) === "minecraft:dark_oak_planks" && id(0, 71, -6) === "minecraft:glass_pane" && id(1, 76, -4) === S && id(0, 77, -5) === "minecraft:bell" && id(0, 81, -5) === "minecraft:lightning_rod", "Kapelle: Satteldach, Rundfenster, Glockentürmchen");
+  check(id(2, 65, -2) === "minecraft:oak_stairs" && dim._get(2, 65, -2).getAllStates().weirdo_direction === 3 && id(0, 65, -2) === "minecraft:air" && id(0, 65, 5) === "minecraft:smooth_quartz" && id(0, 66, 5) === "minecraft:lantern", "Kapelle: Bänke mit Mittelgang und Altar");
+  check(["minecraft:mossy_cobblestone", "minecraft:cobblestone"].includes(id(8, 65, 0)) && id(0, 65, -10) === "minecraft:air" && id(6, 65, 5) === "minecraft:chiseled_stone_bricks", "Kapelle: Friedhofsmauer mit Tor und Grabsteinen");
+  await undo();
+  player.view = oldView;
+  ses.s.pattern = oldP;
+  ses.s.pattern2 = oldP2;
+  Object.assign(ses.s.shape, { type: "sphere", rx: 4, ry: 4, rz: 4 });
+  dim.blocks.clear();
+}
+
 console.log("Gespiegelte Kopie & Brücke");
 {
   dim.blocks.clear();

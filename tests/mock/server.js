@@ -33,6 +33,7 @@ export class BlockPermutation {
     if (/^minecraft:(soul_)?lantern$/.test(id)) def.hanging = false;
     if (id === "minecraft:leaf_litter" || id === "minecraft:pink_petals") def.growth = 0;
     if (id === "minecraft:vine") def.vine_direction_bits = 0;
+    if (id === "minecraft:ladder") def.facing_direction = 2;
     if (id === "minecraft:pointed_dripstone") {
       def.dripstone_thickness = "tip";
       def.hanging = false;
