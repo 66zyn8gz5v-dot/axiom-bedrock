@@ -8,6 +8,7 @@
   entsteht ein steiler Berg mit flacher Hochebene (Felsbänder aus Stein, Andesit, Tuff, Geröll am Fuß), oben Gras,
   ein paar Bäume und ein kleiner See. Aus dem See führt eine Rinne zur Kante auf deiner Seite; von dort stürzt ein
   Wasserfall in ein Becken am Fuß. Höhe und Anzahl Bäume einstellbar
+- Test der Mangrovenküste prüft Flächen statt einzelner Blöcke (eine Stelzwurzel konnte zufällig im Weg stehen)
 
 ## 0.132.0 – 06.12.2026 (nächtlicher Ausbau: Formen)
 - **Marktbrunnen mit Statue:** neue Form – auf den Boden zielen und benutzen. Es entsteht ein achteckiges Becken aus

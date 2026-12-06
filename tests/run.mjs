@@ -1429,7 +1429,19 @@ console.log("Küste");
   await roundTrip("Mangrovenküste", () => coast(ses, { width: 10, side: "right", style: "mangrove", cliff: 6 }));
   coast(ses, { width: 10, side: "right", style: "mangrove", cliff: 6 });
   await drain();
-  check(id(0, 64, 4) === "minecraft:water" && id(0, 63, 4) === "minecraft:water" && (id(0, 62, 4) === "minecraft:mud" || id(0, 62, 4) === "minecraft:mangrove_roots") && ["minecraft:mud", "minecraft:grass_block", "minecraft:mangrove_roots"].includes(id(0, 64, -2)), "Mangrovenküste: flaches Schlammwasser und Schlammbänke");
+  {
+    let wet = 0;
+    let bed = 0;
+    let bank = 0;
+    for (let x = -10; x <= 10; x++) {
+      for (let z = 2; z <= 8; z++) {
+        if (id(x, 64, z) === "minecraft:water") wet++;
+        if (id(x, 62, z) === "minecraft:mud" || id(x, 63, z) === "minecraft:mud") bed++;
+      }
+      for (let z = -4; z <= -1; z++) if (/mud|grass_block|mangrove/.test(id(x, 64, z))) bank++;
+    }
+    check(wet > 100 && bed > 100 && bank > 70, "Mangrovenküste: flaches Schlammwasser und Schlammbänke (" + [wet, bed, bank] + ")");
+  }
   {
     const mm = {};
     let mleak = 0;
