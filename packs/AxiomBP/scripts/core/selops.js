@@ -2342,6 +2342,134 @@ export function opCaveLake(ses, o, rand = Math.random) {
 }
 
 /**
+ * Tafelberg mit Wasserfall in der Auswahl: ein steiler Berg mit flacher Hochebene (Felswände aus Stein, Andesit und
+ * Tuff in Bändern, Geröll am Fuß), oben Gras, ein paar Bäume und ein kleiner See. Aus dem See führt eine Rinne zur
+ * Kante auf deiner Seite, von dort stürzt ein Wasserfall in ein Becken am Fuß des Bergs.
+ * @param {import("./state.js").Session} ses
+ * @param {{height:number, trees:number}} o height = Höhe der Hochebene über dem Boden, trees = Anzahl Bäume oben
+ * @param {{x:number, z:number}} dir Blickrichtung (der Wasserfall liegt auf der Seite zu dir)
+ * @param {() => number} [rand]
+ */
+export function opTableMountain(ses, o, dir, rand = Math.random) {
+  const sel = need(ses);
+  if (!sel) return;
+  const { min, max } = sel;
+  const sx = max.x - min.x + 1;
+  const sz = max.z - min.z + 1;
+  if (Math.min(sx, sz) < 20) return err(ses.player, "Die Auswahl ist zu klein – mindestens 20 × 20 Blöcke.");
+  const P = (/** @type {string} */ id) => BlockPermutation.resolve(id);
+  const A = air();
+  const cx = (min.x + max.x) / 2;
+  const cz = (min.z + max.z) / 2;
+  const rx = sx / 2 - 5;
+  const rz = sz / 2 - 5;
+  const seed = rand() * 6.28;
+  const inside = (/** @type {number} */ x, /** @type {number} */ z) => {
+    const a = Math.atan2(z - cz, x - cx);
+    const q = ((x - cx) / rx) ** 2 + ((z - cz) / rz) ** 2;
+    return q <= (1 + 0.12 * Math.sin(3 * a + seed) + 0.06 * Math.sin(7 * a + seed * 2)) ** 2;
+  };
+  const BANDS = ["minecraft:stone", "minecraft:andesite", "minecraft:stone", "minecraft:tuff", "minecraft:stone", "minecraft:diorite"];
+  // Seite zum Spieler: auf eine Hauptrichtung runden
+  const [ux, uz] = Math.abs(dir.x) >= Math.abs(dir.z) ? [-Math.sign(dir.x) || -1, 0] : [0, -Math.sign(dir.z) || -1];
+  runEdit(ses.player, { label: "Tafelberg", region: { min, max } }, function* (es) {
+    /** @type {Map<string, number>} */
+    const G = new Map();
+    let gMin = Infinity;
+    for (let x = min.x; x <= max.x; x++)
+      for (let z = min.z; z <= max.z; z++) {
+        const g = groundY(es, x, z, max.y, max.y - min.y);
+        if (g === null) continue;
+        G.set(x + "," + z, g);
+        gMin = Math.min(gMin, g);
+      }
+    if (gMin === Infinity) return;
+    const top = Math.min(max.y - 8, gMin + Math.max(8, o.height));
+    if (top - gMin < 6) return err(ses.player, "Die Auswahl ist zu niedrig für einen Tafelberg.");
+    // Berg und Geröllhalde
+    for (const [k, g] of G) {
+      const [x, z] = k.split(",").map(Number);
+      if (inside(x, z)) {
+        for (let y = g + 1; y <= top; y++) {
+          const b = y === top ? "minecraft:grass_block" : y >= top - 2 ? "minecraft:dirt" : BANDS[(((y >> 1) % BANDS.length) + BANDS.length) % BANDS.length];
+          es.set(x, y, z, P(b));
+        }
+        if (g >= top) es.set(x, top, z, P("minecraft:grass_block"));
+      } else {
+        // Geröll am Fuß: je näher an der Wand, desto höher
+        let near = 0;
+        for (const [ox, oz] of [[1, 0], [-1, 0], [0, 1], [0, -1], [2, 0], [-2, 0], [0, 2], [0, -2]]) if (inside(x + ox, z + oz)) near = Math.max(near, Math.abs(ox) + Math.abs(oz) === 1 ? 2 : 1);
+        for (let y = g + 1; y <= g + near; y++) es.set(x, y, z, P(hashCell(x, y, z) < 0.6 ? "minecraft:gravel" : "minecraft:cobblestone"));
+      }
+    }
+    yield;
+    // Kante auf deiner Seite suchen
+    let ex = Math.round(cx);
+    let ez = Math.round(cz);
+    while (inside(ex + ux, ez + uz)) {
+      ex += ux;
+      ez += uz;
+    }
+    // See oben in der Mitte und Rinne zur Kante (Wasser auf Höhe der Oberkante, ringsum Gras)
+    for (let dx = -2; dx <= 2; dx++)
+      for (let dz = -2; dz <= 2; dz++) {
+        if (Math.hypot(dx, dz) > 2.3) continue;
+        const x = Math.round(cx) + dx;
+        const z = Math.round(cz) + dz;
+        es.set(x, top, z, P("minecraft:water"));
+        es.set(x, top - 1, z, P("minecraft:water"));
+        es.set(x, top - 2, z, P("minecraft:gravel"));
+      }
+    for (let x = Math.round(cx), z = Math.round(cz); ; x += ux, z += uz) {
+      es.set(x, top, z, P("minecraft:water"));
+      es.set(x, top - 1, z, P("minecraft:stone"));
+      // Seitenwände der Rinne sicherstellen (falls die Kante dort zurückspringt)
+      for (const s of [-1, 1]) {
+        const wx = x + uz * s;
+        const wz = z + ux * s;
+        if (!inside(wx, wz)) {
+          const gg = G.get(wx + "," + wz) ?? gMin;
+          for (let y = gg + 1; y <= top; y++) es.set(wx, y, wz, P(BANDS[(((y >> 1) % BANDS.length) + BANDS.length) % BANDS.length]));
+        }
+      }
+      if (x === ex && z === ez) break;
+    }
+    // Becken am Fuß unter dem Wasserfall
+    const px = ex + ux * 2;
+    const pz = ez + uz * 2;
+    const gp = G.get(px + "," + pz) ?? gMin;
+    for (let dx = -3; dx <= 3; dx++)
+      for (let dz = -3; dz <= 3; dz++) {
+        const d = Math.hypot(dx, dz);
+        const x = px + dx;
+        const z = pz + dz;
+        if (!G.has(x + "," + z) || inside(x, z)) continue;
+        if (d <= 2.4) {
+          for (let y = gp + 3; y > gp; y--) es.set(x, y, z, A);
+          es.set(x, gp, z, P("minecraft:water"));
+          es.set(x, gp - 1, z, P("minecraft:water"));
+          es.set(x, gp - 2, z, P("minecraft:gravel"));
+        } else if (d <= 3.6) {
+          const gg = G.get(x + "," + z) ?? gp;
+          for (let y = gg + 1; y <= gp; y++) es.set(x, y, z, P("minecraft:dirt"));
+          if (!isSolidId(es.id(x, gp, z) ?? "")) es.set(x, gp, z, P("minecraft:mossy_cobblestone"));
+        }
+      }
+    yield;
+    // Bäume oben
+    let placed = 0;
+    for (let tries = 0; tries < o.trees * 10 && placed < o.trees; tries++) {
+      const x = Math.round(cx + (rand() - 0.5) * rx * 1.4);
+      const z = Math.round(cz + (rand() - 0.5) * rz * 1.4);
+      if (!inside(x, z) || Math.hypot(x - cx, z - cz) < 4 || es.id(x, top, z) !== "minecraft:grass_block" || es.id(x, top + 1, z) !== "minecraft:air") continue;
+      if (top + 7 > max.y) break;
+      smallTree(es, sel, x, top, z, rand() < 0.5 ? "oak" : "birch", 4 + Math.floor(rand() * 2));
+      placed++;
+    }
+  });
+}
+
+/**
  * Lavafeld in der Auswahl: ein erkaltetes, buckliges Lavafeld aus Basalt, Schwarzstein und glattem Basalt, durchzogen
  * von glühenden Rissen aus Magma in einem Vieleck-Muster, dazu kleine Lavatümpel. Die Auswahl wird neu gefüllt.
  * @param {import("./state.js").Session} ses

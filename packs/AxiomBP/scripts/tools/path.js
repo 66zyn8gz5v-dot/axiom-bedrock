@@ -762,7 +762,7 @@ export const pathTool = {
         },
       },
       {
-        text: "Küste entlang der Punkte (Strand, Klippe oder Dünen)",
+        text: "Küste entlang der Punkte (Strand, Klippe, Dünen, Mangroven)",
         run: async () => {
           if (ses.pathPoints.length < 2) return err(ses.player, "Mindestens 2 Punkte setzen.");
           const c = ses.s.coast;
@@ -783,6 +783,7 @@ export const pathTool = {
                 ["beach", "Sandstrand (flach)"],
                 ["cliff", "Felsklippe (steil)"],
                 ["dunes", "Dünenküste mit Strandhafer"],
+                ["mangrove", "Mangrovenküste (Schlammwasser, Stelzwurzeln)"],
               ],
               c.style
             )

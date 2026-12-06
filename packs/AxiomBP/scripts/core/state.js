@@ -101,6 +101,7 @@ export function defaultSettings() {
     palmGrove: { palms: 8, pond: 4 },
     seaStacks: { count: 6, height: 18 },
     caveLake: { depth: 4, drip: 40 },
+    tableMountain: { height: 20, trees: 5 },
     landscape: { scale: 32, relief: 80, sea: 30, octaves: 4 },
     paste: { air: true, rotation: 0, mirror: "None", entities: false, offsetY: 0 },
     bulldozer: { radius: 0 },

@@ -1,5 +1,14 @@
 # Änderungen
 
+## 0.133.0 – 06.12.2026 (nächtlicher Ausbau: Terraform)
+- **Mangrovenküste:** neuer Stil im Pfad-Menü „Küste entlang der Punkte“. Auf der Meerseite entsteht flaches
+  Schlammwasser (1–2 tief) mit ein paar Seerosen, an Land Schlammbänke mit Gras; im Uferbereich stehen Mangroven auf
+  bogenförmigen Stelzwurzeln mit flacher Krone. Die Ufer bleiben dicht
+- **Tafelberg mit Wasserfall:** neu im Auswahl-Menü – in eine große Box-Auswahl (mindestens 20 × 20) schauen. Es
+  entsteht ein steiler Berg mit flacher Hochebene (Felsbänder aus Stein, Andesit, Tuff, Geröll am Fuß), oben Gras,
+  ein paar Bäume und ein kleiner See. Aus dem See führt eine Rinne zur Kante auf deiner Seite; von dort stürzt ein
+  Wasserfall in ein Becken am Fuß. Höhe und Anzahl Bäume einstellbar
+
 ## 0.132.0 – 06.12.2026 (nächtlicher Ausbau: Formen)
 - **Marktbrunnen mit Statue:** neue Form – auf den Boden zielen und benutzen. Es entsteht ein achteckiges Becken aus
   Muster 1 mit Wasser, in der Mitte ein schmaler Sockel, aus dessen vier Wasserspeiern Wasser ins Becken fällt, und

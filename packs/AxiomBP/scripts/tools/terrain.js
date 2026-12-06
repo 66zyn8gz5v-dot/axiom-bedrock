@@ -969,7 +969,7 @@ export function coast(ses, o) {
   const sea = Math.round(samples.reduce((a, p) => a + p.y, 0) / samples.length) - 1;
   const W = Math.max(3, o.width);
   const DW = 8; // Breite des Dünengürtels hinter dem Strand
-  const beach = o.style === "cliff" ? 2 : o.style === "dunes" ? 4 + DW : 4;
+  const beach = o.style === "cliff" ? 2 : o.style === "dunes" ? 4 + DW : 4; // Mangroven: 4 wie Strand
   const duneH = Math.max(2, Math.min(8, Math.ceil(o.cliff / 2)));
   const seed = Math.random() * 6.28;
   const sign = o.side === "left" ? -1 : 1;
@@ -977,9 +977,12 @@ export function coast(ses, o) {
   const zs = samples.map((p) => p.z);
   const min = v(Math.floor(Math.min(...xs)) - W - beach, 0, Math.floor(Math.min(...zs)) - W - beach);
   const max = v(Math.ceil(Math.max(...xs)) + W + beach, 0, Math.ceil(Math.max(...zs)) + W + beach);
+  const mSeed = Math.floor(Math.random() * 100000);
   runEdit(ses.player, { label: "Küste" }, function* (es) {
     const Wt = permOf("minecraft:water");
     const A = air();
+    /** @type {[number, number][]} */
+    const treeSpots = [];
     let n = 0;
     for (let x = min.x; x <= max.x; x++) {
       for (let z = min.z; z <= max.z; z++) {
@@ -1006,7 +1009,23 @@ export function coast(ses, o) {
         const g = groundY(es, x, z, sea + 24, 48);
         if (g === null) continue;
         const top = es.id(x, g, z);
-        if (s >= 0) {
+        if (o.style === "mangrove" && s >= -4) {
+          // Mangrovenküste: flaches Schlammwasser (1–2 tief) und Schlammbänke an Land
+          if (s >= 0) {
+            const bed = Math.min(g, sea - 1 - (s > 2 ? 1 : 0));
+            for (let y = Math.max(g, sea) + 2; y > sea; y--) es.set(x, y, z, A);
+            for (let y = bed + 1; y <= sea; y++) es.set(x, y, z, Wt);
+            es.set(x, bed, z, permOf("minecraft:mud"));
+            if (hash01(x, z, mSeed) < 0.06) es.set(x, sea + 1, z, permOf("minecraft:waterlily"));
+          } else {
+            const h = sea + (s < -2 ? 1 : 0);
+            for (let y = Math.max(g, h) + 2; y > h; y--) es.set(x, y, z, A);
+            for (let y = Math.min(g, h) + 1; y <= h; y++) es.set(x, y, z, permOf("minecraft:mud"));
+            es.set(x, h, z, permOf(hash01(z, x, mSeed) < 0.6 ? "minecraft:mud" : "minecraft:grass_block"));
+            if (NATURAL.test(es.id(x, h - 1, z) ?? "")) es.set(x, h - 1, z, permOf("minecraft:mud"));
+          }
+          if (s > -1.5 && s < W - 1 && hash01(x, z, mSeed + 1) < 0.05) treeSpots.push([x, z]);
+        } else if (s >= 0) {
           // Meer: Grund fällt nach außen ab (max. 6 tief)
           const bed = Math.min(g, sea - 1 - Math.min(5, Math.floor(s / 2)));
           for (let y = g; y > bed; y--) es.set(x, y, z, A);
@@ -1047,7 +1066,51 @@ export function coast(ses, o) {
       }
       yield;
     }
+    // Mangroven auf Stelzwurzeln
+    /** @type {[number, number][]} */
+    const trees = [];
+    for (const [x, z] of treeSpots) {
+      if (!trees.every(([a, b]) => Math.abs(a - x) + Math.abs(b - z) >= 5)) continue;
+      trees.push([x, z]);
+      growMangrove(es, x, sea, z, hash01(x, z, mSeed + 2));
+      yield;
+    }
   });
+}
+
+/**
+ * Mangrove: Stamm über dem Wasser auf bogenförmigen Stelzwurzeln (Mangrovenwurzeln), flache Krone aus Mangrovenlaub.
+ * @param {import("../core/edit.js").EditSession} es
+ * @param {number} x @param {number} sea Wasserspiegel @param {number} z @param {number} r Zufall 0..1
+ */
+function growMangrove(es, x, sea, z, r) {
+  const log = permOf("minecraft:mangrove_log");
+  const roots = permOf("minecraft:mangrove_roots");
+  const leaves = BlockPermutation.resolve("minecraft:mangrove_leaves", { persistent_bit: true });
+  const H = 5 + Math.floor(r * 3);
+  const y0 = sea + 2; // Stamm beginnt über den Wurzeln
+  for (let y = y0; y < y0 + H; y++) es.set(x, y, z, log);
+  // Stelzwurzeln: von der Stammbasis schräg nach außen bis in den Schlamm
+  for (const [ox, oz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+    es.set(x + ox, y0, z + oz, roots);
+    let y = y0 - 1;
+    while (y > sea - 4) {
+      const id = es.id(x + ox * 2, y, z + oz * 2);
+      if (id && isSolidId(id) && id !== "minecraft:mangrove_roots") break;
+      es.set(x + ox * 2, y, z + oz * 2, roots);
+      y--;
+    }
+  }
+  es.set(x, y0 - 1, z, roots);
+  const top = y0 + H - 1;
+  for (let dx = -3; dx <= 3; dx++)
+    for (let dz = -3; dz <= 3; dz++)
+      for (let dy = -1; dy <= 1; dy++) {
+        const d = Math.hypot(dx, dz);
+        if (d > 3.2 - (dy === 1 ? 1.2 : 0) || (dy === -1 && d < 1.5)) continue;
+        const id = es.id(x + dx, top + dy, z + dz);
+        if (!id || id === "minecraft:air") es.set(x + dx, top + dy, z + dz, leaves);
+      }
 }
 
 /**

@@ -177,8 +177,10 @@ Zwei Ausbau-Runden pro Nacht: 23 Uhr Terraform, 0 Uhr Formen. Die Punkte werden 
 - [x] **Felsnadeln im Meer** (v0.129): Halong-Bucht – Kalksteinfelsen mit grünen Kuppen und Ranken
 - [x] **Höhlensee mit Lichtschacht** (v0.131): Höhle mit See, Tropfsteinen und Lichtschacht auf eine Moosinsel
 - [x] **Terrassen-Wasserfälle (Plitvice)** (v0.131): türkise Seen auf Stufen mit Sinterdämmen und Wasserfall-Rinnen
-- [ ] **Mangrovenküste**: flache Küste entlang der Pfad-Punkte mit Mangroven auf Stelzwurzeln im Schlammwasser
-- [ ] **Tafelberg mit Wasserfall**: steiler Tafelberg in einer Auswahl, von dessen Rand ein langer Wasserfall stürzt
+- [x] **Mangrovenküste** (v0.133): neuer Küsten-Stil mit Schlammwasser und Mangroven auf Stelzwurzeln
+- [x] **Tafelberg mit Wasserfall** (v0.133): Hochebene mit See, Rinne zur Kante, Wasserfall ins Becken
+- [ ] **Erdpyramiden**: schlanke Lehmsäulen mit einem Felsblock als Hut, in einer Auswahl
+- [ ] **Wattenmeer**: flache Sand- und Schlickfläche mit Prielen (schmale Wasserrinnen) entlang der Pfad-Punkte
 
 ### Formen (Figuren) vertiefen
 - [x] **Vorschau vor dem Setzen** (v0.20): Partikel-Umriss der Form am Blickziel, erst der nächste Klick setzt sie

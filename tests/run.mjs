@@ -1426,6 +1426,22 @@ console.log("Küste");
   check(id(0, 65, -2) === "minecraft:sand" && id(0, 64, -6) === "minecraft:grass_block", "Küste: Sandstrand an Land, dahinter Wiese");
   check(id(0, 64, -2) !== "minecraft:water", "Küste: Land bleibt trocken");
   await undo();
+  await roundTrip("Mangrovenküste", () => coast(ses, { width: 10, side: "right", style: "mangrove", cliff: 6 }));
+  coast(ses, { width: 10, side: "right", style: "mangrove", cliff: 6 });
+  await drain();
+  check(id(0, 64, 4) === "minecraft:water" && id(0, 63, 4) === "minecraft:water" && (id(0, 62, 4) === "minecraft:mud" || id(0, 62, 4) === "minecraft:mangrove_roots") && ["minecraft:mud", "minecraft:grass_block", "minecraft:mangrove_roots"].includes(id(0, 64, -2)), "Mangrovenküste: flaches Schlammwasser und Schlammbänke");
+  {
+    const mm = {};
+    let mleak = 0;
+    for (const [k, p] of dim.blocks) {
+      mm[p.type.id] = (mm[p.type.id] ?? 0) + 1;
+      if (p.type.id !== "minecraft:water") continue;
+      const [x, y, z] = k.split(",").map(Number);
+      for (const [ox, oz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (id(x + ox, y, z + oz) === "minecraft:air") mleak++;
+    }
+    check((mm["minecraft:mangrove_log"] ?? 0) > 5 && (mm["minecraft:mangrove_roots"] ?? 0) > 10 && (mm["minecraft:mangrove_leaves"] ?? 0) > 30 && mleak === 0, "Mangrovenküste: Mangroven auf Stelzwurzeln, dicht (" + mleak + ")");
+  }
+  await undo();
   coast(ses, { width: 10, side: "left", style: "cliff", cliff: 6 });
   await drain();
   check(id(0, 64, -4) === "minecraft:water" && id(0, 64, 4) !== "minecraft:water", "Küste: Meer links");
@@ -2163,6 +2179,38 @@ console.log("Höhlensee");
   check(L("water") > 100 && leak === 0, "Höhlensee: See dicht (" + leak + ")");
   check(id(15, 34, 12) === "minecraft:moss_block" && id(15, 35, 12) === "minecraft:azalea" && id(15, 64, 12) === "minecraft:air" && id(15, 50, 12) === "minecraft:air", "Höhlensee: Lichtschacht auf eine Moosinsel");
   check(L("pointed_dripstone") > 3 && L("moss_block") > 20, "Höhlensee: Tropfsteine und Moos am Ufer (" + L("pointed_dripstone") + ")");
+  await undo();
+  ses.sel = undefined;
+  dim.blocks.clear();
+}
+
+console.log("Tafelberg");
+{
+  dim.blocks.clear();
+  const id = (x, y, z) => dim._get(x, y, z).type.id;
+  let seed = 127;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  ses.sel = boxSel(dim.id, { x: 0, y: 60, z: 0 }, { x: 39, y: 100, z: 39 });
+  await roundTrip("Tafelberg", () => ops.opTableMountain(ses, { height: 20, trees: 5 }, { x: 0, z: 1 }, rnd));
+  ops.opTableMountain(ses, { height: 20, trees: 5 }, { x: 0, z: 1 }, rnd);
+  await drain();
+  let ez = 99;
+  for (let z = 0; z <= 39; z++)
+    if (id(20, 84, z) === "minecraft:water") {
+      ez = z;
+      break;
+    }
+  check(id(20, 84, 20) === "minecraft:water" && /stone|andesite|tuff|diorite/.test(id(20, 72, 20)) && id(12, 84, 25) === "minecraft:grass_block" && id(20, 86, 20) === "minecraft:air", "Tafelberg: Hochebene mit See auf steilem Fels");
+  check(ez < 12 && id(20, 84, ez - 1) === "minecraft:air" && id(20, 74, ez) !== "minecraft:air" && id(20, 64, ez - 2) === "minecraft:water" && id(20, 63, ez - 2) === "minecraft:water", "Tafelberg: Rinne zur Kante und Becken unter dem Wasserfall (" + ez + ")");
+  const m = {};
+  let leak = 0;
+  for (const [k, p] of dim.blocks) {
+    m[p.type.id] = (m[p.type.id] ?? 0) + 1;
+    if (p.type.id !== "minecraft:water") continue;
+    const [x, y, z] = k.split(",").map(Number);
+    for (const [ox, oz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (id(x + ox, y, z + oz) === "minecraft:air" && !(x + ox === 20 && z + oz === ez - 1 && y === 84)) leak++;
+  }
+  check(leak === 0 && (m["minecraft:oak_log"] ?? 0) + (m["minecraft:birch_log"] ?? 0) >= 8 && (m["minecraft:gravel"] ?? 0) > 30, "Tafelberg: dicht bis auf den Wasserfall, Bäume oben, Geröll am Fuß (" + leak + ")");
   await undo();
   ses.sel = undefined;
   dim.blocks.clear();

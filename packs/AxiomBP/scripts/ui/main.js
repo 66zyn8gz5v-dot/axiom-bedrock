@@ -378,6 +378,21 @@ export async function selectionMenu(ses) {
       },
     },
     {
+      text: "Tafelberg mit Wasserfall (Fall zeigt zu dir)",
+      run: async () => {
+        const c = ses.s.tableMountain;
+        const r = await new Modal("Tafelberg")
+          .slider("height", "Höhe der Hochebene", 8, 60, 2, c.height)
+          .slider("trees", "Bäume oben", 0, 15, 1, c.trees)
+          .show(p);
+        if (!r) return;
+        Object.assign(c, r);
+        markDirty(ses);
+        const d = p.getViewDirection();
+        ops.opTableMountain(ses, c, { x: d.x, z: d.z });
+      },
+    },
+    {
       text: "Lavafeld erzeugen",
       run: async () => {
         const c = ses.s.lavaField;
