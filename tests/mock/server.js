@@ -34,6 +34,9 @@ export class BlockPermutation {
     if (id === "minecraft:leaf_litter" || id === "minecraft:pink_petals") def.growth = 0;
     if (id === "minecraft:vine") def.vine_direction_bits = 0;
     if (id === "minecraft:ladder") def.facing_direction = 2;
+    if (id === "minecraft:rail") def.rail_direction = 0;
+    if (id === "minecraft:wheat") def.growth = 0;
+    if (id === "minecraft:farmland") def.moisturized_amount = 0;
     if (id === "minecraft:pointed_dripstone") {
       def.dripstone_thickness = "tip";
       def.hanging = false;

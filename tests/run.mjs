@@ -5261,6 +5261,49 @@ console.log("Baumhaus & Kapelle");
   dim.blocks.clear();
 }
 
+console.log("Bahnhof & Bauernhof");
+{
+  dim.blocks.clear();
+  const oldP = ses.s.pattern;
+  const oldP2 = ses.s.pattern2;
+  const oldView = player.view;
+  player.view = { x: 0, y: 0, z: 1 };
+  ses.s.pattern = parsePattern("smooth_stone");
+  ses.s.pattern2 = parsePattern("spruce_planks");
+  const id = (x, y, z) => dim._get(x, y, z).type.id;
+  const st = (x, y, z) => dim._get(x, y, z).getAllStates();
+  const SS = "minecraft:smooth_stone";
+  Object.assign(ses.s.shape, { type: "station", rx: 4, ry: 4, rz: 3, anchor: "center" });
+  await roundTrip("Bahnhof", () => use("axiom:shape", G));
+  await use("axiom:shape", G);
+  check(id(0, 65, 0) === "minecraft:rail" && id(0, 65, 12) === "minecraft:rail" && id(0, 65, -12) === "minecraft:rail" && st(0, 65, 0).rail_direction === 0 && id(1, 64, 5) === "minecraft:gravel", "Bahnhof: Gleis auf Kiesbett in Blickrichtung");
+  check(id(2, 65, 0) === "minecraft:yellow_concrete" && id(4, 65, 0) === SS && id(3, 69, 0) === "minecraft:spruce_planks" && id(5, 66, 0) === "minecraft:dark_oak_fence" && id(3, 68, -2) === "minecraft:lantern" && id(4, 66, -2) === "minecraft:oak_stairs" && st(4, 66, -2).weirdo_direction === 0, "Bahnhof: Bahnsteig mit Sicherheitslinie, Dach, Laternen, Bänken");
+  check(id(6, 66, 0) === "minecraft:air" && id(6, 67, 0) === "minecraft:air" && id(6, 66, 1) === SS && id(6, 67, 2) === "minecraft:glass_pane" && id(8, 70, 0) === "minecraft:spruce_planks", "Bahnhof: Wartehalle mit Tür und Fenstern");
+  await undo();
+  dim.blocks.clear();
+  ses.s.pattern = parsePattern("red_terracotta");
+  ses.s.pattern2 = parsePattern("dark_oak_planks");
+  Object.assign(ses.s.shape, { type: "farm", rx: 4, ry: 4, rz: 3 });
+  await roundTrip("Bauernhof", () => use("axiom:shape", G));
+  await use("axiom:shape", G);
+  check(id(-4, 65, -3) === "minecraft:dark_oak_log" && id(0, 65, -3) === "minecraft:air" && id(1, 67, -3) === "minecraft:air" && id(0, 68, -3) === "minecraft:air" && id(1, 68, -3) === "minecraft:red_terracotta" && id(0, 69, -3) === "minecraft:dark_oak_log", "Bauernhof: Scheune mit Rundbogentor");
+  check([...dim.blocks.values()].some((p) => p.type.id === "minecraft:dark_oak_planks") && id(4, 65, -5) === "minecraft:hay_block", "Bauernhof: Dach und Heuballen");
+  check(id(-8, 64, 0) === "minecraft:farmland" && id(-8, 65, 0) === "minecraft:wheat" && st(-8, 65, 0).growth === 7 && id(-11, 64, 0) === "minecraft:water" && id(-6, 65, 0) === "minecraft:oak_fence" && id(-11, 65, -6) === "minecraft:fence_gate", "Bauernhof: Weizenfeld mit Wassergraben, Zaun und Gatter");
+  let leak = 0;
+  for (const [k, p] of dim.blocks) {
+    if (p.type.id !== "minecraft:water") continue;
+    const [x, y, z] = k.split(",").map(Number);
+    for (const [ox, oz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (id(x + ox, y, z + oz) === "minecraft:air") leak++;
+  }
+  check(leak === 0, "Bauernhof: Wassergräben dicht");
+  await undo();
+  player.view = oldView;
+  ses.s.pattern = oldP;
+  ses.s.pattern2 = oldP2;
+  Object.assign(ses.s.shape, { type: "sphere", rx: 4, ry: 4, rz: 4 });
+  dim.blocks.clear();
+}
+
 console.log("Gespiegelte Kopie & Brücke");
 {
   dim.blocks.clear();

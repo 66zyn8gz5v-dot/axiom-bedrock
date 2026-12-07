@@ -1,5 +1,14 @@
 # Änderungen
 
+## 0.136.0 – 08.12.2026 (nächtlicher Ausbau: Formen)
+- **Bahnhof mit Gleis:** neue Form – auf den Boden zielen und benutzen. Ein Gleis aus Schienen auf einem Kiesbett läuft
+  in Blickrichtung durch das Ziel; links daneben ein erhöhter Bahnsteig aus Muster 1 mit gelber Sicherheitslinie,
+  Bänken und einem Dach aus Muster 2 auf Pfosten mit hängenden Laternen, dahinter eine kleine Wartehalle mit Fenstern
+  und Tür zum Bahnsteig. Radius X × 3 = Gleislänge, Radius Z × 2 = halbe Bahnsteiglänge
+- **Bauernhof:** neue Form – eine Scheune aus Muster 1 mit dunklen Eckbalken, Satteldach aus Muster 2 und großem
+  Rundbogentor zu dir, davor Heuballen; rechts daneben ein umzäuntes Feld mit reifem Weizen auf Ackerboden,
+  Wassergräben alle vier Reihen und einem Gatter zu dir. Radius X × 2 = Feldbreite, Radius Z = Scheunengröße
+
 ## 0.135.0 – 07.12.2026 (nächtlicher Ausbau: Terraform)
 - **Erdpyramiden:** neu im Auswahl-Menü – auf dem vorhandenen Boden stehen schlanke, nach oben spitz zulaufende
   Lehmsäulen aus geschichteter Terrakotta, gestampftem Schlamm und grober Erde; viele tragen einen Felsblock als Hut.

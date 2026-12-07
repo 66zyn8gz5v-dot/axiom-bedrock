@@ -276,8 +276,10 @@ Zwei Ausbau-Runden pro Nacht: 23 Uhr Terraform, 0 Uhr Formen. Die Punkte werden 
 - [x] **Holzfällerhütte** (v0.132): Blockhaus aus liegenden Stämmen, Schornstein mit Rauch, Holzstapel, Hackklotz
 - [x] **Baumhaus** (v0.134): Hütte in einer großen Eiche, Leiter durch eine Luke, Hängebrücke zum zweiten Baum
 - [x] **Kapelle** (v0.134): Schiff mit Spitzbogenfenstern, Glockentürmchen, Bänken, Altar und Friedhofsmauer
-- [ ] **Bahnhof mit Gleis**: Bahnsteig mit Dach, Schienen (Gleise) entlang der Blickrichtung und kleiner Wartehalle
-- [ ] **Bauernhof**: Scheune mit Rundbogentor, Feld mit Weizen und Wasserrinnen, Zaun mit Gatter
+- [x] **Bahnhof mit Gleis** (v0.136): Gleis auf Kiesbett, Bahnsteig mit Dach und Bänken, Wartehalle
+- [x] **Bauernhof** (v0.136): Scheune mit Rundbogentor, Weizenfeld mit Wassergräben, Zaun mit Gatter
+- [ ] **Hafenkran**: hölzerner Tretradkran am Kai mit Ausleger, Seil (Ketten) und Last
+- [ ] **Stadttor mit Uhrturm**: Torbogen mit Turm darüber, Uhr-Ziffernblatt aus Blöcken auf beiden Seiten
 - [x] **Treppenturm mit Außentreppe** (v0.86): runder Turm, um den außen eine Treppe nach oben läuft
 
 ### Sonstiges

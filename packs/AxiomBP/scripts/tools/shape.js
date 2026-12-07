@@ -39,6 +39,8 @@ export const SHAPES = /** @type {[string,string][]} */ ([
   ["gate", "Burgtor (Torhaus mit Bogen, Fallgitter, zwei Türme – zu dir gedreht)"],
   ["maya", "Maya-Pyramide (Stufen, Treppen an allen 4 Seiten, Tempel oben)"],
   ["lanterndome", "Kuppel mit Laterne (Tambour mit Fensterkranz, Kuppel, Türmchen obendrauf)"],
+  ["station", "Bahnhof mit Gleis (Schienen in Blickrichtung, Bahnsteig mit Dach, Wartehalle)"],
+  ["farm", "Bauernhof (Scheune mit Rundbogentor, Weizenfeld mit Wassergräben, Zaun)"],
   ["treehouse", "Baumhaus (Hütte in einer großen Eiche, Leiter, Hängebrücke zum zweiten Baum)"],
   ["chapel", "Kapelle (Spitzbogenfenster, Glockentürmchen, Friedhofsmauer)"],
   ["statuefountain", "Marktbrunnen mit Statue (achteckiges Becken, Figur, Wasserspeier)"],
@@ -808,7 +810,7 @@ export function shapeBetween(c, A, B) {
 }
 
 /** Formen, die sich nicht zwischen zwei Punkte legen lassen. */
-const NO_AB = ["pillar", "disk", "spiral", "torus", "winding", "tower", "lighthouse", "well", "windmill", "straight", "pavilion", "temple", "lanterndome", "maya", "gate", "pagoda", "aqueduct", "cloister", "portal", "chandelier", "fountain", "outstair", "pantheon", "tunnel", "keep", "waterwheel", "campanile", "triumph", "amphitheater", "colonnade", "observatory", "stepwell", "greenhouse", "adcolumn", "drawbridge", "wellhouse", "ruin", "boathouse", "henge", "gardens", "stonebridge", "plaza", "market", "moat", "gardenlantern", "torii", "jpbridge", "tsukubai", "teahouse", "zengarden", "cherryalley", "lanternpath", "windturbine", "shipwreck", "balloon", "sundial", "ferris", "maze", "carousel", "lhisland", "castleruin", "watermill", "statuefountain", "cabin", "treehouse", "chapel"];
+const NO_AB = ["pillar", "disk", "spiral", "torus", "winding", "tower", "lighthouse", "well", "windmill", "straight", "pavilion", "temple", "lanterndome", "maya", "gate", "pagoda", "aqueduct", "cloister", "portal", "chandelier", "fountain", "outstair", "pantheon", "tunnel", "keep", "waterwheel", "campanile", "triumph", "amphitheater", "colonnade", "observatory", "stepwell", "greenhouse", "adcolumn", "drawbridge", "wellhouse", "ruin", "boathouse", "henge", "gardens", "stonebridge", "plaza", "market", "moat", "gardenlantern", "torii", "jpbridge", "tsukubai", "teahouse", "zengarden", "cherryalley", "lanternpath", "windturbine", "shipwreck", "balloon", "sundial", "ferris", "maze", "carousel", "lhisland", "castleruin", "watermill", "statuefountain", "cabin", "treehouse", "chapel", "station", "farm"];
 
 /**
  * Zwei-Punkte-Modus: 1. Benutzen = Punkt A, 2. Benutzen = Punkt B und bauen.
@@ -1344,6 +1346,183 @@ function hashAt(a, b, c) {
   let h = (a * 374761393 + b * 668265263 + c * 1442695041) | 0;
   h = Math.imul(h ^ (h >>> 13), 1274126177);
   return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+}
+
+/**
+ * Bahnhof mit Gleis: auf den Boden zielen. Ein Gleis aus Schienen auf Kiesbett läuft in Blickrichtung durch das Ziel,
+ * links daneben ein erhöhter Bahnsteig aus Muster 1 mit gelber Sicherheitslinie, Bänken und einem Dach aus Muster 2
+ * auf Pfosten mit hängenden Laternen, dahinter eine kleine Wartehalle mit Fenstern und Tür zum Bahnsteig.
+ * Radius X = Länge (× 3), Radius Z = halbe Bahnsteiglänge (× 2).
+ * @param {import("../core/state.js").Session} ses
+ * @param {import("../core/state.js").Settings["shape"]} c
+ */
+function buildStation(ses, c) {
+  const t = targetOrAir(ses.player, ses.s);
+  const base = t.hit ? t.adjacent : t.pos;
+  const d = cardinal(ses.player.getViewDirection(), true);
+  const Lt = Math.max(10, Math.min(48, 3 * c.rx));
+  const Pl = Math.max(5, Math.min(Lt - 2, 2 * c.rz));
+  const floor = picker(ses.s.pattern);
+  const roof = picker(ses.s.pattern2);
+  const P = (/** @type {string} */ id, /** @type {Record<string, any>} */ st = {}) => {
+    try {
+      return BlockPermutation.resolve(id, st);
+    } catch {
+      return BlockPermutation.resolve(id);
+    }
+  };
+  const rail = P("minecraft:rail", { rail_direction: d.x !== 0 ? 1 : 0 });
+  const A = air();
+  const sx = -d.z;
+  const sz = d.x;
+  // l = seitlich (links negativ), f = entlang des Gleises (zum Spieler hin positiv)
+  const at = (/** @type {number} */ l, /** @type {number} */ f) => [base.x + sx * l - d.x * f, base.z + sz * l - d.z * f];
+  const g = base.y - 1;
+  // Bank: Lehne vom Gleis weg (nach links), man schaut aufs Gleis
+  const benchDir = STAIR_DIRS.find(([a, b]) => a === -sx && b === -sz)?.[2] ?? 0;
+  const bench = P("minecraft:oak_stairs", { weirdo_direction: benchDir, upside_down_bit: false });
+  runEdit(ses.player, { label: "Bahnhof", symmetry: true }, function* (es) {
+    const put = (/** @type {number} */ l, /** @type {number} */ f, /** @type {number} */ y, /** @type {BlockPermutation} */ b) => {
+      const [x, z] = at(l, f);
+      es.set(x, y, z, b);
+    };
+    // Gleis auf Kiesbett, darüber frei
+    for (let f = -Lt; f <= Lt; f++) {
+      for (let l = -1; l <= 1; l++) {
+        put(l, f, g, P("minecraft:gravel"));
+        for (let y = g + 1; y <= g + 5; y++) put(l, f, y, A);
+      }
+      put(0, f, g + 1, rail);
+    }
+    yield;
+    // Bahnsteig links (l −2 … −5), eine Stufe hoch
+    for (let f = -Pl; f <= Pl; f++)
+      for (let l = -5; l <= -2; l++) {
+        put(l, f, g, floor());
+        put(l, f, g + 1, l === -2 ? P("minecraft:yellow_concrete") : floor());
+        for (let y = g + 2; y <= g + 6; y++) put(l, f, y, A);
+      }
+    // Dach auf Pfosten mit Laternen
+    for (let f = -Pl; f <= Pl; f++) {
+      if (f % 4 === 0) for (let y = g + 2; y <= g + 4; y++) put(-5, f, y, P("minecraft:dark_oak_fence"));
+      for (let l = -5; l <= -1; l++) put(l, f, g + 5, roof());
+      if (f % 4 === 2) put(-3, f, g + 4, P("minecraft:lantern", { hanging: true }));
+      if (f % 4 === 2 && Math.abs(f) < Pl) put(-4, f, g + 2, bench);
+    }
+    yield;
+    // Wartehalle hinter dem Bahnsteig (l −6 … −10), Tür zum Bahnsteig
+    const H = 4;
+    for (let l = -10; l <= -6; l++)
+      for (let f = -3; f <= 3; f++) {
+        put(l, f, g, floor());
+        put(l, f, g + 1, floor());
+        const edge = l === -10 || l === -6 || Math.abs(f) === 3;
+        for (let y = g + 2; y <= g + 1 + H; y++) {
+          let b = A;
+          if (edge) {
+            b = floor();
+            if (l === -6 && f === 0 && y <= g + 3) b = A; // Tür
+            else if (y === g + 3 && Math.abs(f) === 3 && l === -8) b = P("minecraft:glass_pane");
+            else if (y === g + 3 && l === -6 && Math.abs(f) === 2) b = P("minecraft:glass_pane");
+          }
+          put(l, f, y, b);
+        }
+        put(l, f, g + 2 + H, roof());
+      }
+  });
+}
+
+/**
+ * Bauernhof: auf den Boden zielen. Eine Scheune aus Muster 1 mit Fachwerk-Ecken und Satteldach aus Muster 2 und einem
+ * großen Rundbogentor zu dir, davor Heuballen. Rechts daneben ein umzäuntes Feld mit reifem Weizen auf Ackerboden und
+ * Wassergräben alle vier Reihen, das Gatter zeigt zu dir. Radius X = halbe Feldbreite (× 2), Radius Z = Scheunengröße.
+ * @param {import("../core/state.js").Session} ses
+ * @param {import("../core/state.js").Settings["shape"]} c
+ */
+function buildFarm(ses, c) {
+  const t = targetOrAir(ses.player, ses.s);
+  const base = t.hit ? t.adjacent : t.pos;
+  const d = cardinal(ses.player.getViewDirection(), true);
+  const L = 4;
+  const D = Math.max(3, Math.min(7, c.rz));
+  const Fw = Math.max(6, Math.min(30, 2 * c.rx));
+  const Hw = 5;
+  const wall = picker(ses.s.pattern);
+  const roof = picker(ses.s.pattern2);
+  const P = (/** @type {string} */ id, /** @type {Record<string, any>} */ st = {}) => {
+    try {
+      return BlockPermutation.resolve(id, st);
+    } catch {
+      return BlockPermutation.resolve(id);
+    }
+  };
+  const A = air();
+  const logY = P("minecraft:dark_oak_log");
+  const wheat = P("minecraft:wheat", { growth: 7 });
+  const farmland = P("minecraft:farmland", { moisturized_amount: 7 });
+  const fence = P("minecraft:oak_fence");
+  const sx = -d.z;
+  const sz = d.x;
+  const at = (/** @type {number} */ l, /** @type {number} */ f) => [base.x + sx * l - d.x * f, base.z + sz * l - d.z * f];
+  const g = base.y - 1;
+  runEdit(ses.player, { label: "Bauernhof", symmetry: true }, function* (es) {
+    const put = (/** @type {number} */ l, /** @type {number} */ f, /** @type {number} */ y, /** @type {BlockPermutation} */ b) => {
+      const [x, z] = at(l, f);
+      es.set(x, y, z, b);
+    };
+    // Scheune
+    for (let l = -L; l <= L; l++)
+      for (let f = -D; f <= D; f++) {
+        put(l, f, g, P("minecraft:cobblestone"));
+        const edge = Math.abs(l) === L || Math.abs(f) === D;
+        const corner = Math.abs(l) === L && Math.abs(f) === D;
+        for (let y = 1; y <= Hw; y++) {
+          let b = A;
+          if (edge) {
+            b = corner || y === Hw ? logY : wall();
+            // Rundbogentor (3 breit) zu dir: unten gerade, oben gerundet
+            if (f === D && (Math.abs(l) <= 1 && y <= 3 || (l === 0 && y === 4))) b = A;
+          }
+          put(l, f, g + y, b);
+        }
+      }
+    yield;
+    // Satteldach (First entlang f), Giebel aus Muster 1
+    for (let k = 0; k <= L + 1; k++) {
+      const y = g + Hw + 1 + k;
+      for (let l = -(L + 1); l <= L + 1; l++)
+        for (let f = -D - 1; f <= D + 1; f++) {
+          if (Math.abs(l) === L + 1 - k) put(l, f, y, roof());
+          else if (Math.abs(l) < L + 1 - k && Math.abs(f) === D) put(l, f, y, wall());
+          else if (Math.abs(l) < L + 1 - k) put(l, f, y, A);
+        }
+    }
+    // Heuballen vor der Scheune
+    for (const [l, f, y] of [[-L, D + 2, 1], [-L + 1, D + 2, 1], [-L, D + 2, 2], [L, D + 2, 1]]) put(l, f, g + y, P("minecraft:hay_block"));
+    yield;
+    // Feld rechts: Ackerboden mit Weizen, Wassergräben alle 4 Reihen, Zaun mit Gatter zu dir
+    const l0 = L + 3;
+    const l1 = l0 + Fw;
+    const Fd = D + 2;
+    for (let l = l0 - 1; l <= l1 + 1; l++)
+      for (let f = -Fd - 1; f <= Fd + 1; f++) {
+        const border = l === l0 - 1 || l === l1 + 1 || Math.abs(f) === Fd + 1;
+        for (let y = g + 1; y <= g + 3; y++) put(l, f, y, A);
+        if (border) {
+          put(l, f, g, P("minecraft:grass_block"));
+          const gate = f === Fd + 1 && l === Math.round((l0 + l1) / 2);
+          put(l, f, g + 1, gate ? P("minecraft:fence_gate") : fence);
+          continue;
+        }
+        if ((l - l0) % 5 === 4) {
+          put(l, f, g, P("minecraft:water"));
+          put(l, f, g - 1, P("minecraft:dirt"));
+        } else {
+          put(l, f, g, farmland);
+          put(l, f, g + 1, wheat);
+        }
+      }
+  });
 }
 
 /**
@@ -4974,6 +5153,8 @@ export const shapeTool = {
     if (c.type === "cabin") return buildLoggerCabin(ses, c);
     if (c.type === "treehouse") return buildTreehouse(ses, c);
     if (c.type === "chapel") return buildChapel(ses, c);
+    if (c.type === "station") return buildStation(ses, c);
+    if (c.type === "farm") return buildFarm(ses, c);
     if (c.type === "lanterndome") return buildLanternDome(ses, c);
     if (c.type === "maya") return buildMaya(ses, c);
     if (c.type === "gate") return buildGate(ses, c);
@@ -5031,7 +5212,7 @@ export const shapeTool = {
     const c = ses.s.shape;
     if (["straight", "aqueduct", "tunnel", "colonnade", "stonebridge", "jpbridge", "cherryalley", "lanternpath"].includes(c.type) && ses.shapeA) markBlock(ses.player, "axiom:pos1", ses.shapeA);
     if (["temple", "cloister", "amphitheater", "greenhouse", "moat", "zengarden", "maze"].includes(c.type)) return; // die Auswahl ist schon sichtbar
-    if (["pillar", "winding", "tower", "lighthouse", "well", "windmill", "straight", "pavilion", "lanterndome", "maya", "gate", "pagoda", "aqueduct", "portal", "chandelier", "fountain", "outstair", "pantheon", "tunnel", "keep", "waterwheel", "campanile", "triumph", "colonnade", "observatory", "stepwell", "adcolumn", "drawbridge", "wellhouse", "ruin", "boathouse", "henge", "gardens", "stonebridge", "plaza", "market", "gardenlantern", "torii", "jpbridge", "tsukubai", "teahouse", "cherryalley", "lanternpath", "windturbine", "shipwreck", "balloon", "sundial", "ferris", "carousel", "lhisland", "castleruin", "watermill", "statuefountain", "cabin", "treehouse", "chapel"].includes(c.type)) return markBlock(ses.player, "axiom:marker", center(ses));
+    if (["pillar", "winding", "tower", "lighthouse", "well", "windmill", "straight", "pavilion", "lanterndome", "maya", "gate", "pagoda", "aqueduct", "portal", "chandelier", "fountain", "outstair", "pantheon", "tunnel", "keep", "waterwheel", "campanile", "triumph", "colonnade", "observatory", "stepwell", "adcolumn", "drawbridge", "wellhouse", "ruin", "boathouse", "henge", "gardens", "stonebridge", "plaza", "market", "gardenlantern", "torii", "jpbridge", "tsukubai", "teahouse", "cherryalley", "lanternpath", "windturbine", "shipwreck", "balloon", "sundial", "ferris", "carousel", "lhisland", "castleruin", "watermill", "statuefountain", "cabin", "treehouse", "chapel", "station", "farm"].includes(c.type)) return markBlock(ses.player, "axiom:marker", center(ses));
     if (c.anchor === "sel") return; // die Auswahl ist schon sichtbar
     if (c.anchor === "ab") {
       // Punkt A und Linie zum Blickziel
