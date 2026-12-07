@@ -1681,6 +1681,40 @@ console.log("Terrassen-Wasserfälle");
   dim.blocks.clear();
 }
 
+console.log("Wattenmeer");
+{
+  const { mudflats } = await import("../packs/AxiomBP/scripts/tools/terrain.js");
+  const id = (x, y, z) => dim._get(x, y, z).type.id;
+  dim.blocks.clear();
+  ses.pathPoints = [];
+  mudflats(ses, { width: 12 });
+  check(player.messages.at(-1).includes("Pfad"), "Wattenmeer: ohne Punkte kommt ein Hinweis");
+  // etwas Hügel am Rand, damit der Übergang sichtbar ist
+  const DI = BlockPermutation.resolve("minecraft:dirt");
+  for (let x = -25; x <= 25; x++) for (let z = 13; z <= 20; z++) for (let y = 65; y <= 66; y++) dim._set(x, y, z, DI);
+  ses.pathPoints = [{ x: -20, y: 65, z: 0 }, { x: 20, y: 65, z: 0 }];
+  await roundTrip("Wattenmeer", () => mudflats(ses, { width: 12 }));
+  mudflats(ses, { width: 12 });
+  await drain();
+  const m = {};
+  let leak = 0;
+  for (const [k, p] of dim.blocks) {
+    m[p.type.id] = (m[p.type.id] ?? 0) + 1;
+    if (p.type.id !== "minecraft:water") continue;
+    const [x, y, z] = k.split(",").map(Number);
+    for (const [ox, oz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (id(x + ox, y, z + oz) === "minecraft:air") leak++;
+  }
+  const L = (s) => m["minecraft:" + s] ?? 0;
+  let flat = 0;
+  for (let x = -15; x <= 15; x++) for (let z = -10; z <= 10; z++) if (id(x, 65, z) === "minecraft:air" && ["minecraft:sand", "minecraft:mud", "minecraft:water"].includes(id(x, 64, z))) flat++;
+  check(flat > 550 && L("mud") > 40, "Wattenmeer: flaches Watt aus Sand und Schlick (" + flat + ")");
+  check(L("water") > 80 && leak === 0, "Wattenmeer: Priele und Pfützen, dicht (" + L("water") + "/" + leak + ")");
+  check(id(0, 66, 15) === "minecraft:grass_block" || id(0, 66, 16) === "minecraft:grass_block", "Wattenmeer: Salzwiese am ansteigenden Rand");
+  await undo();
+  ses.pathPoints = [];
+  dim.blocks.clear();
+}
+
 console.log("Fjord");
 {
   const { fjord } = await import("../packs/AxiomBP/scripts/tools/terrain.js");
@@ -2223,6 +2257,34 @@ console.log("Tafelberg");
     for (const [ox, oz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (id(x + ox, y, z + oz) === "minecraft:air" && !(x + ox === 20 && z + oz === ez - 1 && y === 84)) leak++;
   }
   check(leak === 0 && (m["minecraft:oak_log"] ?? 0) + (m["minecraft:birch_log"] ?? 0) >= 8 && (m["minecraft:gravel"] ?? 0) > 30, "Tafelberg: dicht bis auf den Wasserfall, Bäume oben, Geröll am Fuß (" + leak + ")");
+  await undo();
+  ses.sel = undefined;
+  dim.blocks.clear();
+}
+
+console.log("Erdpyramiden");
+{
+  dim.blocks.clear();
+  let seed = 131;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  ses.sel = boxSel(dim.id, { x: 0, y: 60, z: 0 }, { x: 29, y: 90, z: 29 });
+  await roundTrip("Erdpyramiden", () => ops.opEarthPillars(ses, { count: 10, height: 14 }, rnd));
+  ops.opEarthPillars(ses, { count: 10, height: 14 }, rnd);
+  await drain();
+  const m = {};
+  let outside = 0;
+  let tall = 0;
+  let caps = 0;
+  for (const [k, p] of dim.blocks) {
+    const [x, y, z] = k.split(",").map(Number);
+    m[p.type.id] = (m[p.type.id] ?? 0) + 1;
+    if (x < 0 || x > 29 || z < 0 || z > 29 || y < 60 || y > 90) outside++;
+    if (y > 70 && /terracotta|packed_mud|coarse_dirt/.test(p.type.id)) tall++;
+    if (y > 68 && /^minecraft:(stone|andesite|cobblestone|mossy_cobblestone)$/.test(p.type.id)) caps++;
+  }
+  const L = (s) => m["minecraft:" + s] ?? 0;
+  check(tall > 20 && L("terracotta") + L("brown_terracotta") + L("packed_mud") > 150, "Erdpyramiden: schlanke, hohe Lehmsäulen (" + tall + ")");
+  check(caps > 20 && L("coarse_dirt") + L("gravel") > 200 && outside === 0, "Erdpyramiden: Felsblöcke als Hut, ausgewaschener Boden, nur in der Auswahl (" + caps + ")");
   await undo();
   ses.sel = undefined;
   dim.blocks.clear();

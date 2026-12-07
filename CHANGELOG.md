@@ -1,5 +1,14 @@
 # Änderungen
 
+## 0.135.0 – 07.12.2026 (nächtlicher Ausbau: Terraform)
+- **Erdpyramiden:** neu im Auswahl-Menü – auf dem vorhandenen Boden stehen schlanke, nach oben spitz zulaufende
+  Lehmsäulen aus geschichteter Terrakotta, gestampftem Schlamm und grober Erde; viele tragen einen Felsblock als Hut.
+  Der Boden dazwischen ist ausgewaschen (grobe Erde, Kies, Schlamm) mit Grasflecken und toten Büschen. Anzahl und
+  Höhe einstellbar
+- **Wattenmeer:** neu im Pfad-Menü – entlang der Punkte entsteht ein breites, ganz flaches Watt aus Sand und Schlick
+  auf Höhe des Wasserspiegels, durchzogen von einem geschwungenen Hauptpriel und verzweigten Seitenprielen, dazu
+  kleine Pfützen. Am Rand steigt das Watt sanft zum alten Boden an und geht in eine Salzwiese über. Breite einstellbar
+
 ## 0.134.0 – 07.12.2026 (nächtlicher Ausbau: Formen)
 - **Baumhaus:** neue Form – auf den Boden zielen und benutzen. Es wächst eine große Eiche mit 2×2-Stamm und breiter
   Krone; auf halber Höhe liegt eine Plattform aus Muster 1 mit Geländer und einer Hütte (Tür zu dir, Fenster, Dach

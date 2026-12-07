@@ -393,6 +393,20 @@ export async function selectionMenu(ses) {
       },
     },
     {
+      text: "Erdpyramiden (Lehmsäulen mit Steinhut)",
+      run: async () => {
+        const c = ses.s.earthPillars;
+        const r = await new Modal("Erdpyramiden")
+          .slider("count", "Anzahl Säulen", 1, 30, 1, c.count)
+          .slider("height", "Größte Höhe", 5, 30, 1, c.height)
+          .show(p);
+        if (!r) return;
+        Object.assign(c, r);
+        markDirty(ses);
+        ops.opEarthPillars(ses, c);
+      },
+    },
+    {
       text: "Lavafeld erzeugen",
       run: async () => {
         const c = ses.s.lavaField;

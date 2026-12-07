@@ -2470,6 +2470,87 @@ export function opTableMountain(ses, o, dir, rand = Math.random) {
 }
 
 /**
+ * Erdpyramiden in der Auswahl: auf dem vorhandenen Boden stehen schlanke, nach oben spitz zulaufende Lehmsäulen
+ * (Terrakotta, gestampfter Schlamm, grobe Erde in Schichten), viele tragen einen Felsblock als Hut. Der Boden dazwischen
+ * ist ausgewaschen (grobe Erde, Kies, Schlamm) mit vereinzelten Grasflecken und toten Büschen.
+ * @param {import("./state.js").Session} ses
+ * @param {{count:number, height:number}} o count = Anzahl Säulen, height = größte Höhe
+ * @param {() => number} [rand]
+ */
+export function opEarthPillars(ses, o, rand = Math.random) {
+  const sel = need(ses);
+  if (!sel) return;
+  const { min, max } = sel;
+  const sx = max.x - min.x + 1;
+  const sz = max.z - min.z + 1;
+  if (Math.min(sx, sz) < 8) return err(ses.player, "Die Auswahl ist zu klein – mindestens 8 × 8 Blöcke.");
+  const P = (/** @type {string} */ id) => BlockPermutation.resolve(id);
+  const LAYERS = ["minecraft:terracotta", "minecraft:brown_terracotta", "minecraft:packed_mud", "minecraft:terracotta", "minecraft:coarse_dirt"];
+  const CAP = ["minecraft:stone", "minecraft:andesite", "minecraft:cobblestone", "minecraft:mossy_cobblestone"];
+  runEdit(ses.player, { label: "Erdpyramiden", region: { min, max } }, function* (es) {
+    /** @type {Map<string, number>} */
+    const G = new Map();
+    for (let x = min.x; x <= max.x; x++)
+      for (let z = min.z; z <= max.z; z++) {
+        const g = groundY(es, x, z, max.y, max.y - min.y);
+        if (g === null || g >= max.y) continue;
+        G.set(x + "," + z, g);
+        // ausgewaschener Boden
+        const r = rand();
+        es.set(x, g, z, P(r < 0.4 ? "minecraft:coarse_dirt" : r < 0.6 ? "minecraft:gravel" : r < 0.75 ? "minecraft:packed_mud" : r < 0.9 ? "minecraft:dirt" : "minecraft:grass_block"));
+        const above = es.id(x, g + 1, z);
+        if (above && above !== "minecraft:air" && !isSolidId(above)) es.set(x, g + 1, z, air());
+        if (r > 0.97) es.set(x, g + 1, z, P("minecraft:deadbush"));
+      }
+    yield;
+    const hMax = Math.max(5, Math.min(max.y - min.y - 4, o.height));
+    /** @type {{x:number, z:number, r:number}[]} */
+    const placed = [];
+    for (let tries = 0; tries < o.count * 12 && placed.length < o.count; tries++) {
+      const r0 = 1.2 + rand() * 1.3;
+      const cx = min.x + 2 + rand() * (sx - 4);
+      const cz = min.z + 2 + rand() * (sz - 4);
+      if (!placed.every((p) => Math.hypot(p.x - cx, p.z - cz) >= p.r + r0 + 0.5)) continue;
+      const g = G.get(Math.round(cx) + "," + Math.round(cz));
+      if (g === undefined) continue;
+      const H = Math.round(hMax * (0.45 + 0.55 * rand()));
+      if (g + H + 3 > max.y) continue;
+      placed.push({ x: cx, z: cz, r: r0 });
+      const capped = rand() < 0.75;
+      const R = Math.ceil(r0) + 1;
+      for (let dx = -R; dx <= R; dx++)
+        for (let dz = -R; dz <= R; dz++) {
+          const x = Math.round(cx) + dx;
+          const z = Math.round(cz) + dz;
+          const gg = G.get(x + "," + z);
+          if (gg === undefined) continue;
+          const d = Math.hypot(x - cx, z - cz);
+          for (let y = gg + 1; y <= g + H; y++) {
+            const t = (y - g) / H;
+            // Kegel mit leicht gewelltem Rand
+            const rr = r0 * (1 - 0.65 * t) + 0.3 + 0.25 * Math.sin(y * 1.3 + cx);
+            if (d > rr) continue;
+            es.set(x, y, z, P(LAYERS[((y % LAYERS.length) + LAYERS.length) % LAYERS.length]));
+          }
+        }
+      if (capped) {
+        // Felsblock als Hut, breiter als die Spitze
+        const cr = 1.3 + rand() * 0.6;
+        for (let dx = -2; dx <= 2; dx++)
+          for (let dz = -2; dz <= 2; dz++)
+            for (let dy = 0; dy <= 2; dy++) {
+              const x = Math.round(cx) + dx;
+              const z = Math.round(cz) + dz;
+              if ((dx / cr) ** 2 + (dz / cr) ** 2 + ((dy - 0.8) / 1.1) ** 2 > 1) continue;
+              es.set(x, g + H + 1 + dy, z, P(CAP[Math.floor(rand() * CAP.length)]));
+            }
+      }
+      yield;
+    }
+  });
+}
+
+/**
  * Lavafeld in der Auswahl: ein erkaltetes, buckliges Lavafeld aus Basalt, Schwarzstein und glattem Basalt, durchzogen
  * von glühenden Rissen aus Magma in einem Vieleck-Muster, dazu kleine Lavatümpel. Die Auswahl wird neu gefüllt.
  * @param {import("./state.js").Session} ses

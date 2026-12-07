@@ -966,6 +966,19 @@ export const pathTool = {
         },
       },
       {
+        text: "Wattenmeer mit Prielen entlang der Punkte",
+        run: async () => {
+          if (ses.pathPoints.length < 2) return err(ses.player, "Mindestens 2 Punkte setzen.");
+          const c = ses.s.mudflats;
+          const r = await new Modal("Wattenmeer").slider("width", "Halbe Breite des Watts", 6, 30, 1, c.width).show(ses.player);
+          if (!r) return;
+          Object.assign(c, r);
+          markDirty(ses);
+          const { mudflats } = await import("./terrain.js");
+          mudflats(ses, c);
+        },
+      },
+      {
         text: "Bach mit Trittsteinen entlang der Punkte (oben anfangen)",
         run: async () => {
           if (ses.pathPoints.length < 2) return err(ses.player, "Mindestens 2 Punkte setzen.");

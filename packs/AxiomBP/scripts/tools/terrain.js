@@ -2067,6 +2067,85 @@ export function travertineLakes(ses, o) {
 }
 
 /**
+ * Wattenmeer entlang der Pfad-Punkte: ein breites, ganz flaches Watt aus Sand und Schlick auf Höhe des Wasserspiegels
+ * (mittlere Höhe der Punkte − 1), durchzogen von einem geschwungenen Hauptpriel entlang der Punkte und schmalen,
+ * verzweigten Seitenprielen, dazwischen kleine Pfützen. Am Rand steigt das Watt sanft zum alten Boden an und geht in
+ * eine Salzwiese über.
+ * @param {import("../core/state.js").Session} ses
+ * @param {{width:number}} o width = halbe Breite des Watts
+ */
+export function mudflats(ses, o) {
+  if (ses.pathPoints.length < 2) return err(ses.player, "Erst mit dem Pfad-Werkzeug mindestens 2 Punkte entlang des Watts setzen.");
+  const samples = samplePath(ses.pathPoints, true);
+  const wl = Math.round(samples.reduce((a, p) => a + p.y, 0) / samples.length) - 1;
+  const W = Math.max(6, Math.min(30, o.width));
+  const seed = Math.floor(Math.random() * 100000);
+  const cum = [0];
+  for (let i = 1; i < samples.length; i++) cum.push(cum[i - 1] + Math.hypot(samples[i].x - samples[i - 1].x, samples[i].z - samples[i - 1].z));
+  runEdit(ses.player, { label: "Wattenmeer", symmetry: true }, function* (es) {
+    /** @type {Map<string, {d:number, side:number, along:number}>} */
+    const cols = new Map();
+    for (let i = 0; i < samples.length; i++) {
+      const s = samples[i];
+      const nx = i + 1 < samples.length ? samples[i + 1].x - s.x : s.x - samples[i - 1].x;
+      const nz = i + 1 < samples.length ? samples[i + 1].z - s.z : s.z - samples[i - 1].z;
+      const R = Math.ceil(W + 4);
+      for (let dx = -R; dx <= R; dx++)
+        for (let dz = -R; dz <= R; dz++) {
+          const x = Math.round(s.x + dx);
+          const z = Math.round(s.z + dz);
+          const d = Math.hypot(x - s.x, z - s.z);
+          if (d > W + 4) continue;
+          const k = x + "," + z;
+          const old = cols.get(k);
+          if (!old || d < old.d) cols.set(k, { d, side: Math.sign(nx * (z - s.z) - nz * (x - s.x)) || 1, along: cum[i] });
+        }
+    }
+    yield;
+    const A = air();
+    let n = 0;
+    for (const [k, c] of cols) {
+      const [x, z] = k.split(",").map(Number);
+      const g = groundY(es, x, z, wl + 16, 40);
+      if (g === null) continue;
+      const v = c.d * c.side; // seitlicher Abstand mit Vorzeichen
+      if (c.d > W) {
+        // Rand: sanfter Anstieg zum alten Boden, Salzwiese
+        const t = (c.d - W) / 4;
+        const h = Math.max(wl, Math.round(wl + (g - wl) * t)); // nie unter dem Wasserspiegel (dicht)
+        for (let y = Math.max(g, h) + 1; y > h; y--) es.set(x, y, z, A);
+        for (let y = Math.min(g, h) + 1; y <= h; y++) es.set(x, y, z, permOf("minecraft:sand"));
+        es.set(x, h, z, permOf(h > wl ? "minecraft:grass_block" : "minecraft:sand"));
+        if (h > wl && hash01(x, z, seed) < 0.4) es.set(x, h + 1, z, permOf("minecraft:short_grass"));
+        continue;
+      }
+      // Watt: flach auf Höhe wl
+      for (let y = Math.max(g, wl) + 2; y > wl; y--) es.set(x, y, z, A);
+      for (let y = Math.min(g, wl) + 1; y <= wl; y++) es.set(x, y, z, permOf("minecraft:sand"));
+      const mudZone = fbm(x / 7 + seed, 0.4, z / 7, 2) > 0.5;
+      es.set(x, wl, z, permOf(mudZone ? "minecraft:mud" : "minecraft:sand"));
+      es.set(x, wl - 1, z, permOf(mudZone ? "minecraft:mud" : "minecraft:sand"));
+      // Hauptpriel: schlängelt sich um die Mittellinie
+      const meander = Math.sin(c.along / 9 + seed) * W * 0.25;
+      const main = Math.abs(v - meander) <= 1.2;
+      // Seitenpriele: alle ~10 Blöcke nach außen, leicht gewunden
+      const ph = (c.along + Math.sin(c.d / 3 + seed) * 2.5) % 10;
+      const side = Math.abs(v - meander) > 1.2 && c.d < W - 2 && ph < 0.9;
+      const puddle = !main && !side && c.d < W - 1 && hash01(x, z, seed + 1) < 0.04;
+      if (main) {
+        es.set(x, wl, z, permOf("minecraft:water"));
+        es.set(x, wl - 1, z, permOf("minecraft:water"));
+        es.set(x, wl - 2, z, permOf("minecraft:mud"));
+      } else if (side || puddle) {
+        es.set(x, wl, z, permOf("minecraft:water"));
+        es.set(x, wl - 1, z, permOf("minecraft:mud"));
+      }
+      if (++n % 64 === 0) yield;
+    }
+  });
+}
+
+/**
  * Wasserfall-Kaskade entlang der Pfad-Punkte (von oben nach unten setzen): an jedem Punkt ein Becken mit Wasser,
  * dazwischen eine Rinne im Boden, in der das Wasser zum nächsten Becken hinunterläuft. Stufen im Gelände werden so
  * zu Wasserfällen. Rand der Becken aus bemoostem Bruchstein.
