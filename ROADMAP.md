@@ -181,8 +181,10 @@ Zwei Ausbau-Runden pro Nacht: 23 Uhr Terraform, 0 Uhr Formen. Die Punkte werden 
 - [x] **Tafelberg mit Wasserfall** (v0.133): Hochebene mit See, Rinne zur Kante, Wasserfall ins Becken
 - [x] **Erdpyramiden** (v0.135): Lehmsäulen mit Steinhut auf ausgewaschenem Boden
 - [x] **Wattenmeer** (v0.135): flaches Watt mit Haupt- und Seitenprielen, Pfützen und Salzwiese am Rand
-- [ ] **Sanddünen-Meer (Erg)**: hohe, sichelförmige Dünen (Barchane) mit scharfem Kamm in einer Auswahl, Windrichtung = Blickrichtung
-- [ ] **Schluchtbrücke aus Fels**: tiefe Schlucht entlang der Pfad-Punkte mit natürlichem Felsbogen darüber
+- [x] **Sicheldünen (Barchane)** (v0.137): halbmondförmige Dünen auf Sandebene, Hörner in Windrichtung
+- [x] **Schlucht mit Felsbogen** (v0.137): gebänderte Schlucht mit Fluss und natürlichem Felsbogen in der Mitte
+- [ ] **Moränensee mit Findlingen**: türkiser See in einer Auswahl, umgeben von Geröllwall und großen, einzelnen Felsblöcken
+- [ ] **Flussdelta-Arme mit Schilf**: Fluss entlang der Pfad-Punkte, der sich am Ende in mehrere Arme mit Schilfinseln auffächert
 
 ### Formen (Figuren) vertiefen
 - [x] **Vorschau vor dem Setzen** (v0.20): Partikel-Umriss der Form am Blickziel, erst der nächste Klick setzt sie

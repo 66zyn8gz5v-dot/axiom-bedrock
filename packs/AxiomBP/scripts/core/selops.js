@@ -2551,6 +2551,77 @@ export function opEarthPillars(ses, o, rand = Math.random) {
 }
 
 /**
+ * Sicheldünen (Barchane) in der Auswahl: auf einer flachen Sandebene stehen einzelne halbmondförmige Dünen. Zum Wind hin
+ * steigen sie flach an, hinter dem scharfen Kamm fällt eine steile Rutschfläche ab, und die beiden Hörner zeigen in
+ * Windrichtung (= Blickrichtung). Oben Sand, darunter Sandstein; die Auswahl wird neu gefüllt.
+ * @param {import("./state.js").Session} ses
+ * @param {{count:number, size:number}} o count = Anzahl Dünen, size = größter Radius
+ * @param {{x:number, z:number}} wind Windrichtung (wohin der Wind weht)
+ * @param {() => number} [rand]
+ */
+export function opBarchans(ses, o, wind, rand = Math.random) {
+  const sel = need(ses);
+  if (!sel) return;
+  const { min, max } = sel;
+  const sx = max.x - min.x + 1;
+  const sz = max.z - min.z + 1;
+  const sy = max.y - min.y + 1;
+  if (Math.min(sx, sz) < 16 || sy < 8) return err(ses.player, "Die Auswahl ist zu klein – mindestens 16 × 16 Blöcke und 8 hoch.");
+  const L = Math.hypot(wind.x, wind.z) || 1;
+  const wx = wind.x / L;
+  const wz = wind.z / L;
+  const b = min.y + Math.max(2, Math.round((sy - 1) * 0.25)); // Ebene
+  const Rmax = Math.max(5, Math.min(16, o.size));
+  /** @type {{x:number, z:number, R:number, H:number}[]} */
+  const dunes = [];
+  for (let tries = 0; tries < o.count * 15 && dunes.length < o.count; tries++) {
+    const R = Math.max(4, Rmax * (0.5 + 0.5 * rand()));
+    const x = min.x + R + rand() * Math.max(1, sx - 2 * R);
+    const z = min.z + R + rand() * Math.max(1, sz - 2 * R);
+    if (!dunes.every((d) => Math.hypot(d.x - x, d.z - z) > (d.R + R) * 0.9)) continue;
+    dunes.push({ x, z, R, H: Math.min(max.y - b - 1, R * 0.5) });
+  }
+  /** Dünenhöhe über der Ebene an (x, z) */
+  const height = (/** @type {number} */ x, /** @type {number} */ z) => {
+    let best = 0;
+    for (const d of dunes) {
+      const dx = x - d.x;
+      const dz = z - d.z;
+      const a = dx * wx + dz * wz; // entlang des Windes
+      const c = -dx * wz + dz * wx; // quer
+      const q = c / d.R;
+      if (Math.abs(q) > 1) continue;
+      const w = Math.sqrt(1 - q * q);
+      const crest = d.R * 0.8 * q * q; // Kamm biegt sich in Windrichtung → Hörner
+      let h;
+      if (a <= crest) h = d.H * w * (1 - (crest - a) / (d.R * 0.9)); // flache Luvseite
+      else h = d.H * w - (a - crest) * 1.6; // steile Rutschfläche
+      // innen hinter dem Kamm ausgehöhlt (Sichelform)
+      if (a > crest && Math.abs(q) < 0.6) h -= (a - crest) * 0.8;
+      best = Math.max(best, h);
+    }
+    return best;
+  };
+  const P = (/** @type {string} */ id) => BlockPermutation.resolve(id);
+  const A = air();
+  runEdit(ses.player, { label: "Sicheldünen", region: { min, max } }, function* (es) {
+    for (let x = min.x; x <= max.x; x++) {
+      for (let z = min.z; z <= max.z; z++) {
+        if (!selContains(sel, x, b, z)) continue;
+        const top = b + Math.round(height(x, z));
+        for (let y = min.y; y <= max.y; y++) {
+          let blk = A;
+          if (y <= top) blk = y >= top - 2 ? P("minecraft:sand") : P("minecraft:sandstone");
+          else if (y === top + 1 && top === b && hashCell(x, z, 9) < 0.004) blk = P("minecraft:deadbush");
+          es.set(x, y, z, blk);
+        }
+      }
+      yield;
+    }
+  });
+}
+
+/**
  * Lavafeld in der Auswahl: ein erkaltetes, buckliges Lavafeld aus Basalt, Schwarzstein und glattem Basalt, durchzogen
  * von glühenden Rissen aus Magma in einem Vieleck-Muster, dazu kleine Lavatümpel. Die Auswahl wird neu gefüllt.
  * @param {import("./state.js").Session} ses

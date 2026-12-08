@@ -407,6 +407,21 @@ export async function selectionMenu(ses) {
       },
     },
     {
+      text: "Sicheldünen (Barchane, Hörner in Blickrichtung)",
+      run: async () => {
+        const c = ses.s.barchans;
+        const r = await new Modal("Sicheldünen")
+          .slider("count", "Anzahl Dünen", 1, 20, 1, c.count)
+          .slider("size", "Größter Radius", 5, 16, 1, c.size)
+          .show(p);
+        if (!r) return;
+        Object.assign(c, r);
+        markDirty(ses);
+        const d = p.getViewDirection();
+        ops.opBarchans(ses, c, { x: d.x, z: d.z });
+      },
+    },
+    {
       text: "Lavafeld erzeugen",
       run: async () => {
         const c = ses.s.lavaField;

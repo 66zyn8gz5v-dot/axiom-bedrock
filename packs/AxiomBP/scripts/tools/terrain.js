@@ -2146,6 +2146,93 @@ export function mudflats(ses, o) {
 }
 
 /**
+ * Schlucht mit Felsbogen entlang der Pfad-Punkte: eine breite, tiefe Schlucht mit nach oben etwas weiteren Wänden aus
+ * gebändertem rotem Sandstein und Terrakotta, unten ein Fluss über Kies. In der Mitte des Pfads spannt sich ein
+ * natürlicher Felsbogen quer über die Schlucht, oben mit Gras. Breite und Tiefe einstellbar.
+ * @param {import("../core/state.js").Session} ses
+ * @param {{width:number, depth:number}} o width = halbe Breite unten, depth = Tiefe
+ */
+export function canyonArch(ses, o) {
+  if (ses.pathPoints.length < 2) return err(ses.player, "Erst mit dem Pfad-Werkzeug mindestens 2 Punkte entlang der Schlucht setzen.");
+  const samples = samplePath(ses.pathPoints, true);
+  const w0 = Math.max(2, Math.min(10, o.width));
+  const D = Math.max(6, Math.min(40, o.depth));
+  const cum = [0];
+  for (let i = 1; i < samples.length; i++) cum.push(cum[i - 1] + Math.hypot(samples[i].x - samples[i - 1].x, samples[i].z - samples[i - 1].z));
+  const mid = cum[cum.length - 1] / 2;
+  const BANDS = ["minecraft:red_sandstone", "minecraft:orange_terracotta", "minecraft:red_sandstone", "minecraft:terracotta", "minecraft:smooth_red_sandstone", "minecraft:red_terracotta"];
+  const band = (/** @type {number} */ y) => permOf(BANDS[((Math.floor(y / 2) % BANDS.length) + BANDS.length) % BANDS.length]);
+  const seed = Math.floor(Math.random() * 100000);
+  runEdit(ses.player, { label: "Schlucht mit Felsbogen", symmetry: true }, function* (es) {
+    // Oberkante: höchster Boden entlang des Pfads, Sohle D darunter (fällt nur)
+    /** @type {number[]} */
+    const rimY = [];
+    let low = Infinity;
+    for (const s of samples) {
+      const g = groundY(es, Math.round(s.x), Math.round(s.z), Math.round(s.y) + 16, 48) ?? Math.round(s.y) - 1;
+      low = Math.min(low, g);
+      rimY.push(g);
+    }
+    /** @type {Map<string, {u:number, i:number}>} */
+    const cols = new Map();
+    const reach = w0 + D * 0.4 + 3;
+    for (let i = 0; i < samples.length; i++) {
+      const s = samples[i];
+      const R = Math.ceil(reach);
+      for (let dx = -R; dx <= R; dx++)
+        for (let dz = -R; dz <= R; dz++) {
+          const x = Math.round(s.x + dx);
+          const z = Math.round(s.z + dz);
+          const u = Math.hypot(x - s.x, z - s.z);
+          if (u > reach) continue;
+          const k = x + "," + z;
+          const old = cols.get(k);
+          if (!old || u < old.u) cols.set(k, { u, i });
+        }
+    }
+    yield;
+    const floor = low - D;
+    const wl = floor + 1;
+    let n = 0;
+    for (const [k, c] of cols) {
+      const [x, z] = k.split(",").map(Number);
+      const g = groundY(es, x, z, rimY[c.i] + 16, 60);
+      if (g === null) continue;
+      const along = cum[c.i];
+      const inArch = Math.abs(along - mid) <= 2;
+      let carved = false;
+      for (let y = floor + 1; y <= g + 1; y++) {
+        // Wände nach oben weiter (leicht V-förmig), etwas unregelmäßig
+        const hw = w0 + (y - floor) * 0.35 + (hash01(Math.round(along), y, seed) - 0.5) * 1.2;
+        if (c.u > hw) {
+          // Fels an der Wand (nur unterhalb der Oberkante), Gras oben bleibt
+          if (y <= g && c.u <= hw + 1.5 && y < g) es.set(x, y, z, band(y));
+          continue;
+        }
+        if (inArch) {
+          // Felsbogen: Unterseite als Halbkreis, oben 3 Blöcke Fels und Gras
+          const span = w0 + (low - floor) * 0.35 + 1;
+          const rise = Math.max(3, D - 5);
+          // in der Mitte am höchsten (3 Blöcke dick), zu den Wänden hin tiefer
+          const under = low - 3 - Math.round(rise * (1 - Math.sqrt(Math.max(0, 1 - (c.u / span) ** 2))));
+          if (y >= under && y <= low) {
+            es.set(x, y, z, y === low ? permOf("minecraft:grass_block") : band(y));
+            continue;
+          }
+        }
+        es.set(x, y, z, y <= wl ? permOf("minecraft:water") : air());
+        carved = true;
+      }
+      if (carved) {
+        es.set(x, floor, z, permOf(hash01(x, z, seed + 1) < 0.6 ? "minecraft:gravel" : "minecraft:sand"));
+        if (es.id(x, floor - 1, z) === "minecraft:air") es.set(x, floor - 1, z, band(floor - 1));
+      }
+      if (++n % 64 === 0) yield;
+    }
+  });
+}
+
+/**
  * Wasserfall-Kaskade entlang der Pfad-Punkte (von oben nach unten setzen): an jedem Punkt ein Becken mit Wasser,
  * dazwischen eine Rinne im Boden, in der das Wasser zum nächsten Becken hinunterläuft. Stufen im Gelände werden so
  * zu Wasserfällen. Rand der Becken aus bemoostem Bruchstein.

@@ -1715,6 +1715,35 @@ console.log("Wattenmeer");
   dim.blocks.clear();
 }
 
+console.log("Schlucht mit Felsbogen");
+{
+  const { canyonArch } = await import("../packs/AxiomBP/scripts/tools/terrain.js");
+  const id = (x, y, z) => dim._get(x, y, z).type.id;
+  dim.blocks.clear();
+  ses.pathPoints = [];
+  canyonArch(ses, { width: 4, depth: 12 });
+  check(player.messages.at(-1).includes("Pfad"), "Schlucht mit Felsbogen: ohne Punkte kommt ein Hinweis");
+  ses.pathPoints = [{ x: -20, y: 65, z: 0 }, { x: 20, y: 65, z: 0 }];
+  await roundTrip("Schlucht mit Felsbogen", () => canyonArch(ses, { width: 4, depth: 12 }));
+  canyonArch(ses, { width: 4, depth: 12 });
+  await drain();
+  const rock = (b) => /sandstone|terracotta/.test(b);
+  check(id(-10, 53, 0) === "minecraft:water" && id(-10, 60, 0) === "minecraft:air" && id(-10, 64, 0) === "minecraft:air" && ["minecraft:gravel", "minecraft:sand"].includes(id(-10, 52, 0)), "Schlucht mit Felsbogen: tiefe Schlucht mit Fluss");
+  check(id(0, 64, 0) === "minecraft:grass_block" && rock(id(0, 62, 0)) && id(0, 58, 0) === "minecraft:air" && id(0, 53, 0) === "minecraft:water", "Schlucht mit Felsbogen: Bogen spannt sich über die Schlucht");
+  const m = {};
+  let leak = 0;
+  for (const [k, p] of dim.blocks) {
+    m[p.type.id] = (m[p.type.id] ?? 0) + 1;
+    if (p.type.id !== "minecraft:water") continue;
+    const [x, y, z] = k.split(",").map(Number);
+    for (const [ox, oz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (id(x + ox, y, z + oz) === "minecraft:air") leak++;
+  }
+  check((m["minecraft:red_sandstone"] ?? 0) + (m["minecraft:orange_terracotta"] ?? 0) + (m["minecraft:terracotta"] ?? 0) > 100 && leak === 0, "Schlucht mit Felsbogen: gebänderte Wände, Fluss dicht (" + leak + ")");
+  await undo();
+  ses.pathPoints = [];
+  dim.blocks.clear();
+}
+
 console.log("Fjord");
 {
   const { fjord } = await import("../packs/AxiomBP/scripts/tools/terrain.js");
@@ -2285,6 +2314,42 @@ console.log("Erdpyramiden");
   const L = (s) => m["minecraft:" + s] ?? 0;
   check(tall > 20 && L("terracotta") + L("brown_terracotta") + L("packed_mud") > 150, "Erdpyramiden: schlanke, hohe Lehmsäulen (" + tall + ")");
   check(caps > 20 && L("coarse_dirt") + L("gravel") > 200 && outside === 0, "Erdpyramiden: Felsblöcke als Hut, ausgewaschener Boden, nur in der Auswahl (" + caps + ")");
+  await undo();
+  ses.sel = undefined;
+  dim.blocks.clear();
+}
+
+console.log("Sicheldünen");
+{
+  dim.blocks.clear();
+  const id = (x, y, z) => dim._get(x, y, z).type.id;
+  let seed = 137;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  ses.sel = boxSel(dim.id, { x: 0, y: 60, z: 0 }, { x: 49, y: 79, z: 49 });
+  await roundTrip("Sicheldünen", () => ops.opBarchans(ses, { count: 4, size: 10 }, { x: 1, z: 0 }, rnd));
+  ops.opBarchans(ses, { count: 4, size: 10 }, { x: 1, z: 0 }, rnd);
+  await drain();
+  const top = (x, z) => {
+    for (let y = 79; y >= 60; y--) if (/sand/.test(id(x, y, z))) return y;
+    return 0;
+  };
+  let plain = 0;
+  let maxH = 0;
+  let lee = 0;
+  let windward = 0;
+  for (let x = 0; x <= 49; x++)
+    for (let z = 0; z <= 49; z++) {
+      const t = top(x, z);
+      if (t === 65) plain++;
+      maxH = Math.max(maxH, t - 65);
+      if (x < 49) {
+        const dh = top(x + 1, z) - t;
+        if (dh <= -2) lee++;
+        if (dh >= 2) windward++;
+      }
+    }
+  check(plain > 1000 && maxH >= 3 && id(0, 65, 0) === "minecraft:sand" && id(0, 62, 0) === "minecraft:sandstone", "Sicheldünen: Dünen auf flacher Sandebene (" + maxH + ")");
+  check(lee > windward && lee > 5, "Sicheldünen: steile Rutschfläche auf der windabgewandten Seite (" + lee + "/" + windward + ")");
   await undo();
   ses.sel = undefined;
   dim.blocks.clear();

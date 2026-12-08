@@ -1,5 +1,13 @@
 # Änderungen
 
+## 0.137.0 – 08.12.2026 (nächtlicher Ausbau: Terraform)
+- **Sicheldünen (Barchane):** neu im Auswahl-Menü – in Windrichtung schauen. Die Auswahl wird zu einer flachen
+  Sandebene, auf der einzelne halbmondförmige Dünen stehen: zum Wind hin flach ansteigend, hinter dem scharfen Kamm
+  eine steile Rutschfläche, die beiden Hörner zeigen in Blickrichtung. Anzahl und Größe einstellbar
+- **Schlucht mit Felsbogen:** neu im Pfad-Menü – entlang der Punkte entsteht eine breite, tiefe Schlucht mit nach
+  oben etwas weiteren Wänden aus gebändertem rotem Sandstein und Terrakotta, unten ein Fluss über Kies. In der Mitte
+  des Pfads spannt sich ein natürlicher Felsbogen mit Gras quer über die Schlucht. Breite und Tiefe einstellbar
+
 ## 0.136.0 – 08.12.2026 (nächtlicher Ausbau: Formen)
 - **Bahnhof mit Gleis:** neue Form – auf den Boden zielen und benutzen. Ein Gleis aus Schienen auf einem Kiesbett läuft
   in Blickrichtung durch das Ziel; links daneben ein erhöhter Bahnsteig aus Muster 1 mit gelber Sicherheitslinie,

@@ -979,6 +979,22 @@ export const pathTool = {
         },
       },
       {
+        text: "Schlucht mit Felsbogen entlang der Punkte",
+        run: async () => {
+          if (ses.pathPoints.length < 2) return err(ses.player, "Mindestens 2 Punkte setzen.");
+          const c = ses.s.canyonArch;
+          const r = await new Modal("Schlucht mit Felsbogen")
+            .slider("width", "Halbe Breite unten", 2, 10, 1, c.width)
+            .slider("depth", "Tiefe", 6, 40, 1, c.depth)
+            .show(ses.player);
+          if (!r) return;
+          Object.assign(c, r);
+          markDirty(ses);
+          const { canyonArch } = await import("./terrain.js");
+          canyonArch(ses, c);
+        },
+      },
+      {
         text: "Bach mit Trittsteinen entlang der Punkte (oben anfangen)",
         run: async () => {
           if (ses.pathPoints.length < 2) return err(ses.player, "Mindestens 2 Punkte setzen.");
