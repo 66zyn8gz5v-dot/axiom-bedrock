@@ -280,8 +280,10 @@ Zwei Ausbau-Runden pro Nacht: 23 Uhr Terraform, 0 Uhr Formen. Die Punkte werden 
 - [x] **Kapelle** (v0.134): Schiff mit Spitzbogenfenstern, Glockentürmchen, Bänken, Altar und Friedhofsmauer
 - [x] **Bahnhof mit Gleis** (v0.136): Gleis auf Kiesbett, Bahnsteig mit Dach und Bänken, Wartehalle
 - [x] **Bauernhof** (v0.136): Scheune mit Rundbogentor, Weizenfeld mit Wassergräben, Zaun mit Gatter
-- [ ] **Hafenkran**: hölzerner Tretradkran am Kai mit Ausleger, Seil (Ketten) und Last
-- [ ] **Stadttor mit Uhrturm**: Torbogen mit Turm darüber, Uhr-Ziffernblatt aus Blöcken auf beiden Seiten
+- [x] **Hafenkran** (v0.138): Kranhaus mit Tretrad, Ausleger, Kette und Fass
+- [x] **Stadttor mit Uhrturm** (v0.138): Torhaus mit Rundbogen und Zinnen, Uhrturm mit zwei Ziffernblättern
+- [ ] **Brunnenhof mit Arkaden**: quadratischer Innenhof mit Bogengängen auf allen Seiten und Brunnen in der Mitte (Box-Auswahl)
+- [ ] **Sternwarte mit Teleskop-Kuppel (offen)**: Kuppel mit geöffnetem Spalt und großem Teleskop, schräg zum Himmel
 - [x] **Treppenturm mit Außentreppe** (v0.86): runder Turm, um den außen eine Treppe nach oben läuft
 
 ### Sonstiges

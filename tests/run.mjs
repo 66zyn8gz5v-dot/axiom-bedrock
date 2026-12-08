@@ -5369,6 +5369,43 @@ console.log("Bahnhof & Bauernhof");
   dim.blocks.clear();
 }
 
+console.log("Hafenkran & Stadttor");
+{
+  dim.blocks.clear();
+  const oldP = ses.s.pattern;
+  const oldP2 = ses.s.pattern2;
+  const oldView = player.view;
+  player.view = { x: 0, y: 0, z: 1 };
+  ses.s.pattern = parsePattern("spruce_planks");
+  ses.s.pattern2 = parsePattern("dark_oak_log");
+  const id = (x, y, z) => dim._get(x, y, z).type.id;
+  const SP = "minecraft:spruce_planks";
+  const DL = "minecraft:dark_oak_log";
+  Object.assign(ses.s.shape, { type: "crane", rx: 4, ry: 4, rz: 4, anchor: "center" });
+  await roundTrip("Hafenkran", () => use("axiom:shape", G));
+  await use("axiom:shape", G);
+  check(id(2, 65, 0) === SP && id(0, 65, -2) === "minecraft:air" && id(0, 66, -2) === "minecraft:air" && id(2, 67, 0) === "minecraft:glass_pane" && id(0, 71, 0) === DL && id(0, 73, 0) === DL, "Hafenkran: Kranhaus mit Tür, Fenster und Dach");
+  check(id(4, 68, 3) === "minecraft:oak_planks" && id(5, 68, 0) === "minecraft:oak_planks" && id(4, 70, 1) === "minecraft:air" && id(3, 68, 0) === DL, "Hafenkran: Tretrad mit Achse");
+  check(id(0, 75, 10) === DL && id(0, 70, 10) === "minecraft:chain" && id(0, 65, 10) === "minecraft:barrel", "Hafenkran: Ausleger mit Kette und Last");
+  await undo();
+  dim.blocks.clear();
+  ses.s.pattern = parsePattern("stone_bricks");
+  ses.s.pattern2 = parsePattern("deepslate_tiles");
+  const S = "minecraft:stone_bricks";
+  Object.assign(ses.s.shape, { type: "clockgate", rx: 5, ry: 4, rz: 4 });
+  await roundTrip("Stadttor", () => use("axiom:shape", G));
+  await use("axiom:shape", G);
+  check(id(0, 65, 0) === "minecraft:air" && id(1, 68, 2) === "minecraft:air" && id(0, 70, -2) === "minecraft:air" && id(0, 71, 0) === S && id(2, 65, 0) === S && id(5, 72, 2) === S && id(5, 73, 1) === S, "Stadttor: Torhaus mit Rundbogen und Zinnen");
+  check(id(2, 75, 0) === S && id(0, 75, 0) === "minecraft:air" && id(0, 78, -2) === "minecraft:black_concrete" && id(0, 79, -2) === "minecraft:black_concrete" && id(1, 78, -2) === "minecraft:black_concrete" && id(-1, 78, -2) === "minecraft:white_concrete" && id(0, 78, 2) === "minecraft:black_concrete", "Stadttor: Uhrturm mit Ziffernblättern vorn und hinten");
+  check(id(0, 81, 0) === "minecraft:deepslate_tiles" && id(0, 85, 0) === "minecraft:lightning_rod", "Stadttor: Pyramidendach mit Spitze");
+  await undo();
+  player.view = oldView;
+  ses.s.pattern = oldP;
+  ses.s.pattern2 = oldP2;
+  Object.assign(ses.s.shape, { type: "sphere", rx: 4, ry: 4, rz: 4 });
+  dim.blocks.clear();
+}
+
 console.log("Gespiegelte Kopie & Brücke");
 {
   dim.blocks.clear();

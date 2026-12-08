@@ -39,6 +39,8 @@ export const SHAPES = /** @type {[string,string][]} */ ([
   ["gate", "Burgtor (Torhaus mit Bogen, Fallgitter, zwei Türme – zu dir gedreht)"],
   ["maya", "Maya-Pyramide (Stufen, Treppen an allen 4 Seiten, Tempel oben)"],
   ["lanterndome", "Kuppel mit Laterne (Tambour mit Fensterkranz, Kuppel, Türmchen obendrauf)"],
+  ["crane", "Hafenkran (Tretradkran mit Ausleger, Kette und Last – Blick zum Wasser)"],
+  ["clockgate", "Stadttor mit Uhrturm (Torbogen, Zinnen, Uhr vorn und hinten)"],
   ["station", "Bahnhof mit Gleis (Schienen in Blickrichtung, Bahnsteig mit Dach, Wartehalle)"],
   ["farm", "Bauernhof (Scheune mit Rundbogentor, Weizenfeld mit Wassergräben, Zaun)"],
   ["treehouse", "Baumhaus (Hütte in einer großen Eiche, Leiter, Hängebrücke zum zweiten Baum)"],
@@ -810,7 +812,7 @@ export function shapeBetween(c, A, B) {
 }
 
 /** Formen, die sich nicht zwischen zwei Punkte legen lassen. */
-const NO_AB = ["pillar", "disk", "spiral", "torus", "winding", "tower", "lighthouse", "well", "windmill", "straight", "pavilion", "temple", "lanterndome", "maya", "gate", "pagoda", "aqueduct", "cloister", "portal", "chandelier", "fountain", "outstair", "pantheon", "tunnel", "keep", "waterwheel", "campanile", "triumph", "amphitheater", "colonnade", "observatory", "stepwell", "greenhouse", "adcolumn", "drawbridge", "wellhouse", "ruin", "boathouse", "henge", "gardens", "stonebridge", "plaza", "market", "moat", "gardenlantern", "torii", "jpbridge", "tsukubai", "teahouse", "zengarden", "cherryalley", "lanternpath", "windturbine", "shipwreck", "balloon", "sundial", "ferris", "maze", "carousel", "lhisland", "castleruin", "watermill", "statuefountain", "cabin", "treehouse", "chapel", "station", "farm"];
+const NO_AB = ["pillar", "disk", "spiral", "torus", "winding", "tower", "lighthouse", "well", "windmill", "straight", "pavilion", "temple", "lanterndome", "maya", "gate", "pagoda", "aqueduct", "cloister", "portal", "chandelier", "fountain", "outstair", "pantheon", "tunnel", "keep", "waterwheel", "campanile", "triumph", "amphitheater", "colonnade", "observatory", "stepwell", "greenhouse", "adcolumn", "drawbridge", "wellhouse", "ruin", "boathouse", "henge", "gardens", "stonebridge", "plaza", "market", "moat", "gardenlantern", "torii", "jpbridge", "tsukubai", "teahouse", "zengarden", "cherryalley", "lanternpath", "windturbine", "shipwreck", "balloon", "sundial", "ferris", "maze", "carousel", "lhisland", "castleruin", "watermill", "statuefountain", "cabin", "treehouse", "chapel", "station", "farm", "crane", "clockgate"];
 
 /**
  * Zwei-Punkte-Modus: 1. Benutzen = Punkt A, 2. Benutzen = Punkt B und bauen.
@@ -1346,6 +1348,141 @@ function hashAt(a, b, c) {
   let h = (a * 374761393 + b * 668265263 + c * 1442695041) | 0;
   h = Math.imul(h ^ (h >>> 13), 1274126177);
   return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+}
+
+/**
+ * Hafenkran (Tretradkran): auf die Kaikante zielen, Blick zum Wasser. Ein hölzernes Kranhaus aus Muster 1 mit Tür zu
+ * dir und Pyramidendach aus Muster 2, an der linken Seite ein großes Tretrad mit Speichen und Achse, oben ein schräger
+ * Ausleger aus Muster 2 in Blickrichtung. Von seiner Spitze hängt eine Kette mit einem Fass als Last.
+ * Radius X = Länge des Auslegers (× 2).
+ * @param {import("../core/state.js").Session} ses
+ * @param {import("../core/state.js").Settings["shape"]} c
+ */
+function buildHarborCrane(ses, c) {
+  const t = targetOrAir(ses.player, ses.s);
+  const base = t.hit ? t.adjacent : t.pos;
+  const d = cardinal(ses.player.getViewDirection(), true);
+  const J = Math.max(6, Math.min(24, 2 * c.rx));
+  const Hb = 6;
+  const wall = picker(ses.s.pattern);
+  const beam = picker(ses.s.pattern2);
+  const P = (/** @type {string} */ id) => BlockPermutation.resolve(id);
+  const A = air();
+  const sx = -d.z;
+  const sz = d.x;
+  // l = seitlich, a = in Blickrichtung (vom Spieler weg)
+  const at = (/** @type {number} */ l, /** @type {number} */ a) => [base.x + sx * l + d.x * a, base.z + sz * l + d.z * a];
+  const y0 = base.y;
+  runEdit(ses.player, { label: "Hafenkran", symmetry: true }, function* (es) {
+    const put = (/** @type {number} */ l, /** @type {number} */ a, /** @type {number} */ y, /** @type {BlockPermutation} */ b) => {
+      const [x, z] = at(l, a);
+      es.set(x, y, z, b);
+    };
+    // Kranhaus 5×5, hohl, Tür zu dir
+    for (let l = -2; l <= 2; l++)
+      for (let a = -2; a <= 2; a++) {
+        put(l, a, y0 - 1, wall());
+        const edge = Math.abs(l) === 2 || Math.abs(a) === 2;
+        for (let y = 0; y < Hb; y++) {
+          let b = edge ? wall() : A;
+          if (a === -2 && l === 0 && y <= 1) b = A;
+          if (edge && y === 2 && (l === 0 || a === 0) && !(a === -2 && l === 0)) b = P("minecraft:glass_pane");
+          put(l, a, y0 + y, b);
+        }
+      }
+    // Pyramidendach
+    for (let k = 0; k <= 2; k++) for (let l = -3 + k; l <= 3 - k; l++) for (let a = -3 + k; a <= 3 - k; a++) put(l, a, y0 + Hb + k, beam());
+    yield;
+    // Tretrad links (Ebene a/y), Radius 3, Achse ins Haus
+    const R = 3;
+    const cy = y0 + R;
+    for (let a = -R; a <= R; a++)
+      for (let y = -R; y <= R; y++) {
+        const dd = Math.hypot(a, y);
+        if (Math.abs(dd - R) < 0.5 || (dd <= R && (a === 0 || y === 0))) for (const l of [-4, -5]) put(l, a, cy + y, P("minecraft:oak_planks"));
+      }
+    put(-3, 0, cy, beam());
+    yield;
+    // Ausleger schräg nach oben in Blickrichtung
+    const ya = y0 + Hb;
+    let tipA = 2;
+    let tipY = ya;
+    for (let k = 0; k <= J * 2; k++) {
+      const a = 2 + Math.round(k / 2);
+      const y = ya + Math.round(k / 4);
+      put(0, a, y, beam());
+      tipA = a;
+      tipY = y;
+    }
+    // Kette mit Last
+    let y = tipY - 1;
+    const bottom = y0 - 1;
+    while (y > bottom + 1) put(0, tipA, y--, P("minecraft:chain"));
+    put(0, tipA, y, P("minecraft:barrel"));
+  });
+}
+
+/**
+ * Stadttor mit Uhrturm: auf den Boden zielen. Ein Torhaus aus Muster 1 quer vor dir mit Rundbogen-Durchgang und
+ * Zinnen, darüber ein Uhrturm mit Ziffernblättern (weiß, Zeiger schwarz) zu dir und nach hinten, oben ein
+ * Pyramidendach aus Muster 2 mit Spitze. Radius X = halbe Breite des Torhauses, Radius Y = Turmhöhe.
+ * @param {import("../core/state.js").Session} ses
+ * @param {import("../core/state.js").Settings["shape"]} c
+ */
+function buildClockGate(ses, c) {
+  const t = targetOrAir(ses.player, ses.s);
+  const base = t.hit ? t.adjacent : t.pos;
+  const d = cardinal(ses.player.getViewDirection(), true);
+  const W = Math.max(4, Math.min(12, c.rx));
+  const Ht = Math.max(5, Math.min(24, 2 * c.ry));
+  const Hg = 8;
+  const D = 2;
+  const wall = picker(ses.s.pattern);
+  const roof = picker(ses.s.pattern2);
+  const P = (/** @type {string} */ id) => BlockPermutation.resolve(id);
+  const A = air();
+  const sx = -d.z;
+  const sz = d.x;
+  // l = seitlich, f = zum Spieler hin
+  const at = (/** @type {number} */ l, /** @type {number} */ f) => [base.x + sx * l - d.x * f, base.z + sz * l - d.z * f];
+  const y0 = base.y;
+  const inArch = (/** @type {number} */ l, /** @type {number} */ y) => Math.abs(l) <= 1 && (y < 4 || (y - 4) ** 2 + l * l <= 2.3);
+  runEdit(ses.player, { label: "Stadttor", symmetry: true }, function* (es) {
+    const put = (/** @type {number} */ l, /** @type {number} */ f, /** @type {number} */ y, /** @type {BlockPermutation} */ b) => {
+      const [x, z] = at(l, f);
+      es.set(x, y, z, b);
+    };
+    // Torhaus mit Durchgang
+    for (let l = -W; l <= W; l++)
+      for (let f = -D; f <= D; f++)
+        for (let y = 0; y < Hg; y++) put(l, f, y0 + y, inArch(l, y) ? A : wall());
+    // Zinnen ringsum
+    for (let l = -W; l <= W; l++)
+      for (let f = -D; f <= D; f++)
+        if ((Math.abs(l) === W || Math.abs(f) === D) && (l + f + 100) % 2 === 0) put(l, f, y0 + Hg, wall());
+    yield;
+    // Uhrturm 5×5 mittig
+    const ty = y0 + Hg;
+    for (let y = 0; y < Ht; y++)
+      for (let l = -2; l <= 2; l++)
+        for (let f = -2; f <= 2; f++) {
+          const edge = Math.abs(l) === 2 || Math.abs(f) === 2;
+          put(l, f, ty + y, edge ? wall() : A);
+        }
+    // Ziffernblätter vorn und hinten, 3×3 weiß, Zeiger auf 12 und 3
+    const cy = ty + Ht - 3;
+    for (const f of [-2, 2])
+      for (let l = -1; l <= 1; l++)
+        for (let y = -1; y <= 1; y++) {
+          const hand = (l === 0 && y >= 0) || (y === 0 && l === (f > 0 ? -1 : 1)); // Mitte, nach oben, nach „rechts“
+          put(l, f, cy + y, P(hand ? "minecraft:black_concrete" : "minecraft:white_concrete"));
+        }
+    yield;
+    // Pyramidendach mit Spitze
+    const ry = ty + Ht;
+    for (let k = 0; k <= 3; k++) for (let l = -3 + k; l <= 3 - k; l++) for (let f = -3 + k; f <= 3 - k; f++) put(l, f, ry + k, roof());
+    put(0, 0, ry + 4, P("minecraft:lightning_rod"));
+  });
 }
 
 /**
@@ -5155,6 +5292,8 @@ export const shapeTool = {
     if (c.type === "chapel") return buildChapel(ses, c);
     if (c.type === "station") return buildStation(ses, c);
     if (c.type === "farm") return buildFarm(ses, c);
+    if (c.type === "crane") return buildHarborCrane(ses, c);
+    if (c.type === "clockgate") return buildClockGate(ses, c);
     if (c.type === "lanterndome") return buildLanternDome(ses, c);
     if (c.type === "maya") return buildMaya(ses, c);
     if (c.type === "gate") return buildGate(ses, c);
@@ -5212,7 +5351,7 @@ export const shapeTool = {
     const c = ses.s.shape;
     if (["straight", "aqueduct", "tunnel", "colonnade", "stonebridge", "jpbridge", "cherryalley", "lanternpath"].includes(c.type) && ses.shapeA) markBlock(ses.player, "axiom:pos1", ses.shapeA);
     if (["temple", "cloister", "amphitheater", "greenhouse", "moat", "zengarden", "maze"].includes(c.type)) return; // die Auswahl ist schon sichtbar
-    if (["pillar", "winding", "tower", "lighthouse", "well", "windmill", "straight", "pavilion", "lanterndome", "maya", "gate", "pagoda", "aqueduct", "portal", "chandelier", "fountain", "outstair", "pantheon", "tunnel", "keep", "waterwheel", "campanile", "triumph", "colonnade", "observatory", "stepwell", "adcolumn", "drawbridge", "wellhouse", "ruin", "boathouse", "henge", "gardens", "stonebridge", "plaza", "market", "gardenlantern", "torii", "jpbridge", "tsukubai", "teahouse", "cherryalley", "lanternpath", "windturbine", "shipwreck", "balloon", "sundial", "ferris", "carousel", "lhisland", "castleruin", "watermill", "statuefountain", "cabin", "treehouse", "chapel", "station", "farm"].includes(c.type)) return markBlock(ses.player, "axiom:marker", center(ses));
+    if (["pillar", "winding", "tower", "lighthouse", "well", "windmill", "straight", "pavilion", "lanterndome", "maya", "gate", "pagoda", "aqueduct", "portal", "chandelier", "fountain", "outstair", "pantheon", "tunnel", "keep", "waterwheel", "campanile", "triumph", "colonnade", "observatory", "stepwell", "adcolumn", "drawbridge", "wellhouse", "ruin", "boathouse", "henge", "gardens", "stonebridge", "plaza", "market", "gardenlantern", "torii", "jpbridge", "tsukubai", "teahouse", "cherryalley", "lanternpath", "windturbine", "shipwreck", "balloon", "sundial", "ferris", "carousel", "lhisland", "castleruin", "watermill", "statuefountain", "cabin", "treehouse", "chapel", "station", "farm", "crane", "clockgate"].includes(c.type)) return markBlock(ses.player, "axiom:marker", center(ses));
     if (c.anchor === "sel") return; // die Auswahl ist schon sichtbar
     if (c.anchor === "ab") {
       // Punkt A und Linie zum Blickziel

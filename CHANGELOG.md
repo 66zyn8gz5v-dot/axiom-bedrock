@@ -1,5 +1,14 @@
 # Änderungen
 
+## 0.138.0 – 09.12.2026 (nächtlicher Ausbau: Formen)
+- **Hafenkran:** neue Form – auf die Kaikante zielen und zum Wasser schauen. Es entsteht ein hölzernes Kranhaus aus
+  Muster 1 mit Tür zu dir, Fenstern und Pyramidendach aus Muster 2, an der linken Seite ein großes Tretrad mit
+  Speichen und Achse und oben ein schräger Ausleger in Blickrichtung, von dessen Spitze eine Kette mit einem Fass
+  hängt. Radius X × 2 = Länge des Auslegers
+- **Stadttor mit Uhrturm:** neue Form – ein Torhaus aus Muster 1 quer vor dir mit Rundbogen-Durchgang und Zinnen,
+  darüber ein Uhrturm mit weißen Ziffernblättern (schwarze Zeiger) vorn und hinten und einem Pyramidendach aus
+  Muster 2 mit Spitze. Radius X = halbe Breite des Torhauses, Radius Y × 2 = Turmhöhe
+
 ## 0.137.0 – 08.12.2026 (nächtlicher Ausbau: Terraform)
 - **Sicheldünen (Barchane):** neu im Auswahl-Menü – in Windrichtung schauen. Die Auswahl wird zu einer flachen
   Sandebene, auf der einzelne halbmondförmige Dünen stehen: zum Wind hin flach ansteigend, hinter dem scharfen Kamm
