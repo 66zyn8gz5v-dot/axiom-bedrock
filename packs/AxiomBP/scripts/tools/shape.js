@@ -39,6 +39,8 @@ export const SHAPES = /** @type {[string,string][]} */ ([
   ["gate", "Burgtor (Torhaus mit Bogen, Fallgitter, zwei Türme – zu dir gedreht)"],
   ["maya", "Maya-Pyramide (Stufen, Treppen an allen 4 Seiten, Tempel oben)"],
   ["lanterndome", "Kuppel mit Laterne (Tambour mit Fensterkranz, Kuppel, Türmchen obendrauf)"],
+  ["arcadecourt", "Arkadenhof mit Brunnen (in die Box-Auswahl: zweistöckige Bogengänge, Brunnen)"],
+  ["bigobservatory", "Großes Observatorium (Kuppel mit offenem Spalt, schräges Teleskop)"],
   ["crane", "Hafenkran (Tretradkran mit Ausleger, Kette und Last – Blick zum Wasser)"],
   ["clockgate", "Stadttor mit Uhrturm (Torbogen, Zinnen, Uhr vorn und hinten)"],
   ["station", "Bahnhof mit Gleis (Schienen in Blickrichtung, Bahnsteig mit Dach, Wartehalle)"],
@@ -812,7 +814,7 @@ export function shapeBetween(c, A, B) {
 }
 
 /** Formen, die sich nicht zwischen zwei Punkte legen lassen. */
-const NO_AB = ["pillar", "disk", "spiral", "torus", "winding", "tower", "lighthouse", "well", "windmill", "straight", "pavilion", "temple", "lanterndome", "maya", "gate", "pagoda", "aqueduct", "cloister", "portal", "chandelier", "fountain", "outstair", "pantheon", "tunnel", "keep", "waterwheel", "campanile", "triumph", "amphitheater", "colonnade", "observatory", "stepwell", "greenhouse", "adcolumn", "drawbridge", "wellhouse", "ruin", "boathouse", "henge", "gardens", "stonebridge", "plaza", "market", "moat", "gardenlantern", "torii", "jpbridge", "tsukubai", "teahouse", "zengarden", "cherryalley", "lanternpath", "windturbine", "shipwreck", "balloon", "sundial", "ferris", "maze", "carousel", "lhisland", "castleruin", "watermill", "statuefountain", "cabin", "treehouse", "chapel", "station", "farm", "crane", "clockgate"];
+const NO_AB = ["pillar", "disk", "spiral", "torus", "winding", "tower", "lighthouse", "well", "windmill", "straight", "pavilion", "temple", "lanterndome", "maya", "gate", "pagoda", "aqueduct", "cloister", "portal", "chandelier", "fountain", "outstair", "pantheon", "tunnel", "keep", "waterwheel", "campanile", "triumph", "amphitheater", "colonnade", "observatory", "stepwell", "greenhouse", "adcolumn", "drawbridge", "wellhouse", "ruin", "boathouse", "henge", "gardens", "stonebridge", "plaza", "market", "moat", "gardenlantern", "torii", "jpbridge", "tsukubai", "teahouse", "zengarden", "cherryalley", "lanternpath", "windturbine", "shipwreck", "balloon", "sundial", "ferris", "maze", "carousel", "lhisland", "castleruin", "watermill", "statuefountain", "cabin", "treehouse", "chapel", "station", "farm", "crane", "clockgate", "arcadecourt", "bigobservatory"];
 
 /**
  * Zwei-Punkte-Modus: 1. Benutzen = Punkt A, 2. Benutzen = Punkt B und bauen.
@@ -1348,6 +1350,134 @@ function hashAt(a, b, c) {
   let h = (a * 374761393 + b * 668265263 + c * 1442695041) | 0;
   h = Math.imul(h ^ (h >>> 13), 1274126177);
   return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+}
+
+/**
+ * Arkadenhof mit Brunnen in die Box-Auswahl: ein zweistöckiger Innenhof wie in einem Palast. Ringsum eine Außenmauer
+ * aus Muster 1, davor auf allen Seiten ein überdachter Bogengang (Säulen alle 3 Blöcke, Rundbögen), darüber eine
+ * Galerie mit Geländer und ein flaches Dach aus Muster 2. Im Hof Gras mit einem Wegkreuz aus Kies und in der Mitte ein
+ * runder Brunnen mit Wassersäule. Die Auswahl muss mindestens 13×13 groß und 10 hoch sein.
+ * @param {import("../core/state.js").Session} ses
+ */
+function buildArcadeCourt(ses) {
+  const sel = ses.sel;
+  if (!sel) return err(ses.player, "Für den Arkadenhof erst eine Box-Auswahl machen (Grundfläche und Höhe).");
+  const { min, max } = sel;
+  const W = max.x - min.x + 1;
+  const D = max.z - min.z + 1;
+  if (Math.min(W, D) < 13) return err(ses.player, "Die Auswahl ist zu schmal – mindestens 13×13 Blöcke.");
+  if (max.y - min.y + 1 < 10) return err(ses.player, "Die Auswahl ist zu niedrig – mindestens 10 Blöcke hoch.");
+  const stone = picker(ses.s.pattern);
+  const roof = picker(ses.s.pattern2);
+  const P = (/** @type {string} */ id) => BlockPermutation.resolve(id);
+  const A = air();
+  const W2 = P("minecraft:water");
+  const rail = P("minecraft:dark_oak_fence");
+  const y0 = min.y;
+  const cx = (min.x + max.x) / 2;
+  const cz = (min.z + max.z) / 2;
+  runEdit(ses.player, { label: "Arkadenhof", symmetry: true, region: { min, max } }, function* (es) {
+    for (let x = min.x; x <= max.x; x++) {
+      for (let z = min.z; z <= max.z; z++) {
+        // Abstand zum Rand (0 = Außenmauer) und Lage entlang der Bogenreihe
+        const e = Math.min(x - min.x, max.x - x, z - min.z, max.z - z);
+        const alongX = Math.min(z - min.z, max.z - z) === e; // Reihe läuft entlang x
+        const along = alongX ? x - min.x : z - min.z;
+        const corner = Math.min(x - min.x, max.x - x) === 3 && Math.min(z - min.z, max.z - z) === 3;
+        const m4 = along % 4;
+        const column = e === 3 && (m4 === 3 || corner); // Säulen alle 4 Blöcke
+        for (let y = y0; y <= max.y; y++) {
+          const h = y - y0;
+          let b = A;
+          if (e === 0) b = h <= 8 ? stone() : A; // Außenmauer
+          else if (e < 3) {
+            // Gang: Boden, Decke (= Galerieboden), Dach
+            if (h === 0 || h === 5) b = stone();
+            else if (h === 9) b = roof();
+          } else if (e === 3) {
+            if (column && h <= 8) b = stone();
+            else if (h === 0 || h === 4 || h === 5 || h === 8) b = stone(); // Boden, Bogenscheitel, Galerieboden, Sturz
+            else if (h === 3 && m4 !== 1) b = stone(); // Rundbogen: neben den Säulen eine Stufe tiefer
+            else if (h === 6) b = rail; // Geländer der Galerie
+            else if (h === 9) b = roof();
+          } else {
+            // Hof
+            const dd = Math.hypot(x - cx, z - cz);
+            if (h === 0) {
+              const path = Math.abs(x - cx) < 1 || Math.abs(z - cz) < 1;
+              b = dd <= 3.4 ? stone() : P(path ? "minecraft:gravel" : "minecraft:grass_block");
+            } else if (dd < 0.8 && h >= 1 && h <= 2) b = stone(); // Säule
+            else if (dd < 0.8 && h === 3) b = W2; // Wassersäule oben
+            else if (h === 1 && dd <= 3.4) b = dd > 2.4 ? stone() : W2; // Brunnenbecken
+          }
+          es.set(x, y, z, b);
+        }
+      }
+      yield;
+    }
+  });
+}
+
+/**
+ * Großes Observatorium: auf den Boden zielen. Ein runder Bau aus Muster 1 mit Tür zu dir, darauf eine große Kuppel
+ * aus Muster 2 mit einem breiten, offenen Spalt vom Scheitel nach hinten. Innen steht auf einer Säule ein großes
+ * Teleskop (Eisenrohr mit Glaslinse), das schräg durch den Spalt zum Himmel zeigt. Radius X = Radius des Baus.
+ * @param {import("../core/state.js").Session} ses
+ * @param {import("../core/state.js").Settings["shape"]} c
+ */
+function buildBigObservatory(ses, c) {
+  const t = targetOrAir(ses.player, ses.s);
+  const base = t.hit ? t.adjacent : t.pos;
+  const d = cardinal(ses.player.getViewDirection(), true);
+  const R = Math.max(5, Math.min(14, c.rx));
+  const Hw = 4;
+  const wall = picker(ses.s.pattern);
+  const dome = picker(ses.s.pattern2);
+  const P = (/** @type {string} */ id) => BlockPermutation.resolve(id);
+  const A = air();
+  const iron = P("minecraft:iron_block");
+  const sx = -d.z;
+  const sz = d.x;
+  // l = seitlich, a = vom Spieler weg (dort liegt der Spalt)
+  const at = (/** @type {number} */ l, /** @type {number} */ a) => [base.x + sx * l + d.x * a, base.z + sz * l + d.z * a];
+  const y0 = base.y;
+  const cy = y0 + Hw; // Kuppelmitte
+  runEdit(ses.player, { label: "Observatorium", symmetry: true }, function* (es) {
+    const put = (/** @type {number} */ l, /** @type {number} */ a, /** @type {number} */ y, /** @type {BlockPermutation} */ b) => {
+      const [x, z] = at(l, a);
+      es.set(x, y, z, b);
+    };
+    for (let l = -R - 1; l <= R + 1; l++)
+      for (let a = -R - 1; a <= R + 1; a++) {
+        const dd = Math.hypot(l, a);
+        if (dd > R + 0.5) continue;
+        put(l, a, y0 - 1, wall());
+        for (let y = 0; y < Hw; y++) {
+          let b = dd > R - 0.5 ? wall() : A;
+          if (a <= -R + 1 && Math.abs(l) <= 1 && y <= 2 && dd > R - 1.5) b = A; // Tür zu dir
+          put(l, a, y0 + y, b);
+        }
+        // Kuppel: Halbkugel-Schale, Spalt (3 breit) vom Scheitel nach hinten
+        for (let y = 0; y <= R; y++) {
+          const r3 = Math.hypot(l, a, y);
+          const shell = r3 <= R + 0.5 && r3 > R - 0.5;
+          const slit = Math.abs(l) <= 1 && a >= -1;
+          put(l, a, cy + y, shell && !slit ? dome() : A);
+        }
+      }
+    yield;
+    // Teleskop: Säule in der Mitte, Rohr (3×3) schräg nach hinten oben durch den Spalt
+    for (let y = 0; y < Hw; y++) put(0, 0, y0 + y, iron);
+    const len = R + 2;
+    for (let k = 0; k <= len * 2; k++) {
+      const s = k / 2;
+      const a = Math.round(s * 0.71);
+      const y = cy + Math.round(s * 0.71);
+      const end = k === len * 2;
+      for (let dl = -1; dl <= 1; dl++) for (const dy of [-1, 0, 1]) put(dl, a, y + dy, end && dl === 0 && dy === 0 ? P("minecraft:glass") : iron);
+    }
+    put(0, -2, y0, P("minecraft:lantern"));
+  });
 }
 
 /**
@@ -5294,6 +5424,8 @@ export const shapeTool = {
     if (c.type === "farm") return buildFarm(ses, c);
     if (c.type === "crane") return buildHarborCrane(ses, c);
     if (c.type === "clockgate") return buildClockGate(ses, c);
+    if (c.type === "arcadecourt") return buildArcadeCourt(ses);
+    if (c.type === "bigobservatory") return buildBigObservatory(ses, c);
     if (c.type === "lanterndome") return buildLanternDome(ses, c);
     if (c.type === "maya") return buildMaya(ses, c);
     if (c.type === "gate") return buildGate(ses, c);
@@ -5350,8 +5482,8 @@ export const shapeTool = {
   preview(ses) {
     const c = ses.s.shape;
     if (["straight", "aqueduct", "tunnel", "colonnade", "stonebridge", "jpbridge", "cherryalley", "lanternpath"].includes(c.type) && ses.shapeA) markBlock(ses.player, "axiom:pos1", ses.shapeA);
-    if (["temple", "cloister", "amphitheater", "greenhouse", "moat", "zengarden", "maze"].includes(c.type)) return; // die Auswahl ist schon sichtbar
-    if (["pillar", "winding", "tower", "lighthouse", "well", "windmill", "straight", "pavilion", "lanterndome", "maya", "gate", "pagoda", "aqueduct", "portal", "chandelier", "fountain", "outstair", "pantheon", "tunnel", "keep", "waterwheel", "campanile", "triumph", "colonnade", "observatory", "stepwell", "adcolumn", "drawbridge", "wellhouse", "ruin", "boathouse", "henge", "gardens", "stonebridge", "plaza", "market", "gardenlantern", "torii", "jpbridge", "tsukubai", "teahouse", "cherryalley", "lanternpath", "windturbine", "shipwreck", "balloon", "sundial", "ferris", "carousel", "lhisland", "castleruin", "watermill", "statuefountain", "cabin", "treehouse", "chapel", "station", "farm", "crane", "clockgate"].includes(c.type)) return markBlock(ses.player, "axiom:marker", center(ses));
+    if (["temple", "cloister", "amphitheater", "greenhouse", "moat", "zengarden", "maze", "arcadecourt"].includes(c.type)) return; // die Auswahl ist schon sichtbar
+    if (["pillar", "winding", "tower", "lighthouse", "well", "windmill", "straight", "pavilion", "lanterndome", "maya", "gate", "pagoda", "aqueduct", "portal", "chandelier", "fountain", "outstair", "pantheon", "tunnel", "keep", "waterwheel", "campanile", "triumph", "colonnade", "observatory", "stepwell", "adcolumn", "drawbridge", "wellhouse", "ruin", "boathouse", "henge", "gardens", "stonebridge", "plaza", "market", "gardenlantern", "torii", "jpbridge", "tsukubai", "teahouse", "cherryalley", "lanternpath", "windturbine", "shipwreck", "balloon", "sundial", "ferris", "carousel", "lhisland", "castleruin", "watermill", "statuefountain", "cabin", "treehouse", "chapel", "station", "farm", "crane", "clockgate", "bigobservatory"].includes(c.type)) return markBlock(ses.player, "axiom:marker", center(ses));
     if (c.anchor === "sel") return; // die Auswahl ist schon sichtbar
     if (c.anchor === "ab") {
       // Punkt A und Linie zum Blickziel

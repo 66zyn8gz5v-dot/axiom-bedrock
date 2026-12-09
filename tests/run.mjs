@@ -5463,6 +5463,48 @@ console.log("Hafenkran & Stadttor");
   dim.blocks.clear();
 }
 
+console.log("Arkadenhof & Observatorium");
+{
+  dim.blocks.clear();
+  const oldP = ses.s.pattern;
+  const oldP2 = ses.s.pattern2;
+  const oldView = player.view;
+  player.view = { x: 0, y: 0, z: 1 };
+  ses.s.pattern = parsePattern("stone_bricks");
+  ses.s.pattern2 = parsePattern("terracotta");
+  const id = (x, y, z) => dim._get(x, y, z).type.id;
+  const S = "minecraft:stone_bricks";
+  Object.assign(ses.s.shape, { type: "arcadecourt" });
+  ses.sel = undefined;
+  await use("axiom:shape", G);
+  check(player.messages.at(-1).includes("Auswahl"), "Arkadenhof: ohne Auswahl kommt ein Hinweis");
+  ses.sel = boxSel(dim.id, { x: 0, y: 64, z: 0 }, { x: 16, y: 75, z: 16 });
+  await roundTrip("Arkadenhof", () => use("axiom:shape", G));
+  await use("axiom:shape", G);
+  check(id(0, 66, 5) === S && id(1, 66, 5) === "minecraft:air" && id(1, 64, 5) === S && id(1, 69, 5) === S && id(1, 73, 5) === "minecraft:terracotta", "Arkadenhof: Außenmauer, Gang, Galerieboden, Dach");
+  check(id(3, 65, 5) === "minecraft:air" && id(3, 67, 5) === "minecraft:air" && id(3, 68, 5) === S && id(3, 67, 6) === S && id(3, 66, 6) === "minecraft:air" && id(3, 66, 7) === S && id(3, 66, 3) === S && id(3, 70, 5) === "minecraft:dark_oak_fence" && id(3, 72, 5) === S, "Arkadenhof: Säulen mit Rundbögen und Galerie mit Geländer");
+  check(id(8, 65, 8) === S && id(8, 67, 8) === "minecraft:water" && id(10, 65, 8) === "minecraft:water" && id(11, 65, 8) === S && id(8, 64, 12) === "minecraft:gravel" && id(11, 64, 12) === "minecraft:grass_block", "Arkadenhof: Brunnen und Wegkreuz im Hof");
+  let leak = 0;
+  for (let x = 4; x <= 12; x++) for (let z = 4; z <= 12; z++) if (id(x, 65, z) === "minecraft:water") for (const [ox, oz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (id(x + ox, 65, z + oz) === "minecraft:air") leak++;
+  check(leak === 0, "Arkadenhof: Brunnenbecken dicht");
+  await undo();
+  ses.sel = undefined;
+  dim.blocks.clear();
+  ses.s.pattern2 = parsePattern("white_concrete");
+  Object.assign(ses.s.shape, { type: "bigobservatory", rx: 6, ry: 4, rz: 6 });
+  await roundTrip("Observatorium", () => use("axiom:shape", G));
+  await use("axiom:shape", G);
+  check(id(6, 65, 0) === S && id(0, 65, -6) === "minecraft:air" && id(0, 67, -6) === "minecraft:air" && id(0, 68, -6) === S, "Observatorium: Rundbau mit Tür zu dir");
+  check(id(0, 69, -6) === "minecraft:white_concrete" && id(-4, 73, 0) === "minecraft:white_concrete" && id(0, 75, 0) === "minecraft:air" && id(0, 72, 5) !== "minecraft:white_concrete", "Observatorium: Kuppel mit offenem Spalt nach hinten");
+  check(id(0, 65, 0) === "minecraft:iron_block" && id(0, 68, 0) === "minecraft:iron_block" && id(0, 75, 6) === "minecraft:glass" && id(1, 75, 6) === "minecraft:iron_block" && id(0, 72, 3) === "minecraft:iron_block", "Observatorium: schräges Teleskop durch den Spalt");
+  await undo();
+  player.view = oldView;
+  ses.s.pattern = oldP;
+  ses.s.pattern2 = oldP2;
+  Object.assign(ses.s.shape, { type: "sphere", rx: 4, ry: 4, rz: 4 });
+  dim.blocks.clear();
+}
+
 console.log("Gespiegelte Kopie & Brücke");
 {
   dim.blocks.clear();

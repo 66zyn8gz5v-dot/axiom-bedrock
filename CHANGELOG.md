@@ -1,5 +1,14 @@
 # Änderungen
 
+## 0.140.0 – 10.12.2026 (nächtlicher Ausbau: Formen)
+- **Arkadenhof mit Brunnen:** neue Form – eine Box-Auswahl aufziehen (mindestens 13×13 und 10 hoch), dann benutzen.
+  Es entsteht ein zweistöckiger Innenhof wie in einem Palast: ringsum eine Außenmauer aus Muster 1, davor ein
+  überdachter Bogengang mit Säulen und Rundbögen, darüber eine Galerie mit Geländer und ein flaches Dach aus Muster
+  2; im Hof Gras mit einem Wegkreuz aus Kies und ein runder Brunnen mit Wassersäule
+- **Großes Observatorium:** neue Form – auf den Boden zielen. Ein runder Bau aus Muster 1 mit Tür zu dir, darauf eine
+  große Kuppel aus Muster 2 mit einem breiten, offenen Spalt vom Scheitel nach hinten; innen steht auf einer Säule
+  ein großes Teleskop aus Eisen mit Glaslinse, das schräg durch den Spalt zum Himmel zeigt. Radius X = Radius
+
 ## 0.139.0 – 09.12.2026 (nächtlicher Ausbau: Terraform)
 - **Moränensee mit Findlingen:** neu im Auswahl-Menü – in der Mitte entsteht ein ovaler, türkiser Bergsee (Grund aus
   Ton, Sand und Prismarin), umschlossen von einem Moränenwall aus Kies, Geröll und Andesit mit Grasflecken. Ringsum

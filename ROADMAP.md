@@ -284,8 +284,10 @@ Zwei Ausbau-Runden pro Nacht: 23 Uhr Terraform, 0 Uhr Formen. Die Punkte werden 
 - [x] **Bauernhof** (v0.136): Scheune mit Rundbogentor, Weizenfeld mit Wassergräben, Zaun mit Gatter
 - [x] **Hafenkran** (v0.138): Kranhaus mit Tretrad, Ausleger, Kette und Fass
 - [x] **Stadttor mit Uhrturm** (v0.138): Torhaus mit Rundbogen und Zinnen, Uhrturm mit zwei Ziffernblättern
-- [ ] **Brunnenhof mit Arkaden**: quadratischer Innenhof mit Bogengängen auf allen Seiten und Brunnen in der Mitte (Box-Auswahl)
-- [ ] **Sternwarte mit Teleskop-Kuppel (offen)**: Kuppel mit geöffnetem Spalt und großem Teleskop, schräg zum Himmel
+- [x] **Arkadenhof mit Brunnen** (v0.140): zweistöckige Bogengänge mit Galerie, Brunnen im Hof (Box-Auswahl)
+- [x] **Großes Observatorium** (v0.140): Kuppel mit offenem Spalt und schrägem Teleskop
+- [ ] **Zugbrückenturm am Fluss**: Wehrturm mit Wassertor über einem Fluss (Fallgitter im Wasser)
+- [ ] **Amphoren-Weinkeller**: Gewölbekeller mit Fässerreihen und Regalen, Treppe nach unten
 - [x] **Treppenturm mit Außentreppe** (v0.86): runder Turm, um den außen eine Treppe nach oben läuft
 
 ### Sonstiges
