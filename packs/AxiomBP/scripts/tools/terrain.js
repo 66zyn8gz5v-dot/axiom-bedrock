@@ -2233,6 +2233,113 @@ export function canyonArch(ses, o) {
 }
 
 /**
+ * Flussdelta mit Schilfinseln entlang der Pfad-Punkte (vom ersten oben zum letzten unten): ein Fluss, der dem Boden
+ * folgt und sich nach gut der Hälfte des Weges in mehrere Arme auffächert. Zwischen den Armen liegen flache Inseln
+ * aus Gras, Schlamm und Sand mit Schilf am Wasser. Breite, Anzahl der Arme und Auffächerung einstellbar.
+ * @param {import("../core/state.js").Session} ses
+ * @param {{width:number, arms:number, spread:number}} o
+ */
+export function riverDelta(ses, o) {
+  if (ses.pathPoints.length < 2) return err(ses.player, "Erst mit dem Pfad-Werkzeug mindestens 2 Punkte setzen – oben anfangen, die Mündung zuletzt.");
+  const samples = samplePath(ses.pathPoints, true);
+  const W = Math.max(2, Math.min(8, o.width));
+  const N = Math.max(2, Math.min(5, o.arms));
+  const S = Math.max(4, Math.min(30, o.spread));
+  const cum = [0];
+  for (let i = 1; i < samples.length; i++) cum.push(cum[i - 1] + Math.hypot(samples[i].x - samples[i - 1].x, samples[i].z - samples[i - 1].z));
+  const total = cum[cum.length - 1] || 1;
+  if (total < 16) return err(ses.player, "Der Fluss ist zu kurz – mindestens 16 Blöcke von erstem bis letztem Punkt.");
+  let fan = cum.findIndex((c) => c >= total * 0.55);
+  if (fan < 1) fan = Math.floor(samples.length / 2);
+  const seed = Math.floor(Math.random() * 100000);
+  const F = samples[fan];
+  const E = samples[samples.length - 1];
+  const ex = E.x - F.x;
+  const ez = E.z - F.z;
+  const el = Math.hypot(ex, ez) || 1;
+  const nx = -ez / el;
+  const nz = ex / el;
+  const M = samples[Math.round((fan + samples.length - 1) / 2)];
+  runEdit(ses.player, { label: "Flussdelta", symmetry: true }, function* (es) {
+    // Wasserspiegel am Fächerpunkt: wie beim Bach (fällt nur)
+    let wlF = Infinity;
+    for (let i = 0; i <= fan; i++) {
+      const s = samples[i];
+      const g = groundY(es, Math.round(s.x), Math.round(s.z), Math.round(s.y) + 12, 40);
+      if (g !== null) wlF = Math.min(wlF, g);
+    }
+    if (wlF === Infinity) return;
+    // Hauptfluss bis zum Fächerpunkt
+    yield* brookGen(es, samples.slice(0, fan + 1), { stones: 0, reeds: 25 }, W / 2, seed);
+    // Arme: quadratische Kurven vom Fächerpunkt zur Mündung, seitlich versetzt
+    const ra = Math.max(0.8, W / 2 - 0.4);
+    /** @type {Map<string, number>} Abstand jeder Spalte zum nächsten Arm */
+    const dist = new Map();
+    for (let k = 0; k < N; k++) {
+      const off = (k / (N - 1) - 0.5) * 2 * S;
+      const P1 = { x: M.x + nx * off * 0.5, z: M.z + nz * off * 0.5 };
+      const P2 = { x: E.x + nx * off, z: E.z + nz * off };
+      for (let t = 0; t <= 1.0001; t += 0.02) {
+        const u = 1 - t;
+        const px = u * u * F.x + 2 * u * t * P1.x + t * t * P2.x;
+        const pz = u * u * F.z + 2 * u * t * P1.z + t * t * P2.z;
+        const R = Math.ceil(ra + 3);
+        for (let dx = -R; dx <= R; dx++)
+          for (let dz = -R; dz <= R; dz++) {
+            const x = Math.round(px + dx);
+            const z = Math.round(pz + dz);
+            const d = Math.hypot(x - px, z - pz);
+            const key = x + "," + z;
+            if (d < (dist.get(key) ?? Infinity)) dist.set(key, d);
+          }
+      }
+    }
+    yield;
+    const A = air();
+    let n = 0;
+    // erst Wasser in den Armen
+    for (const [k, d] of dist) {
+      if (d > ra) continue;
+      const [x, z] = k.split(",").map(Number);
+      const g = groundY(es, x, z, wlF + 12, 30) ?? wlF;
+      for (let y = Math.max(g, wlF) + 2; y > wlF; y--) es.set(x, y, z, A);
+      const depth = d < ra - 1 ? 2 : 1;
+      for (let y = wlF - depth + 1; y <= wlF; y++) es.set(x, y, z, permOf("minecraft:water"));
+      es.set(x, wlF - depth, z, permOf(hash01(x, z, seed) < 0.6 ? "minecraft:mud" : "minecraft:sand"));
+      if (++n % 64 === 0) yield;
+    }
+    yield;
+    // dann Inseln und Ufer: auf Wasserhöhe, mit Schilf am Wasser
+    for (const [k, d] of dist) {
+      if (d <= ra) continue;
+      const [x, z] = k.split(",").map(Number);
+      if (es.id(x, wlF, z) === "minecraft:water") continue;
+      const g = groundY(es, x, z, wlF + 12, 30) ?? wlF - 1;
+      const top = Math.max(g, wlF);
+      for (let y = g + 1; y <= wlF; y++) es.set(x, y, z, permOf("minecraft:dirt"));
+      if (top === wlF) {
+        // flache Insel
+        for (let y = wlF + 1; y <= wlF + 3; y++) {
+          const id = es.id(x, y, z);
+          if (id && id !== "minecraft:air") es.set(x, y, z, A);
+        }
+        const r = hash01(z, x, seed + 1);
+        const wet = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([ox, oz]) => es.id(x + ox, wlF, z + oz) === "minecraft:water");
+        if (wet && r < 0.45) {
+          es.set(x, wlF, z, permOf("minecraft:sand"));
+          const h = 1 + Math.floor(hash01(x, z, seed + 2) * 3);
+          for (let j = 1; j <= h; j++) es.set(x, wlF + j, z, permOf("minecraft:reeds"));
+        } else {
+          es.set(x, wlF, z, permOf(r < 0.6 ? "minecraft:grass_block" : r < 0.8 ? "minecraft:mud" : "minecraft:sand"));
+          if (r < 0.35) es.set(x, wlF + 1, z, permOf("minecraft:short_grass"));
+        }
+      }
+      if (++n % 64 === 0) yield;
+    }
+  });
+}
+
+/**
  * Wasserfall-Kaskade entlang der Pfad-Punkte (von oben nach unten setzen): an jedem Punkt ein Becken mit Wasser,
  * dazwischen eine Rinne im Boden, in der das Wasser zum nächsten Becken hinunterläuft. Stufen im Gelände werden so
  * zu Wasserfällen. Rand der Becken aus bemoostem Bruchstein.

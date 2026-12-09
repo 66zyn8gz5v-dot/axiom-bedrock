@@ -183,8 +183,10 @@ Zwei Ausbau-Runden pro Nacht: 23 Uhr Terraform, 0 Uhr Formen. Die Punkte werden 
 - [x] **Wattenmeer** (v0.135): flaches Watt mit Haupt- und Seitenprielen, Pfützen und Salzwiese am Rand
 - [x] **Sicheldünen (Barchane)** (v0.137): halbmondförmige Dünen auf Sandebene, Hörner in Windrichtung
 - [x] **Schlucht mit Felsbogen** (v0.137): gebänderte Schlucht mit Fluss und natürlichem Felsbogen in der Mitte
-- [ ] **Moränensee mit Findlingen**: türkiser See in einer Auswahl, umgeben von Geröllwall und großen, einzelnen Felsblöcken
-- [ ] **Flussdelta-Arme mit Schilf**: Fluss entlang der Pfad-Punkte, der sich am Ende in mehrere Arme mit Schilfinseln auffächert
+- [x] **Moränensee mit Findlingen** (v0.139): türkiser See mit Geröllwall und bemoosten Findlingen
+- [x] **Flussdelta mit Schilfinseln** (v0.139): Fluss, der sich in mehrere Arme mit Schilfinseln auffächert
+- [ ] **Basaltküste mit Säulen-Treppe**: Küste entlang der Pfad-Punkte aus sechseckigen Basaltsäulen, die stufig ins Meer abfallen
+- [ ] **Bergwiese mit Almhütte**: sanfter Hang mit Blumen, Findlingen, kleinem Bach und einer Hütte in einer Auswahl
 
 ### Formen (Figuren) vertiefen
 - [x] **Vorschau vor dem Setzen** (v0.20): Partikel-Umriss der Form am Blickziel, erst der nächste Klick setzt sie

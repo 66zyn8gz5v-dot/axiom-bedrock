@@ -995,6 +995,23 @@ export const pathTool = {
         },
       },
       {
+        text: "Flussdelta mit Schilfinseln (Mündung zuletzt)",
+        run: async () => {
+          if (ses.pathPoints.length < 2) return err(ses.player, "Mindestens 2 Punkte setzen.");
+          const c = ses.s.riverDelta;
+          const r = await new Modal("Flussdelta")
+            .slider("width", "Breite des Flusses", 2, 8, 1, c.width)
+            .slider("arms", "Anzahl Arme", 2, 5, 1, c.arms)
+            .slider("spread", "Auffächerung (Blöcke)", 4, 30, 1, c.spread)
+            .show(ses.player);
+          if (!r) return;
+          Object.assign(c, r);
+          markDirty(ses);
+          const { riverDelta } = await import("./terrain.js");
+          riverDelta(ses, c);
+        },
+      },
+      {
         text: "Bach mit Trittsteinen entlang der Punkte (oben anfangen)",
         run: async () => {
           if (ses.pathPoints.length < 2) return err(ses.player, "Mindestens 2 Punkte setzen.");

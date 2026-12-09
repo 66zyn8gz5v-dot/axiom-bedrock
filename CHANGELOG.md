@@ -1,5 +1,14 @@
 # Änderungen
 
+## 0.139.0 – 09.12.2026 (nächtlicher Ausbau: Terraform)
+- **Moränensee mit Findlingen:** neu im Auswahl-Menü – in der Mitte entsteht ein ovaler, türkiser Bergsee (Grund aus
+  Ton, Sand und Prismarin), umschlossen von einem Moränenwall aus Kies, Geröll und Andesit mit Grasflecken. Ringsum
+  und auf dem Wall liegen große, einzelne Felsblöcke aus Granit, Diorit und Andesit mit Moos, einer ragt als Insel aus
+  dem See. Seetiefe und Anzahl Findlinge einstellbar, der See bleibt dicht
+- **Flussdelta mit Schilfinseln:** neu im Pfad-Menü – Punkte vom oberen Lauf bis zur Mündung setzen. Der Fluss folgt
+  dem Boden und fächert sich nach gut der Hälfte in mehrere Arme auf; dazwischen liegen flache Inseln aus Gras,
+  Schlamm und Sand mit Schilf am Wasser. Breite, Anzahl der Arme und Auffächerung einstellbar
+
 ## 0.138.0 – 09.12.2026 (nächtlicher Ausbau: Formen)
 - **Hafenkran:** neue Form – auf die Kaikante zielen und zum Wasser schauen. Es entsteht ein hölzernes Kranhaus aus
   Muster 1 mit Tür zu dir, Fenstern und Pyramidendach aus Muster 2, an der linken Seite ein großes Tretrad mit

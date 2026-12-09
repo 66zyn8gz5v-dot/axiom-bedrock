@@ -422,6 +422,20 @@ export async function selectionMenu(ses) {
       },
     },
     {
+      text: "Moränensee mit Findlingen",
+      run: async () => {
+        const c = ses.s.moraineLake;
+        const r = await new Modal("Moränensee")
+          .slider("depth", "Seetiefe", 2, 10, 1, c.depth)
+          .slider("boulders", "Findlinge", 0, 20, 1, c.boulders)
+          .show(p);
+        if (!r) return;
+        Object.assign(c, r);
+        markDirty(ses);
+        ops.opMoraineLake(ses, c);
+      },
+    },
+    {
       text: "Lavafeld erzeugen",
       run: async () => {
         const c = ses.s.lavaField;

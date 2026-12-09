@@ -2622,6 +2622,110 @@ export function opBarchans(ses, o, wind, rand = Math.random) {
 }
 
 /**
+ * Moränensee mit Findlingen in der Auswahl: in der Mitte ein ovaler, türkiser Bergsee (Grund aus Ton, Sand und
+ * Prismarin), umschlossen von einem Moränenwall aus Kies, Geröll und Andesit mit Grasflecken. Ringsum und auf dem Wall
+ * liegen große, einzelne Felsblöcke (Findlinge) aus Granit, Diorit und Andesit mit Moos obendrauf, einer ragt als
+ * kleine Insel aus dem See.
+ * @param {import("./state.js").Session} ses
+ * @param {{depth:number, boulders:number}} o depth = Seetiefe, boulders = Anzahl Findlinge
+ * @param {() => number} [rand]
+ */
+export function opMoraineLake(ses, o, rand = Math.random) {
+  const sel = need(ses);
+  if (!sel) return;
+  const { min, max } = sel;
+  const sx = max.x - min.x + 1;
+  const sz = max.z - min.z + 1;
+  if (Math.min(sx, sz) < 16) return err(ses.player, "Die Auswahl ist zu klein – mindestens 16 × 16 Blöcke.");
+  const P = (/** @type {string} */ id) => BlockPermutation.resolve(id);
+  const A = air();
+  const cx = (min.x + max.x) / 2;
+  const cz = (min.z + max.z) / 2;
+  const rx = sx / 2 - 5;
+  const rz = sz / 2 - 5;
+  const D = Math.max(2, Math.min(10, o.depth));
+  const seed = rand() * 6.28;
+  /** normierter Abstand zum Seemittelpunkt (1 = Seeufer) */
+  const q = (/** @type {number} */ x, /** @type {number} */ z) => {
+    const a = Math.atan2(z - cz, x - cx);
+    return Math.hypot((x - cx) / rx, (z - cz) / rz) / (1 + 0.1 * Math.sin(3 * a + seed));
+  };
+  const ROCK = ["minecraft:granite", "minecraft:diorite", "minecraft:andesite", "minecraft:stone"];
+  runEdit(ses.player, { label: "Moränensee", region: { min, max } }, function* (es) {
+    /** @type {Map<string, number>} */
+    const G = new Map();
+    let wl = Infinity;
+    for (let x = min.x; x <= max.x; x++)
+      for (let z = min.z; z <= max.z; z++) {
+        const g = groundY(es, x, z, max.y, max.y - min.y);
+        if (g === null) continue;
+        G.set(x + "," + z, g);
+        if (q(x, z) <= 1.15) wl = Math.min(wl, g);
+      }
+    if (wl === Infinity || wl - D - 1 < min.y || wl + 6 > max.y) return err(ses.player, "Die Auswahl braucht mehr Höhe – etwa " + (D + 2) + " Blöcke unter und 6 über dem Boden.");
+    // See und Moränenwall
+    for (const [k, g] of G) {
+      const [x, z] = k.split(",").map(Number);
+      const qq = q(x, z);
+      if (qq <= 1) {
+        const depth = Math.max(1, Math.round(D * (1 - qq * qq)));
+        for (let y = Math.max(g, wl) + 2; y > wl; y--) es.set(x, y, z, A);
+        for (let y = wl - depth + 1; y <= wl; y++) es.set(x, y, z, P("minecraft:water"));
+        const r = hashCell(x, z, 5);
+        es.set(x, wl - depth, z, P(r < 0.4 ? "minecraft:clay" : r < 0.7 ? "minecraft:prismarine" : "minecraft:sand"));
+      } else if (qq <= 1.6) {
+        // Wall: steigt vom Ufer an und fällt nach außen ab
+        const t = (qq - 1) / 0.6;
+        const h = wl + 1 + Math.round(3 * Math.sin(Math.PI * Math.min(1, t * 1.1)));
+        const top = Math.max(g, h);
+        for (let y = g + 1; y <= top; y++) {
+          const r = hashCell(x, y, z);
+          es.set(x, y, z, P(r < 0.5 ? "minecraft:gravel" : r < 0.8 ? "minecraft:cobblestone" : "minecraft:andesite"));
+        }
+        if (top <= g) es.set(x, top, z, P(hashCell(z, x, 7) < 0.5 ? "minecraft:gravel" : "minecraft:grass_block"));
+        else if (hashCell(z, x, 7) < 0.3) es.set(x, top, z, P("minecraft:grass_block"));
+      }
+    }
+    yield;
+    // Findlinge: Ellipsoid-Felsblöcke, oben bemoost
+    /** @type {{x:number, z:number, r:number}[]} */
+    const placed = [];
+    const boulder = (/** @type {number} */ bx, /** @type {number} */ bz, /** @type {number} */ r, /** @type {number} */ baseY) => {
+      const id = ROCK[Math.floor(rand() * ROCK.length)];
+      const R = Math.ceil(r);
+      for (let dx = -R; dx <= R; dx++)
+        for (let dz = -R; dz <= R; dz++) {
+          let topY = -Infinity;
+          for (let dy = -1; dy <= R; dy++) {
+            if ((dx / r) ** 2 + (dz / r) ** 2 + ((dy - r * 0.2) / (r * 0.8)) ** 2 > 1) continue;
+            const x = Math.round(bx) + dx;
+            const z = Math.round(bz) + dz;
+            if (!selContains(sel, x, baseY + dy, z)) continue;
+            es.set(x, baseY + dy, z, P(id));
+            topY = baseY + dy;
+          }
+          if (topY > -Infinity && rand() < 0.5) es.set(Math.round(bx) + dx, topY, Math.round(bz) + dz, P("minecraft:moss_block"));
+        }
+    };
+    // einer als Insel im See
+    boulder(cx + rx * 0.3, cz, 2, wl);
+    placed.push({ x: cx + rx * 0.3, z: cz, r: 2 });
+    for (let tries = 0; tries < o.boulders * 12 && placed.length < o.boulders + 1; tries++) {
+      const x = min.x + 2 + rand() * (sx - 4);
+      const z = min.z + 2 + rand() * (sz - 4);
+      if (q(x, z) < 1.05) continue;
+      const r = 1.5 + rand() * 1.5;
+      if (!placed.every((p) => Math.hypot(p.x - x, p.z - z) > p.r + r + 1)) continue;
+      const g = groundY(es, Math.round(x), Math.round(z), max.y, max.y - min.y);
+      if (g === null || g + r + 1 > max.y) continue;
+      placed.push({ x, z, r });
+      boulder(x, z, r, g + 1);
+      yield;
+    }
+  });
+}
+
+/**
  * Lavafeld in der Auswahl: ein erkaltetes, buckliges Lavafeld aus Basalt, Schwarzstein und glattem Basalt, durchzogen
  * von glühenden Rissen aus Magma in einem Vieleck-Muster, dazu kleine Lavatümpel. Die Auswahl wird neu gefüllt.
  * @param {import("./state.js").Session} ses

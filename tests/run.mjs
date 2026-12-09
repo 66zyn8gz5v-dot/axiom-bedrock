@@ -1744,6 +1744,33 @@ console.log("Schlucht mit Felsbogen");
   dim.blocks.clear();
 }
 
+console.log("Flussdelta");
+{
+  const { riverDelta } = await import("../packs/AxiomBP/scripts/tools/terrain.js");
+  const id = (x, y, z) => dim._get(x, y, z).type.id;
+  dim.blocks.clear();
+  ses.pathPoints = [];
+  riverDelta(ses, { width: 4, arms: 3, spread: 10 });
+  check(player.messages.at(-1).includes("Pfad"), "Flussdelta: ohne Punkte kommt ein Hinweis");
+  ses.pathPoints = [{ x: -20, y: 65, z: 0 }, { x: 20, y: 65, z: 0 }];
+  await roundTrip("Flussdelta", () => riverDelta(ses, { width: 4, arms: 3, spread: 10 }));
+  riverDelta(ses, { width: 4, arms: 3, spread: 10 });
+  await drain();
+  const m = {};
+  let leak = 0;
+  for (const [k, p] of dim.blocks) {
+    m[p.type.id] = (m[p.type.id] ?? 0) + 1;
+    if (p.type.id !== "minecraft:water") continue;
+    const [x, y, z] = k.split(",").map(Number);
+    for (const [ox, oz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (id(x + ox, y, z + oz) === "minecraft:air") leak++;
+  }
+  check(id(-15, 64, 0) === "minecraft:water" && id(-15, 64, 5) !== "minecraft:water" && id(20, 64, 10) === "minecraft:water" && id(20, 64, -10) === "minecraft:water" && id(20, 64, 0) === "minecraft:water", "Flussdelta: ein Fluss, der sich in drei Arme auffächert");
+  check(id(20, 64, 5) !== "minecraft:water" && id(20, 65, 5) !== "minecraft:water" && (m["minecraft:reeds"] ?? 0) > 5 && leak === 0, "Flussdelta: Inseln mit Schilf zwischen den Armen, dicht (" + leak + ")");
+  await undo();
+  ses.pathPoints = [];
+  dim.blocks.clear();
+}
+
 console.log("Fjord");
 {
   const { fjord } = await import("../packs/AxiomBP/scripts/tools/terrain.js");
@@ -2350,6 +2377,36 @@ console.log("Sicheldünen");
     }
   check(plain > 1000 && maxH >= 3 && id(0, 65, 0) === "minecraft:sand" && id(0, 62, 0) === "minecraft:sandstone", "Sicheldünen: Dünen auf flacher Sandebene (" + maxH + ")");
   check(lee > windward && lee > 5, "Sicheldünen: steile Rutschfläche auf der windabgewandten Seite (" + lee + "/" + windward + ")");
+  await undo();
+  ses.sel = undefined;
+  dim.blocks.clear();
+}
+
+console.log("Moränensee");
+{
+  dim.blocks.clear();
+  const id = (x, y, z) => dim._get(x, y, z).type.id;
+  let seed = 149;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  ses.sel = boxSel(dim.id, { x: 0, y: 56, z: 0 }, { x: 31, y: 76, z: 31 });
+  await roundTrip("Moränensee", () => ops.opMoraineLake(ses, { depth: 5, boulders: 6 }, rnd));
+  ops.opMoraineLake(ses, { depth: 5, boulders: 6 }, rnd);
+  await drain();
+  const m = {};
+  let leak = 0;
+  let wall = 0;
+  let outside = 0;
+  for (const [k, p] of dim.blocks) {
+    const [x, y, z] = k.split(",").map(Number);
+    m[p.type.id] = (m[p.type.id] ?? 0) + 1;
+    if (x < 0 || x > 31 || z < 0 || z > 31 || y < 56 || y > 76) outside++;
+    if (y >= 66 && /gravel|cobblestone|andesite/.test(p.type.id)) wall++;
+    if (p.type.id === "minecraft:water") for (const [ox, oz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (id(x + ox, y, z + oz) === "minecraft:air") leak++;
+  }
+  const L = (s) => m["minecraft:" + s] ?? 0;
+  check(id(13, 64, 15) === "minecraft:water" && id(13, 60, 15) === "minecraft:water" && ["minecraft:clay", "minecraft:prismarine", "minecraft:sand"].includes(id(13, 59, 15)) && leak === 0, "Moränensee: tiefer, türkiser See, dicht (" + leak + ")");
+  check(wall > 60 && outside === 0, "Moränensee: Moränenwall aus Geröll (" + wall + ")");
+  check(L("granite") + L("diorite") > 15 && L("moss_block") > 5, "Moränensee: bemooste Findlinge (" + (L("granite") + L("diorite")) + ")");
   await undo();
   ses.sel = undefined;
   dim.blocks.clear();
