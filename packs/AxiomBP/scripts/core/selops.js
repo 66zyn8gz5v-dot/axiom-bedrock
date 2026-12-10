@@ -8,7 +8,8 @@ import { copySelection, freeClip, getClip, pasteClip, rotatedSize } from "./clip
 import { err, fmtNum, msg } from "./util.js";
 import { v, vmax, vmin } from "./vec.js";
 import { fbm } from "./noise.js";
-import { groundY, MESA_BANDS, STAIR_DIRS, surfaceFor } from "../tools/terrain.js";
+import { brookGen, FLOWER_SETS, groundY, MESA_BANDS, STAIR_DIRS, surfaceFor } from "../tools/terrain.js";
+import { samplePath } from "../tools/path.js";
 
 /** @param {import("./state.js").Session} ses */
 function need(ses) {
@@ -1793,7 +1794,7 @@ export function opBayou(ses, o, rand = Math.random) {
     /** Inseln: Rauschen über der Schwelle; Rand der Auswahl immer Ufer */
     const island = (/** @type {number} */ x, /** @type {number} */ z) => {
       if (x === min.x || x === max.x || z === min.z || z === max.z) return true;
-      return fbm(x / 9 + seed, 0.3, z / 9, 2) > 0.62;
+      return fbm(x / 9 + seed, 0.3, z / 9, 2) > 0.2; // ca. 15 % Inseln
     };
     /** @type {{x:number, z:number}[]} */
     const islands = [];
@@ -1809,7 +1810,7 @@ export function opBayou(ses, o, rand = Math.random) {
         if (wl + 1 < g) for (let y = wl + 2; y <= g; y++) es.set(x, y, z, A);
         if (!(x === min.x || x === max.x || z === min.z || z === max.z)) islands.push({ x, z });
       } else {
-        const depth = fbm(x / 5, 0.9, z / 5 + seed, 1) > 0.5 ? 2 : 1;
+        const depth = fbm(x / 5, 0.9, z / 5 + seed, 1) > 0.1 ? 2 : 1;
         es.set(x, wl + 1, z, A);
         for (let y = wl - depth + 1; y <= wl; y++) es.set(x, y, z, P("minecraft:water"));
         es.set(x, wl - depth, z, P(rand() < 0.7 ? "minecraft:mud" : "minecraft:clay"));
@@ -2721,6 +2722,142 @@ export function opMoraineLake(ses, o, rand = Math.random) {
       placed.push({ x, z, r });
       boulder(x, z, r, g + 1);
       yield;
+    }
+  });
+}
+
+/**
+ * Bergwiese mit Almhütte in der Auswahl (am besten an einem Hang): auf dem vorhandenen Boden wächst eine Bergwiese mit
+ * Gras und Blumengruppen (Kornblumen, Margeriten, Glockenblumen …), dazwischen kleine Findlinge. Vom höchsten Punkt
+ * der Auswahl fließt ein schmaler Bach zum tiefsten, und auf einem eingeebneten Platz seitlich davon steht eine kleine
+ * Almhütte aus Fichtenstämmen mit Satteldach, Tür, Fenster und Bank davor.
+ * @param {import("./state.js").Session} ses
+ * @param {{flowers:number, brook:boolean}} o flowers = Blumen in %, brook = Bach anlegen
+ * @param {() => number} [rand]
+ */
+export function opAlpineMeadow(ses, o, rand = Math.random) {
+  const sel = need(ses);
+  if (!sel) return;
+  const { min, max } = sel;
+  const sx = max.x - min.x + 1;
+  const sz = max.z - min.z + 1;
+  if (Math.min(sx, sz) < 24) return err(ses.player, "Die Auswahl ist zu klein – mindestens 24 × 24 Blöcke.");
+  /** @type {Map<string, BlockPermutation>} */
+  const cache = new Map();
+  const P = (/** @type {string} */ id, /** @type {Record<string, any>} */ st = {}) => {
+    const k = id + JSON.stringify(st);
+    let p = cache.get(k);
+    if (!p) {
+      try {
+        p = BlockPermutation.resolve(id, st);
+      } catch {
+        p = BlockPermutation.resolve(id);
+      }
+      cache.set(k, p);
+    }
+    return p;
+  };
+  const FLOWERS = FLOWER_SETS.high.concat(FLOWER_SETS.mid);
+  const A = air();
+  const seed = Math.floor(rand() * 100000);
+  runEdit(ses.player, { label: "Bergwiese", region: { min, max } }, function* (es) {
+    /** @type {Map<string, number>} */
+    const G = new Map();
+    let hi = { x: 0, z: 0, g: -Infinity };
+    let lo = { x: 0, z: 0, g: Infinity };
+    for (let x = min.x; x <= max.x; x++)
+      for (let z = min.z; z <= max.z; z++) {
+        const g = groundY(es, x, z, max.y, max.y - min.y);
+        if (g === null || g >= max.y - 6) continue;
+        G.set(x + "," + z, g);
+        const edge = x === min.x || x === max.x || z === min.z || z === max.z;
+        if (edge && g > hi.g) hi = { x, z, g };
+        if (edge && g < lo.g) lo = { x, z, g };
+      }
+    if (!G.size) return;
+    // Wiese mit Blumengruppen
+    for (const [k, g] of G) {
+      const [x, z] = k.split(",").map(Number);
+      es.set(x, g, z, P("minecraft:grass_block"));
+      const above = es.id(x, g + 1, z);
+      if (above !== "minecraft:air" && !(above && isSolidId(above))) es.set(x, g + 1, z, A);
+      const patch = fbm(x / 5 + seed, 0.2, z / 5, 2);
+      const r = rand();
+      if (patch > 0.1 && r * 100 < o.flowers) es.set(x, g + 1, z, P(FLOWERS[Math.floor(hashCell(Math.floor(x / 4), Math.floor(z / 4), seed) * FLOWERS.length)]));
+      else if (r < 0.3) es.set(x, g + 1, z, P("minecraft:short_grass"));
+    }
+    yield;
+    // Hütte: seitlich neben der Bachlinie (vom höchsten zum tiefsten Randpunkt), damit der Bach an ihr vorbeifließt
+    const cx = (min.x + max.x) / 2;
+    const cz = (min.z + max.z) / 2;
+    const bl = Math.hypot(lo.x - hi.x, lo.z - hi.z);
+    const px = bl ? -(lo.z - hi.z) / bl : 1;
+    const pz = bl ? (lo.x - hi.x) / bl : 0;
+    const off = Math.min(sx, sz) * 0.3;
+    const hx = Math.round(cx + px * off);
+    const hz = Math.round(cz + pz * off);
+    const hg = G.get(hx + "," + hz) ?? Math.round((hi.g + lo.g) / 2);
+    const logX = P("minecraft:spruce_log", { pillar_axis: "x" });
+    const logZ = P("minecraft:spruce_log", { pillar_axis: "z" });
+    const logY = P("minecraft:spruce_log");
+    const roof = P("minecraft:dark_oak_planks");
+    for (let dx = -4; dx <= 4; dx++)
+      for (let dz = -4; dz <= 4; dz++) {
+        const x = hx + dx;
+        const z = hz + dz;
+        if (!selContains(sel, x, hg, z)) continue;
+        const g = G.get(x + "," + z) ?? hg;
+        for (let y = g + 1; y <= hg; y++) es.set(x, y, z, P("minecraft:dirt"));
+        for (let y = hg + 1; y <= Math.max(g, hg) + 1; y++) es.set(x, y, z, A);
+        es.set(x, hg, z, P(Math.abs(dx) <= 3 && Math.abs(dz) <= 2 ? "minecraft:cobblestone" : "minecraft:grass_block"));
+        G.set(x + "," + z, hg);
+      }
+    for (let dx = -3; dx <= 3; dx++)
+      for (let dz = -2; dz <= 2; dz++) {
+        const ex = Math.abs(dx) === 3;
+        const ez = Math.abs(dz) === 2;
+        for (let y = 1; y <= 3; y++) {
+          let b = A;
+          if (ex && ez) b = logY;
+          else if (ez) b = logX;
+          else if (ex) b = logZ;
+          if (dz === 2 && dx === 0 && y <= 2) b = A; // Tür (Richtung +z)
+          if (y === 2 && ez && dx === -2) b = P("minecraft:glass_pane");
+          es.set(hx + dx, hg + y, hz + dz, b);
+        }
+      }
+    for (let k = 0; k <= 3; k++)
+      for (let dx = -4; dx <= 4; dx++)
+        for (let dz = -3 + k; dz <= 3 - k; dz++) {
+          const y = hg + 4 + k;
+          if (Math.abs(dz) === 3 - k) es.set(hx + dx, y, hz + dz, roof);
+          else if (Math.abs(dx) === 3) es.set(hx + dx, y, hz + dz, logZ);
+          else if (Math.abs(dx) < 3) es.set(hx + dx, y, hz + dz, A);
+        }
+    es.set(hx + 2, hg + 1, hz + 3, P("minecraft:spruce_stairs")); // Bank vor der Hütte
+    yield;
+    // Findlinge
+    for (let i = 0; i < Math.round((sx * sz) / 120); i++) {
+      const x = min.x + 1 + Math.floor(rand() * (sx - 2));
+      const z = min.z + 1 + Math.floor(rand() * (sz - 2));
+      if (Math.abs(x - hx) <= 5 && Math.abs(z - hz) <= 5) continue;
+      const g = G.get(x + "," + z);
+      if (g === undefined) continue;
+      const id = rand() < 0.5 ? "minecraft:mossy_cobblestone" : "minecraft:andesite";
+      es.set(x, g + 1, z, P(id));
+      if (rand() < 0.5) es.set(x + 1, g + 1, z, P("minecraft:cobblestone"));
+    }
+    // Bach vom höchsten zum tiefsten Randpunkt, um die Hütte herum
+    if (o.brook !== false && hi.g - lo.g >= 0) {
+      const mid = { x: Math.round(cx), y: Math.round((hi.g + lo.g) / 2) + 1, z: Math.round(cz) };
+      // Endpunkte 5 Blöcke nach innen ziehen, damit der Bach samt Ufer in der Auswahl bleibt (Rückgängig)
+      const inner = (/** @type {number} */ v, /** @type {number} */ a, /** @type {number} */ b) => Math.max(a + 5, Math.min(b - 5, v));
+      const pts = [
+        { x: inner(hi.x, min.x, max.x), y: hi.g + 1, z: inner(hi.z, min.z, max.z) },
+        { x: inner(mid.x, min.x, max.x), y: mid.y, z: inner(mid.z, min.z, max.z) },
+        { x: inner(lo.x, min.x, max.x), y: lo.g + 1, z: inner(lo.z, min.z, max.z) },
+      ];
+      yield* brookGen(es, samplePath(pts, true), { stones: 12, reeds: 0 }, 0.6, seed);
     }
   });
 }

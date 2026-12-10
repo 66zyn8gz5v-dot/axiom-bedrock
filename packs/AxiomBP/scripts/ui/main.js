@@ -436,6 +436,20 @@ export async function selectionMenu(ses) {
       },
     },
     {
+      text: "Bergwiese mit Almhütte",
+      run: async () => {
+        const c = ses.s.alpineMeadow;
+        const r = await new Modal("Bergwiese")
+          .slider("flowers", "Blumen in %", 0, 100, 10, c.flowers)
+          .toggle("brook", "Bach anlegen", c.brook)
+          .show(p);
+        if (!r) return;
+        Object.assign(c, r);
+        markDirty(ses);
+        ops.opAlpineMeadow(ses, c);
+      },
+    },
+    {
       text: "Lavafeld erzeugen",
       run: async () => {
         const c = ses.s.lavaField;

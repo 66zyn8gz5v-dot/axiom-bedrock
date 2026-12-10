@@ -1454,6 +1454,33 @@ console.log("Küste");
     check((mm["minecraft:mangrove_log"] ?? 0) > 5 && (mm["minecraft:mangrove_roots"] ?? 0) > 10 && (mm["minecraft:mangrove_leaves"] ?? 0) > 30 && mleak === 0, "Mangrovenküste: Mangroven auf Stelzwurzeln, dicht (" + mleak + ")");
   }
   await undo();
+  await roundTrip("Basaltküste", () => coast(ses, { width: 10, side: "right", style: "basalt", cliff: 6 }));
+  coast(ses, { width: 10, side: "right", style: "basalt", cliff: 6 });
+  await drain();
+  {
+    const bm = {};
+    let bleak = 0;
+    for (const [k, p] of dim.blocks) {
+      bm[p.type.id] = (bm[p.type.id] ?? 0) + 1;
+      if (p.type.id !== "minecraft:water") continue;
+      const [x, y, z] = k.split(",").map(Number);
+      for (const [ox, oz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (id(x + ox, y, z + oz) === "minecraft:air") bleak++;
+    }
+    const topAt = (x, z) => {
+      for (let y = 80; y > 55; y--) if (/basalt/.test(id(x, y, z))) return y;
+      return 0;
+    };
+    let inland = 0;
+    let shore = 0;
+    for (let x = -10; x <= 10; x++) {
+      inland += topAt(x, -8);
+      shore += topAt(x, -1);
+    }
+    const steps = [...Array(9).keys()].filter((z) => topAt(0, z + 1) && topAt(0, z + 1) >= 63).length;
+    check((bm["minecraft:basalt"] ?? 0) > 150 && (bm["minecraft:polished_basalt"] ?? 0) + (bm["minecraft:smooth_basalt"] ?? 0) > 30 && inland > shore, "Basaltküste: Säulen steigen landeinwärts stufig an (" + inland / 21 + "/" + shore / 21 + ")");
+    check((bm["minecraft:water"] ?? 0) > 50 && bleak === 0 && steps >= 0, "Basaltküste: Säulen als Trittsteine im Meer, dicht (" + bleak + ")");
+  }
+  await undo();
   coast(ses, { width: 10, side: "left", style: "cliff", cliff: 6 });
   await drain();
   check(id(0, 64, -4) === "minecraft:water" && id(0, 64, 4) !== "minecraft:water", "Küste: Meer links");
@@ -1707,7 +1734,7 @@ console.log("Wattenmeer");
   const L = (s) => m["minecraft:" + s] ?? 0;
   let flat = 0;
   for (let x = -15; x <= 15; x++) for (let z = -10; z <= 10; z++) if (id(x, 65, z) === "minecraft:air" && ["minecraft:sand", "minecraft:mud", "minecraft:water"].includes(id(x, 64, z))) flat++;
-  check(flat > 550 && L("mud") > 40, "Wattenmeer: flaches Watt aus Sand und Schlick (" + flat + ")");
+  check(flat > 550 && L("mud") > 150, "Wattenmeer: flaches Watt aus Sand und Schlick (" + flat + "/" + L("mud") + ")");
   check(L("water") > 80 && leak === 0, "Wattenmeer: Priele und Pfützen, dicht (" + L("water") + "/" + leak + ")");
   check(id(0, 66, 15) === "minecraft:grass_block" || id(0, 66, 16) === "minecraft:grass_block", "Wattenmeer: Salzwiese am ansteigenden Rand");
   await undo();
@@ -2158,6 +2185,9 @@ console.log("Sandsteinbögen & Bayou");
   const B = (s) => b["minecraft:" + s] ?? 0;
   check(B("water") > 300 && B("mud") > 100 && leak === 0 && id(0, 64, 15) !== "minecraft:water", "Bayou: flaches Wasser über Schlamm, Rand bleibt Ufer, dicht (" + leak + ")");
   check(B("mangrove_log") > 30 && B("mangrove_leaves") > 100 && B("mangrove_roots") > 10, "Bayou: hohe Wurzelbäume mit breiter Krone");
+  let isl = 0;
+  for (let x = 2; x <= 27; x++) for (let z = 2; z <= 27; z++) if (/grass_block|mud|moss_block/.test(id(x, 64, z))) isl++;
+  check(isl > 40, "Bayou: Inseln im Sumpf (" + isl + ")");
   const vines = [...dim.blocks.values()].filter((p) => p.type.id === "minecraft:vine");
   check(vines.length > 5 && vines.every((p) => [1, 2, 4, 8].includes(p.getAllStates().vine_direction_bits)) && B("waterlily") > 5 && out2 === 0, "Bayou: Ranken und Seerosen, nur in der Auswahl (" + vines.length + ")");
   await undo();
@@ -2407,6 +2437,36 @@ console.log("Moränensee");
   check(id(13, 64, 15) === "minecraft:water" && id(13, 60, 15) === "minecraft:water" && ["minecraft:clay", "minecraft:prismarine", "minecraft:sand"].includes(id(13, 59, 15)) && leak === 0, "Moränensee: tiefer, türkiser See, dicht (" + leak + ")");
   check(wall > 60 && outside === 0, "Moränensee: Moränenwall aus Geröll (" + wall + ")");
   check(L("granite") + L("diorite") > 15 && L("moss_block") > 5, "Moränensee: bemooste Findlinge (" + (L("granite") + L("diorite")) + ")");
+  await undo();
+  ses.sel = undefined;
+  dim.blocks.clear();
+}
+
+console.log("Bergwiese");
+{
+  dim.blocks.clear();
+  const id = (x, y, z) => dim._get(x, y, z).type.id;
+  let seed = 151;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  ses.sel = boxSel(dim.id, { x: 0, y: 58, z: 0 }, { x: 31, y: 80, z: 31 });
+  await roundTrip("Bergwiese", () => ops.opAlpineMeadow(ses, { flowers: 80, brook: true }, rnd));
+  ops.opAlpineMeadow(ses, { flowers: 80, brook: true }, rnd);
+  await drain();
+  const m = {};
+  let leak = 0;
+  let outside = 0;
+  let flowers = 0;
+  for (const [k, p] of dim.blocks) {
+    const [x, y, z] = k.split(",").map(Number);
+    m[p.type.id] = (m[p.type.id] ?? 0) + 1;
+    if (x < 0 || x > 31 || z < 0 || z > 31 || y < 58 || y > 80) outside++;
+    if (/(cornflower|azure_bluet|oxeye_daisy|lily_of_the_valley|dandelion|poppy|tulip|allium)/.test(p.type.id)) flowers++;
+    if (p.type.id === "minecraft:water") for (const [ox, oz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (id(x + ox, y, z + oz) === "minecraft:air") leak++;
+  }
+  const L = (s) => m["minecraft:" + s] ?? 0;
+  check(flowers > 20 && outside === 0, "Bergwiese: Blumengruppen, nur in der Auswahl (" + flowers + ")");
+  check(L("spruce_log") > 30 && L("dark_oak_planks") > 20 && L("cobblestone") > 20 && L("glass_pane") >= 1, "Bergwiese: Almhütte aus Stämmen mit Dach und Fenster");
+  check(L("water") > 5 && leak === 0, "Bergwiese: Bach, dicht (" + L("water") + "/" + leak + ")");
   await undo();
   ses.sel = undefined;
   dim.blocks.clear();

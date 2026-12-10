@@ -1,5 +1,16 @@
 # Änderungen
 
+## 0.141.0 – 10.12.2026 (nächtlicher Ausbau: Terraform)
+- **Basaltküste:** neuer Stil im Pfad-Menü „Küste entlang der Punkte“. Hinter der Uferlinie stehen sechseckige
+  Basaltsäulen (oben poliert), die landeinwärts stufig ansteigen und mit Fugen dazwischen; zum Meer hin reichen
+  einzelne Säulen als Trittsteine ins Wasser, manche knapp unter der Oberfläche. Die Küste bleibt dicht
+- **Bergwiese mit Almhütte:** neu im Auswahl-Menü (am besten an einem Hang, mindestens 24 × 24). Auf dem vorhandenen
+  Boden wächst eine Bergwiese mit Blumengruppen und kleinen Findlingen, vom höchsten zum tiefsten Randpunkt fließt ein
+  schmaler Bach mit Trittsteinen, und seitlich davon steht auf einem eingeebneten Platz eine Almhütte aus
+  Fichtenstämmen mit Satteldach, Fenster und Bank. Blumen und Bach einstellbar
+- Sumpf-Bayou bekommt jetzt wirklich Inseln und tiefere Stellen, das Wattenmeer mehr Schlickflächen (die Schwellen
+  für das Rauschen waren zu hoch gewählt)
+
 ## 0.140.0 – 10.12.2026 (nächtlicher Ausbau: Formen)
 - **Arkadenhof mit Brunnen:** neue Form – eine Box-Auswahl aufziehen (mindestens 13×13 und 10 hoch), dann benutzen.
   Es entsteht ein zweistöckiger Innenhof wie in einem Palast: ringsum eine Außenmauer aus Muster 1, davor ein

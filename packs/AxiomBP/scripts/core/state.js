@@ -108,6 +108,7 @@ export function defaultSettings() {
     earthPillars: { count: 10, height: 12 },
     barchans: { count: 5, size: 10 },
     moraineLake: { depth: 5, boulders: 8 },
+    alpineMeadow: { flowers: 60, brook: true },
     landscape: { scale: 32, relief: 80, sea: 30, octaves: 4 },
     paste: { air: true, rotation: 0, mirror: "None", entities: false, offsetY: 0 },
     bulldozer: { radius: 0 },

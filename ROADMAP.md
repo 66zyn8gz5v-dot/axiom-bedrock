@@ -185,8 +185,10 @@ Zwei Ausbau-Runden pro Nacht: 23 Uhr Terraform, 0 Uhr Formen. Die Punkte werden 
 - [x] **Schlucht mit Felsbogen** (v0.137): gebänderte Schlucht mit Fluss und natürlichem Felsbogen in der Mitte
 - [x] **Moränensee mit Findlingen** (v0.139): türkiser See mit Geröllwall und bemoosten Findlingen
 - [x] **Flussdelta mit Schilfinseln** (v0.139): Fluss, der sich in mehrere Arme mit Schilfinseln auffächert
-- [ ] **Basaltküste mit Säulen-Treppe**: Küste entlang der Pfad-Punkte aus sechseckigen Basaltsäulen, die stufig ins Meer abfallen
-- [ ] **Bergwiese mit Almhütte**: sanfter Hang mit Blumen, Findlingen, kleinem Bach und einer Hütte in einer Auswahl
+- [x] **Basaltküste mit Säulen-Treppe** (v0.141): neuer Küsten-Stil aus sechseckigen Basaltsäulen
+- [x] **Bergwiese mit Almhütte** (v0.141): Blumenwiese, Findlinge, Bach und Almhütte in einer Auswahl
+- [ ] **Kalksteinhöhle mit Sinterbecken**: Höhle in einer Auswahl mit terrassenförmigen Sinterbecken (Kalzit) und Tropfsteinen
+- [ ] **Wanderdüne am Waldrand**: Düne, die in einen Wald hineinwandert, mit halb begrabenen Bäumen (Auswahl, Wind = Blickrichtung)
 
 ### Formen (Figuren) vertiefen
 - [x] **Vorschau vor dem Setzen** (v0.20): Partikel-Umriss der Form am Blickziel, erst der nächste Klick setzt sie

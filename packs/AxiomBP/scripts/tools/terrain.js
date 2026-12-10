@@ -957,6 +957,24 @@ function lake(ses, t) {
 }
 
 /**
+ * Sechseck-Zelle (axiale Koordinaten) für eine Spalte.
+ * @param {number} x @param {number} z @param {number} size
+ */
+function hexCell(x, z, size) {
+  const q = ((2 / 3) * x) / size;
+  const r = ((-1 / 3) * x + (Math.sqrt(3) / 3) * z) / size;
+  let cx = Math.round(q);
+  let cz = Math.round(r);
+  const cy = Math.round(-q - r);
+  const dx = Math.abs(cx - q);
+  const dz = Math.abs(cz - r);
+  const dy = Math.abs(cy + q + r);
+  if (dx > dz && dx > dy) cx = -cz - cy;
+  else if (dz > dy) cz = -cx - cy;
+  return { q: cx, r: cz };
+}
+
+/**
  * Küste entlang der Pfad-Punkte: die Punkte sind die Uferlinie. Auf der Meeresseite wird das Wasser nach außen
  * tiefer (Sand, weiter draußen Kies), auf der Landseite entsteht ein flacher Sandstrand, eine Felsklippe oder
  * ein Strand mit Dünengürtel (Sandhügel mit Strandhafer).
@@ -969,7 +987,7 @@ export function coast(ses, o) {
   const sea = Math.round(samples.reduce((a, p) => a + p.y, 0) / samples.length) - 1;
   const W = Math.max(3, o.width);
   const DW = 8; // Breite des Dünengürtels hinter dem Strand
-  const beach = o.style === "cliff" ? 2 : o.style === "dunes" ? 4 + DW : 4; // Mangroven: 4 wie Strand
+  const beach = o.style === "cliff" ? 2 : o.style === "dunes" ? 4 + DW : o.style === "basalt" ? 10 : 4; // Mangroven: 4 wie Strand
   const duneH = Math.max(2, Math.min(8, Math.ceil(o.cliff / 2)));
   const seed = Math.random() * 6.28;
   const sign = o.side === "left" ? -1 : 1;
@@ -978,6 +996,9 @@ export function coast(ses, o) {
   const min = v(Math.floor(Math.min(...xs)) - W - beach, 0, Math.floor(Math.min(...zs)) - W - beach);
   const max = v(Math.ceil(Math.max(...xs)) + W + beach, 0, Math.ceil(Math.max(...zs)) + W + beach);
   const mSeed = Math.floor(Math.random() * 100000);
+  /** @type {Map<string, number>} Höhe je Basaltsäule */
+  const basaltH = new Map();
+  const basaltP = BlockPermutation.resolve("minecraft:basalt");
   runEdit(ses.player, { label: "Küste" }, function* (es) {
     const Wt = permOf("minecraft:water");
     const A = air();
@@ -1009,7 +1030,36 @@ export function coast(ses, o) {
         const g = groundY(es, x, z, sea + 24, 48);
         if (g === null) continue;
         const top = es.id(x, g, z);
-        if (o.style === "mangrove" && s >= -4) {
+        if (o.style === "basalt") {
+          // Basaltküste: sechseckige Säulen, die zum Meer hin stufig abfallen und als Trittsteine ins Wasser reichen
+          const cell = hexCell(x, z, 1.6);
+          const ck = cell.q + "," + cell.r;
+          let ch = basaltH.get(ck);
+          if (ch === undefined) {
+            const j = hash01(cell.q, cell.r, mSeed + 5);
+            if (s < 0) ch = Math.min(sea + 8, sea + 1 + Math.floor(-s / 1.6) + (j < 0.3 ? 1 : 0));
+            else ch = s < W * 0.55 && j < 0.55 ? sea + 1 - Math.floor(s / 1.5) - (j < 0.2 ? 1 : 0) : -Infinity;
+            basaltH.set(ck, ch);
+          }
+          // Fugen zwischen den Säulen eine Stufe tiefer
+          const n1 = hexCell(x + 1, z, 1.6);
+          const n2 = hexCell(x, z + 1, 1.6);
+          const seam = (n1.q !== cell.q || n1.r !== cell.r || n2.q !== cell.q || n2.r !== cell.r) && ch > sea + 1;
+          const bedS = Math.min(g, sea - 1 - Math.min(5, Math.floor(Math.max(0, s) / 2)));
+          if (ch === -Infinity) {
+            // offenes Wasser
+            for (let y = Math.max(g, sea) + 2; y > sea; y--) es.set(x, y, z, A);
+            for (let y = bedS + 1; y <= sea; y++) es.set(x, y, z, Wt);
+            if (bedS < g || NATURAL.test(es.id(x, bedS, z) ?? "")) es.set(x, bedS, z, permOf("minecraft:gravel"));
+          } else {
+            const h = seam ? ch - 1 : ch;
+            const from = Math.min(g, bedS);
+            for (let y = from; y <= h; y++) es.set(x, y, z, basaltP);
+            if (h >= from) es.set(x, h, z, permOf(hash01(x, z, mSeed + 6) < 0.7 ? "minecraft:polished_basalt" : "minecraft:smooth_basalt"));
+            for (let y = h + 1; y <= sea; y++) es.set(x, y, z, Wt); // untergetauchte Säulen
+            for (let y = Math.max(h, sea) + 1; y <= Math.max(g, sea) + 2; y++) es.set(x, y, z, A);
+          }
+        } else if (o.style === "mangrove" && s >= -4) {
           // Mangrovenküste: flaches Schlammwasser (1–2 tief) und Schlammbänke an Land
           if (s >= 0) {
             const bed = Math.min(g, sea - 1 - (s > 2 ? 1 : 0));
@@ -1523,7 +1573,7 @@ export function brook(ses, o) {
  * @param {number} R halbe Breite
  * @param {number} seed
  */
-function* brookGen(es, samples, o, R, seed) {
+export function* brookGen(es, samples, o, R, seed) {
   // Wasserspiegel je Abtastpunkt: Bodenhöhe, aber nie höher als weiter oben
   /** @type {number[]} */
   const lvl = [];
@@ -2122,7 +2172,7 @@ export function mudflats(ses, o) {
       // Watt: flach auf Höhe wl
       for (let y = Math.max(g, wl) + 2; y > wl; y--) es.set(x, y, z, A);
       for (let y = Math.min(g, wl) + 1; y <= wl; y++) es.set(x, y, z, permOf("minecraft:sand"));
-      const mudZone = fbm(x / 7 + seed, 0.4, z / 7, 2) > 0.5;
+      const mudZone = fbm(x / 7 + seed, 0.4, z / 7, 2) > 0; // etwa die Hälfte Schlick
       es.set(x, wl, z, permOf(mudZone ? "minecraft:mud" : "minecraft:sand"));
       es.set(x, wl - 1, z, permOf(mudZone ? "minecraft:mud" : "minecraft:sand"));
       // Hauptpriel: schlängelt sich um die Mittellinie
