@@ -5565,6 +5565,47 @@ console.log("Arkadenhof & Observatorium");
   dim.blocks.clear();
 }
 
+console.log("Wassertor & Weinkeller");
+{
+  dim.blocks.clear();
+  const oldP = ses.s.pattern;
+  const oldP2 = ses.s.pattern2;
+  const oldView = player.view;
+  player.view = { x: 0, y: 0, z: 1 };
+  ses.s.pattern = parsePattern("stone_bricks");
+  ses.s.pattern2 = parsePattern("polished_andesite");
+  const id = (x, y, z) => dim._get(x, y, z).type.id;
+  const S = "minecraft:stone_bricks";
+  Object.assign(ses.s.shape, { type: "watergate", rx: 6, ry: 4, rz: 4, anchor: "center" });
+  await roundTrip("Wassertor", () => use("axiom:shape", G));
+  await use("axiom:shape", G);
+  check(id(0, 63, -7) === "minecraft:water" && id(0, 64, -7) === "minecraft:water" && id(0, 62, -7) === "minecraft:gravel" && id(3, 64, -7) === S && id(0, 64, 9) === S && id(0, 65, -7) === "minecraft:air", "Wassertor: gegrabener Fluss mit gemauerten Ufern");
+  check(id(4, 66, 0) === S && id(0, 65, 0) === "minecraft:air" && id(0, 69, 0) === "minecraft:air" && id(0, 70, 0) === S && id(2, 68, 1) === S && id(1, 68, 1) === "minecraft:air", "Wassertor: Torhaus mit Rundbogen über dem Fluss");
+  check(id(0, 63, -1) === "minecraft:iron_bars" && id(0, 64, -1) === "minecraft:iron_bars" && id(1, 66, -1) === "minecraft:iron_bars" && id(0, 69, -1) === "minecraft:iron_bars", "Wassertor: Fallgitter bis ins Wasser");
+  check(id(-5, 76, 1) === S && id(-6, 77, 0) === S && id(0, 73, 2) === S && id(1, 73, 2) === "minecraft:air", "Wassertor: Ecktürme und Zinnen");
+  let leak = 0;
+  for (const [k, p] of dim.blocks) {
+    if (p.type.id !== "minecraft:water") continue;
+    const [x, y, z] = k.split(",").map(Number);
+    for (const [ox, oz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (id(x + ox, y, z + oz) === "minecraft:air") leak++;
+  }
+  check(leak === 0, "Wassertor: Fluss dicht");
+  await undo();
+  dim.blocks.clear();
+  Object.assign(ses.s.shape, { type: "winecellar", rx: 4, ry: 4, rz: 3 });
+  await roundTrip("Weinkeller", () => use("axiom:shape", G));
+  await use("axiom:shape", G);
+  check(id(0, 59, 3) === "minecraft:air" && id(0, 62, 3) === "minecraft:air" && id(0, 63, 3) === S && id(2, 62, 3) === S && id(0, 58, 3) === "minecraft:polished_andesite" && id(0, 64, 3) === "minecraft:grass_block", "Weinkeller: Gewölbe unter geschlossener Oberfläche");
+  check(id(2, 59, 1) === "minecraft:barrel" && id(2, 60, 1) === "minecraft:barrel" && id(-2, 59, 2) === "minecraft:barrel" && id(1, 59, 4) === "minecraft:decorated_pot" && id(0, 62, 2) === "minecraft:lantern" && id(0, 59, 1) === "minecraft:air", "Weinkeller: Fässer, Amphoren, Laternen, Mittelgang");
+  check(id(0, 59, -1) === "minecraft:air" && id(0, 59, -2) === "minecraft:stone_brick_stairs" && dim._get(0, 59, -2).getAllStates().weirdo_direction === 3 && id(0, 63, -6) === "minecraft:stone_brick_stairs" && id(0, 64, -7) === "minecraft:polished_andesite" && id(0, 65, -7) === "minecraft:air" && id(2, 62, -4) === S, "Weinkeller: Treppe von der Oberfläche hinunter");
+  await undo();
+  player.view = oldView;
+  ses.s.pattern = oldP;
+  ses.s.pattern2 = oldP2;
+  Object.assign(ses.s.shape, { type: "sphere", rx: 4, ry: 4, rz: 4 });
+  dim.blocks.clear();
+}
+
 console.log("Gespiegelte Kopie & Brücke");
 {
   dim.blocks.clear();

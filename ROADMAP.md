@@ -288,8 +288,10 @@ Zwei Ausbau-Runden pro Nacht: 23 Uhr Terraform, 0 Uhr Formen. Die Punkte werden 
 - [x] **Stadttor mit Uhrturm** (v0.138): Torhaus mit Rundbogen und Zinnen, Uhrturm mit zwei Ziffernblättern
 - [x] **Arkadenhof mit Brunnen** (v0.140): zweistöckige Bogengänge mit Galerie, Brunnen im Hof (Box-Auswahl)
 - [x] **Großes Observatorium** (v0.140): Kuppel mit offenem Spalt und schrägem Teleskop
-- [ ] **Zugbrückenturm am Fluss**: Wehrturm mit Wassertor über einem Fluss (Fallgitter im Wasser)
-- [ ] **Amphoren-Weinkeller**: Gewölbekeller mit Fässerreihen und Regalen, Treppe nach unten
+- [x] **Wehrturm mit Wassertor** (v0.142): Torhaus über einem Fluss, Fallgitter im Wasser, Ecktürme
+- [x] **Weinkeller** (v0.142): Gewölbekeller mit Treppe, Fässern, Amphoren und Laternen
+- [ ] **Windmühle mit Mühlstein-Haus (holländisch)**: achteckiger Turm mit Galerie, drehbarer Kappe und Segelflügeln
+- [ ] **Schwebende Insel**: umgedrehter Felskegel mit Wiese, Baum und kleinem Wasserfall, der ins Leere fällt
 - [x] **Treppenturm mit Außentreppe** (v0.86): runder Turm, um den außen eine Treppe nach oben läuft
 
 ### Sonstiges

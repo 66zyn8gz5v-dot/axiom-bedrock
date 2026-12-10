@@ -39,6 +39,8 @@ export const SHAPES = /** @type {[string,string][]} */ ([
   ["gate", "Burgtor (Torhaus mit Bogen, Fallgitter, zwei Türme – zu dir gedreht)"],
   ["maya", "Maya-Pyramide (Stufen, Treppen an allen 4 Seiten, Tempel oben)"],
   ["lanterndome", "Kuppel mit Laterne (Tambour mit Fensterkranz, Kuppel, Türmchen obendrauf)"],
+  ["watergate", "Wehrturm mit Wassertor (Torhaus über einem Fluss, Fallgitter im Wasser – in Flussrichtung schauen)"],
+  ["winecellar", "Weinkeller (Gewölbe unter der Erde, Treppe, Fässer, Amphoren)"],
   ["arcadecourt", "Arkadenhof mit Brunnen (in die Box-Auswahl: zweistöckige Bogengänge, Brunnen)"],
   ["bigobservatory", "Großes Observatorium (Kuppel mit offenem Spalt, schräges Teleskop)"],
   ["crane", "Hafenkran (Tretradkran mit Ausleger, Kette und Last – Blick zum Wasser)"],
@@ -814,7 +816,7 @@ export function shapeBetween(c, A, B) {
 }
 
 /** Formen, die sich nicht zwischen zwei Punkte legen lassen. */
-const NO_AB = ["pillar", "disk", "spiral", "torus", "winding", "tower", "lighthouse", "well", "windmill", "straight", "pavilion", "temple", "lanterndome", "maya", "gate", "pagoda", "aqueduct", "cloister", "portal", "chandelier", "fountain", "outstair", "pantheon", "tunnel", "keep", "waterwheel", "campanile", "triumph", "amphitheater", "colonnade", "observatory", "stepwell", "greenhouse", "adcolumn", "drawbridge", "wellhouse", "ruin", "boathouse", "henge", "gardens", "stonebridge", "plaza", "market", "moat", "gardenlantern", "torii", "jpbridge", "tsukubai", "teahouse", "zengarden", "cherryalley", "lanternpath", "windturbine", "shipwreck", "balloon", "sundial", "ferris", "maze", "carousel", "lhisland", "castleruin", "watermill", "statuefountain", "cabin", "treehouse", "chapel", "station", "farm", "crane", "clockgate", "arcadecourt", "bigobservatory"];
+const NO_AB = ["pillar", "disk", "spiral", "torus", "winding", "tower", "lighthouse", "well", "windmill", "straight", "pavilion", "temple", "lanterndome", "maya", "gate", "pagoda", "aqueduct", "cloister", "portal", "chandelier", "fountain", "outstair", "pantheon", "tunnel", "keep", "waterwheel", "campanile", "triumph", "amphitheater", "colonnade", "observatory", "stepwell", "greenhouse", "adcolumn", "drawbridge", "wellhouse", "ruin", "boathouse", "henge", "gardens", "stonebridge", "plaza", "market", "moat", "gardenlantern", "torii", "jpbridge", "tsukubai", "teahouse", "zengarden", "cherryalley", "lanternpath", "windturbine", "shipwreck", "balloon", "sundial", "ferris", "maze", "carousel", "lhisland", "castleruin", "watermill", "statuefountain", "cabin", "treehouse", "chapel", "station", "farm", "crane", "clockgate", "arcadecourt", "bigobservatory", "watergate", "winecellar"];
 
 /**
  * Zwei-Punkte-Modus: 1. Benutzen = Punkt A, 2. Benutzen = Punkt B und bauen.
@@ -1350,6 +1352,152 @@ function hashAt(a, b, c) {
   let h = (a * 374761393 + b * 668265263 + c * 1442695041) | 0;
   h = Math.imul(h ^ (h >>> 13), 1274126177);
   return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+}
+
+/**
+ * Wehrturm mit Wassertor: auf den Boden zielen, in Flussrichtung schauen. Ein Torhaus aus Muster 1 steht quer über
+ * einem 5 Blöcke breiten, 2 tiefen Fluss (wird gegraben, Ufer gemauert), der in Blickrichtung durch einen Rundbogen
+ * fließt. Ein Fallgitter aus Eisenstäben reicht bis ins Wasser, an den Seiten stehen zwei höhere Ecktürme, oben
+ * Zinnen. Radius X = halbe Breite des Torhauses, Radius Y = Höhe.
+ * @param {import("../core/state.js").Session} ses
+ * @param {import("../core/state.js").Settings["shape"]} c
+ */
+function buildWaterGate(ses, c) {
+  const t = targetOrAir(ses.player, ses.s);
+  const base = t.hit ? t.adjacent : t.pos;
+  const d = cardinal(ses.player.getViewDirection(), true);
+  const W = Math.max(5, Math.min(12, c.rx));
+  const H = Math.max(7, Math.min(24, 2 * c.ry));
+  const D = 2;
+  const wall = picker(ses.s.pattern);
+  const P = (/** @type {string} */ id) => BlockPermutation.resolve(id);
+  const A = air();
+  const Wt = P("minecraft:water");
+  const bars = P("minecraft:iron_bars");
+  const sx = -d.z;
+  const sz = d.x;
+  // l = quer zum Fluss, a = in Flussrichtung (Blickrichtung)
+  const at = (/** @type {number} */ l, /** @type {number} */ a) => [base.x + sx * l + d.x * a, base.z + sz * l + d.z * a];
+  const g = base.y - 1;
+  const inArch = (/** @type {number} */ l, /** @type {number} */ y) => Math.abs(l) <= 2 && (y <= 3 || (y - 3) ** 2 + l * l <= 4.5);
+  const L = D + 7; // halbe Länge des gegrabenen Flusslaufs
+  runEdit(ses.player, { label: "Wassertor", symmetry: true }, function* (es) {
+    const put = (/** @type {number} */ l, /** @type {number} */ a, /** @type {number} */ y, /** @type {BlockPermutation} */ b) => {
+      const [x, z] = at(l, a);
+      es.set(x, y, z, b);
+    };
+    // Fluss: 5 breit, 2 tief, gemauerte Ufer und Enden
+    for (let a = -L; a <= L; a++)
+      for (let l = -3; l <= 3; l++) {
+        const end = Math.abs(a) === L;
+        if (Math.abs(l) === 3 || end) {
+          for (let y = g - 2; y <= g; y++) put(l, a, y, wall());
+          continue;
+        }
+        put(l, a, g - 2, P("minecraft:gravel"));
+        put(l, a, g - 1, Wt);
+        put(l, a, g, Wt);
+        for (let y = g + 1; y <= g + 3; y++) if (Math.abs(a) > D) put(l, a, y, A);
+      }
+    yield;
+    // Torhaus quer über dem Fluss
+    for (let l = -W; l <= W; l++)
+      for (let a = -D; a <= D; a++)
+        for (let y = 1; y <= H; y++) put(l, a, g + y, inArch(l, y) ? A : wall());
+    // Fallgitter knapp hinter der Vorderseite, bis ins Wasser
+    for (let l = -2; l <= 2; l++)
+      for (let y = -1; y <= 5; y++) {
+        if (y >= 1 && !inArch(l, y)) continue;
+        put(l, -D + 1, g + y, bars);
+      }
+    // Ecktürme (3×3, 4 höher) und Zinnen
+    for (const s of [-1, 1])
+      for (let l = W - 2; l <= W; l++)
+        for (let a = -D; a <= D; a++) {
+          if (a === 0 && l === W - 1) continue;
+          for (let y = H + 1; y <= H + 4; y++) put(s * l, a, g + y, wall());
+          if ((l + a) % 2 === 0) put(s * l, a, g + H + 5, wall());
+        }
+    for (let l = -W + 3; l <= W - 3; l++) for (const a of [-D, D]) if ((l + 100) % 2 === 0) put(l, a, g + H + 1, wall());
+  });
+}
+
+/**
+ * Weinkeller: auf den Boden zielen. Unter der Oberfläche liegt ein Gewölbekeller aus Muster 1 mit Boden aus Muster 2,
+ * in Blickrichtung lang gestreckt. Eine Treppe führt von dir aus hinunter; an den Wänden stehen Fässer in zwei Lagen,
+ * dazwischen Amphoren (verzierte Krüge), von der Decke hängen Laternen. Radius Z = Kellerlänge (× 2).
+ * @param {import("../core/state.js").Session} ses
+ * @param {import("../core/state.js").Settings["shape"]} c
+ */
+function buildWineCellar(ses, c) {
+  const t = targetOrAir(ses.player, ses.s);
+  const base = t.hit ? t.adjacent : t.pos;
+  const d = cardinal(ses.player.getViewDirection(), true);
+  const L = Math.max(4, Math.min(16, 2 * c.rz));
+  const stone = picker(ses.s.pattern);
+  const floorP = picker(ses.s.pattern2);
+  const P = (/** @type {string} */ id, /** @type {Record<string, any>} */ st = {}) => {
+    try {
+      return BlockPermutation.resolve(id, st);
+    } catch {
+      return BlockPermutation.resolve(id);
+    }
+  };
+  const A = air();
+  const sx = -d.z;
+  const sz = d.x;
+  // l = seitlich, a = in Blickrichtung (vom Spieler weg)
+  const at = (/** @type {number} */ l, /** @type {number} */ a) => [base.x + sx * l + d.x * a, base.z + sz * l + d.z * a];
+  const g = base.y - 1;
+  const f0 = g - 6; // Kellerboden
+  const stairDir = STAIR_DIRS.find(([a, b]) => a === -d.x && b === -d.z)?.[2] ?? 0;
+  const step = P(ses.s.pattern[0]?.id === "minecraft:stone_bricks" ? "minecraft:stone_brick_stairs" : "minecraft:cobblestone_stairs", { weirdo_direction: stairDir, upside_down_bit: false });
+  const barrel = P("minecraft:barrel");
+  const pot = P("minecraft:decorated_pot");
+  const lantern = P("minecraft:lantern", { hanging: true });
+  runEdit(ses.player, { label: "Weinkeller", symmetry: true }, function* (es) {
+    const put = (/** @type {number} */ l, /** @type {number} */ a, /** @type {number} */ y, /** @type {BlockPermutation} */ b) => {
+      const [x, z] = at(l, a);
+      es.set(x, y, z, b);
+    };
+    // Gewölbe: Hülle aus Muster 1, innen frei
+    for (let a = -1; a <= L + 1; a++)
+      for (let l = -3; l <= 3; l++)
+        for (let y = f0; y <= f0 + 5; y++) {
+          const h = y - f0;
+          const inside = a >= 0 && a <= L && ((Math.abs(l) <= 2 && h >= 1 && h <= 3) || (Math.abs(l) <= 1 && h === 4));
+          const door = a === -1 && Math.abs(l) <= 1 && h >= 1 && h <= 3;
+          let b = inside || door ? A : stone();
+          if (h === 0 && a >= 0 && a <= L && Math.abs(l) <= 2) b = floorP();
+          put(l, a, y, b);
+        }
+    yield;
+    // Treppe von der Oberfläche hinunter (zum Spieler hin ansteigend)
+    for (let k = 1; k <= 6; k++) {
+      const a = -1 - k;
+      for (let l = -2; l <= 2; l++)
+        for (let y = f0; y <= g + 1; y++) {
+          let b = A;
+          if (Math.abs(l) === 2) b = y <= g ? stone() : A; // Seitenwände des Abgangs
+          else if (y < f0 + k) b = stone();
+          else if (y === f0 + k) b = k === 6 ? floorP() : step; // oberste Stufe auf Bodenhöhe
+          put(l, a, y, b);
+        }
+    }
+    yield;
+    // Fässer an den Wänden, Amphoren, Laternen
+    for (let a = 1; a <= L - 1; a++) {
+      for (const s of [-1, 1]) {
+        if (a % 4 === 0) {
+          put(s, a, f0 + 1, pot);
+          continue;
+        }
+        put(s * 2, a, f0 + 1, barrel);
+        put(s * 2, a, f0 + 2, barrel);
+      }
+      if (a % 4 === 2) put(0, a, f0 + 4, lantern);
+    }
+  });
 }
 
 /**
@@ -5426,6 +5574,8 @@ export const shapeTool = {
     if (c.type === "clockgate") return buildClockGate(ses, c);
     if (c.type === "arcadecourt") return buildArcadeCourt(ses);
     if (c.type === "bigobservatory") return buildBigObservatory(ses, c);
+    if (c.type === "watergate") return buildWaterGate(ses, c);
+    if (c.type === "winecellar") return buildWineCellar(ses, c);
     if (c.type === "lanterndome") return buildLanternDome(ses, c);
     if (c.type === "maya") return buildMaya(ses, c);
     if (c.type === "gate") return buildGate(ses, c);
@@ -5483,7 +5633,7 @@ export const shapeTool = {
     const c = ses.s.shape;
     if (["straight", "aqueduct", "tunnel", "colonnade", "stonebridge", "jpbridge", "cherryalley", "lanternpath"].includes(c.type) && ses.shapeA) markBlock(ses.player, "axiom:pos1", ses.shapeA);
     if (["temple", "cloister", "amphitheater", "greenhouse", "moat", "zengarden", "maze", "arcadecourt"].includes(c.type)) return; // die Auswahl ist schon sichtbar
-    if (["pillar", "winding", "tower", "lighthouse", "well", "windmill", "straight", "pavilion", "lanterndome", "maya", "gate", "pagoda", "aqueduct", "portal", "chandelier", "fountain", "outstair", "pantheon", "tunnel", "keep", "waterwheel", "campanile", "triumph", "colonnade", "observatory", "stepwell", "adcolumn", "drawbridge", "wellhouse", "ruin", "boathouse", "henge", "gardens", "stonebridge", "plaza", "market", "gardenlantern", "torii", "jpbridge", "tsukubai", "teahouse", "cherryalley", "lanternpath", "windturbine", "shipwreck", "balloon", "sundial", "ferris", "carousel", "lhisland", "castleruin", "watermill", "statuefountain", "cabin", "treehouse", "chapel", "station", "farm", "crane", "clockgate", "bigobservatory"].includes(c.type)) return markBlock(ses.player, "axiom:marker", center(ses));
+    if (["pillar", "winding", "tower", "lighthouse", "well", "windmill", "straight", "pavilion", "lanterndome", "maya", "gate", "pagoda", "aqueduct", "portal", "chandelier", "fountain", "outstair", "pantheon", "tunnel", "keep", "waterwheel", "campanile", "triumph", "colonnade", "observatory", "stepwell", "adcolumn", "drawbridge", "wellhouse", "ruin", "boathouse", "henge", "gardens", "stonebridge", "plaza", "market", "gardenlantern", "torii", "jpbridge", "tsukubai", "teahouse", "cherryalley", "lanternpath", "windturbine", "shipwreck", "balloon", "sundial", "ferris", "carousel", "lhisland", "castleruin", "watermill", "statuefountain", "cabin", "treehouse", "chapel", "station", "farm", "crane", "clockgate", "bigobservatory", "watergate", "winecellar"].includes(c.type)) return markBlock(ses.player, "axiom:marker", center(ses));
     if (c.anchor === "sel") return; // die Auswahl ist schon sichtbar
     if (c.anchor === "ab") {
       // Punkt A und Linie zum Blickziel

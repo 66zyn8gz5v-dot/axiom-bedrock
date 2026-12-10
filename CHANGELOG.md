@@ -1,5 +1,14 @@
 # Änderungen
 
+## 0.142.0 – 11.12.2026 (nächtlicher Ausbau: Formen)
+- **Wehrturm mit Wassertor:** neue Form – auf den Boden zielen und in Flussrichtung schauen. Ein 5 Blöcke breiter,
+  2 tiefer Fluss mit gemauerten Ufern wird gegraben, quer darüber steht ein Torhaus aus Muster 1 mit Rundbogen, durch
+  den das Wasser fließt. Ein Fallgitter aus Eisenstäben reicht bis ins Wasser, an den Seiten stehen zwei höhere
+  Ecktürme, oben Zinnen. Radius X = halbe Breite, Radius Y × 2 = Höhe
+- **Weinkeller:** neue Form – unter der Oberfläche entsteht ein Gewölbekeller aus Muster 1 mit Boden aus Muster 2, in
+  Blickrichtung gestreckt. Eine Treppe führt von dir aus hinunter; an den Wänden stehen Fässer in zwei Lagen,
+  dazwischen Amphoren (verzierte Krüge), von der Decke hängen Laternen. Radius Z × 2 = Länge
+
 ## 0.141.0 – 10.12.2026 (nächtlicher Ausbau: Terraform)
 - **Basaltküste:** neuer Stil im Pfad-Menü „Küste entlang der Punkte“. Hinter der Uferlinie stehen sechseckige
   Basaltsäulen (oben poliert), die landeinwärts stufig ansteigen und mit Fugen dazwischen; zum Meer hin reichen
