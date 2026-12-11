@@ -450,6 +450,35 @@ export async function selectionMenu(ses) {
       },
     },
     {
+      text: "Kalksteinhöhle mit Sinterbecken (unter der Oberfläche)",
+      run: async () => {
+        const c = ses.s.limestoneCave;
+        const r = await new Modal("Kalksteinhöhle")
+          .slider("step", "Länge einer Terrasse", 2, 6, 1, c.step)
+          .slider("drip", "Tropfsteine in %", 0, 100, 10, c.drip)
+          .show(p);
+        if (!r) return;
+        Object.assign(c, r);
+        markDirty(ses);
+        ops.opLimestoneCave(ses, c);
+      },
+    },
+    {
+      text: "Wanderdüne am Waldrand (Wind = Blickrichtung)",
+      run: async () => {
+        const c = ses.s.wanderingDune;
+        const r = await new Modal("Wanderdüne")
+          .slider("height", "Dünenhöhe", 4, 20, 1, c.height)
+          .slider("trees", "Walddichte in %", 20, 100, 10, c.trees)
+          .show(p);
+        if (!r) return;
+        Object.assign(c, r);
+        markDirty(ses);
+        const d = p.getViewDirection();
+        ops.opWanderingDune(ses, c, { x: d.x, z: d.z });
+      },
+    },
+    {
       text: "Lavafeld erzeugen",
       run: async () => {
         const c = ses.s.lavaField;

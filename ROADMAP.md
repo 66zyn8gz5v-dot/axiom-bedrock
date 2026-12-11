@@ -187,8 +187,10 @@ Zwei Ausbau-Runden pro Nacht: 23 Uhr Terraform, 0 Uhr Formen. Die Punkte werden 
 - [x] **Flussdelta mit Schilfinseln** (v0.139): Fluss, der sich in mehrere Arme mit Schilfinseln auffächert
 - [x] **Basaltküste mit Säulen-Treppe** (v0.141): neuer Küsten-Stil aus sechseckigen Basaltsäulen
 - [x] **Bergwiese mit Almhütte** (v0.141): Blumenwiese, Findlinge, Bach und Almhütte in einer Auswahl
-- [ ] **Kalksteinhöhle mit Sinterbecken**: Höhle in einer Auswahl mit terrassenförmigen Sinterbecken (Kalzit) und Tropfsteinen
-- [ ] **Wanderdüne am Waldrand**: Düne, die in einen Wald hineinwandert, mit halb begrabenen Bäumen (Auswahl, Wind = Blickrichtung)
+- [x] **Kalksteinhöhle mit Sinterbecken** (v0.143): Höhle mit Becken-Terrassen, Tropfsteinen und Säulen
+- [x] **Wanderdüne am Waldrand** (v0.143): Düne wandert in einen Wald, halb begrabene Bäume
+- [ ] **Steppensee mit Salzkruste**: flacher, salziger See mit weißem Rand (Kalzit/Diorit) und rissiger, trockener Uferfläche
+- [ ] **Bergsturz**: frische Abbruchkante an einem Hang mit Schuttkegel aus großen Blöcken (Auswahl, Hang = Blickrichtung)
 
 ### Formen (Figuren) vertiefen
 - [x] **Vorschau vor dem Setzen** (v0.20): Partikel-Umriss der Form am Blickziel, erst der nächste Klick setzt sie

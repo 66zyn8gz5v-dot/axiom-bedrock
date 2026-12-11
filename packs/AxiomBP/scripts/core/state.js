@@ -109,6 +109,8 @@ export function defaultSettings() {
     barchans: { count: 5, size: 10 },
     moraineLake: { depth: 5, boulders: 8 },
     alpineMeadow: { flowers: 60, brook: true },
+    limestoneCave: { step: 3, drip: 50 },
+    wanderingDune: { height: 8, trees: 70 },
     landscape: { scale: 32, relief: 80, sea: 30, octaves: 4 },
     paste: { air: true, rotation: 0, mirror: "None", entities: false, offsetY: 0 },
     bulldozer: { radius: 0 },

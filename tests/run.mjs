@@ -2472,6 +2472,57 @@ console.log("Bergwiese");
   dim.blocks.clear();
 }
 
+console.log("Kalksteinhöhle & Wanderdüne");
+{
+  dim.blocks.clear();
+  const id = (x, y, z) => dim._get(x, y, z).type.id;
+  let seed = 157;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  ses.sel = boxSel(dim.id, { x: 0, y: 30, z: 0 }, { x: 23, y: 70, z: 23 });
+  await roundTrip("Kalksteinhöhle", () => ops.opLimestoneCave(ses, { step: 3, drip: 60 }, rnd));
+  ops.opLimestoneCave(ses, { step: 3, drip: 60 }, rnd);
+  await drain();
+  const m = {};
+  let leak = 0;
+  for (const [k, p] of dim.blocks) {
+    m[p.type.id] = (m[p.type.id] ?? 0) + 1;
+    if (p.type.id !== "minecraft:water") continue;
+    const [x, y, z] = k.split(",").map(Number);
+    for (const [ox, oz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (id(x + ox, y, z + oz) === "minecraft:air") leak++;
+  }
+  const L = (s) => m["minecraft:" + s] ?? 0;
+  check(id(10, 37, 11) === "minecraft:water" && id(11, 37, 11) === "minecraft:calcite" && id(10, 36, 11) === "minecraft:calcite" && id(12, 36, 11) === "minecraft:water" && id(10, 40, 11) === "minecraft:air", "Kalksteinhöhle: Sinterbecken in Terrassen mit Kalzitrand");
+  check(leak === 0 && L("water") > 60 && id(5, 64, 5) === "minecraft:grass_block" && id(5, 62, 5) !== "minecraft:air", "Kalksteinhöhle: Becken dicht, Decke geschlossen (" + leak + ")");
+  check(L("pointed_dripstone") > 3 && L("dripstone_block") > 10, "Kalksteinhöhle: Tropfsteine und Säulen (" + L("pointed_dripstone") + ")");
+  await undo();
+  dim.blocks.clear();
+  ses.sel = boxSel(dim.id, { x: 0, y: 60, z: 0 }, { x: 39, y: 85, z: 29 });
+  await roundTrip("Wanderdüne", () => ops.opWanderingDune(ses, { height: 8, trees: 90 }, { x: 1, z: 0 }, rnd));
+  ops.opWanderingDune(ses, { height: 8, trees: 90 }, { x: 1, z: 0 }, rnd);
+  await drain();
+  let sand = 0;
+  let stick = 0;
+  let leavesDune = 0;
+  let leavesForest = 0;
+  let outside = 0;
+  for (const [k, p] of dim.blocks) {
+    const [x, y, z] = k.split(",").map(Number);
+    if (x < 0 || x > 39 || z < 0 || z > 29 || y < 60 || y > 85) outside++;
+    if (p.type.id === "minecraft:sand") sand++;
+    if (/_log$/.test(p.type.id) && x >= 12 && x <= 24 && y >= 69 && id(x, y - 1, z) !== "minecraft:air") stick++;
+    if (/_leaves$/.test(p.type.id)) {
+      if (x >= 10 && x <= 24) leavesDune++;
+      if (x >= 30) leavesForest++;
+    }
+  }
+  check(sand > 300 && id(0, 64, 10) === "minecraft:grass_block" && id(0, 65, 10) === "minecraft:air", "Wanderdüne: große Düne, Luvrand flach (" + sand + ")");
+  check(stick >= 2 && leavesForest > 60 && leavesForest > leavesDune, "Wanderdüne: halb begrabene Bäume, Wald dahinter grün (" + stick + "/" + leavesDune + "/" + leavesForest + ")");
+  check(outside === 0, "Wanderdüne: nur in der Auswahl");
+  await undo();
+  ses.sel = undefined;
+  dim.blocks.clear();
+}
+
 console.log("Eishöhle & Blumenfelder");
 {
   dim.blocks.clear();

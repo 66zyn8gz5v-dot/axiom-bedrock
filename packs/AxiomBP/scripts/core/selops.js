@@ -2863,6 +2863,162 @@ export function opAlpineMeadow(ses, o, rand = Math.random) {
 }
 
 /**
+ * Kalksteinhöhle mit Sinterbecken in der Auswahl (von der Oberfläche in die Tiefe): unter der Erde wird eine gewölbte
+ * Höhle ausgehöhlt, deren Boden in Terrassen abfällt. Jede Terrasse ist ein flaches Sinterbecken mit Wasser, an der
+ * Kante eingefasst von einem Rand aus Kalzit. Von der Decke hängen Tropfsteine, auf den Rändern wachsen kleine
+ * Stalagmiten, und einzelne Tropfsteinsäulen reichen vom Boden bis zur Decke. Die Decke bleibt mindestens 3 Blöcke dick.
+ * @param {import("./state.js").Session} ses
+ * @param {{step:number, drip:number}} o step = Länge einer Terrasse, drip = Tropfsteine in %
+ * @param {() => number} [rand]
+ */
+export function opLimestoneCave(ses, o, rand = Math.random) {
+  const sel = need(ses);
+  if (!sel) return;
+  const { min, max } = sel;
+  const sx = max.x - min.x + 1;
+  const sz = max.z - min.z + 1;
+  if (Math.min(sx, sz) < 12) return err(ses.player, "Die Auswahl ist zu klein – mindestens 12 × 12 Blöcke.");
+  const P = (/** @type {string} */ id, /** @type {Record<string, any>} */ st = {}) => {
+    try {
+      return BlockPermutation.resolve(id, st);
+    } catch {
+      return BlockPermutation.resolve(id);
+    }
+  };
+  const A = air();
+  const ecx = (min.x + max.x) / 2;
+  const ecz = (min.z + max.z) / 2;
+  const rx = sx / 2 - 1.5;
+  const rz = sz / 2 - 1.5;
+  const step = Math.max(2, Math.min(6, o.step));
+  runEdit(ses.player, { label: "Kalksteinhöhle", region: { min, max } }, function* (es) {
+    let gMin = Infinity;
+    for (let x = min.x; x <= max.x; x++)
+      for (let z = min.z; z <= max.z; z++) {
+        const g = groundY(es, x, z, max.y, max.y - min.y);
+        if (g !== null) gMin = Math.min(gMin, g);
+      }
+    const yb = min.y + 1;
+    const yt = gMin - 3;
+    if (yt - yb < 8) return err(ses.player, "Die Auswahl reicht nicht tief genug – unter der Oberfläche werden mindestens 12 Blöcke gebraucht.");
+    const cy = (yb + yt) / 2;
+    const ry = (yt - yb) / 2;
+    const inside = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) => ((x - ecx) / rx) ** 2 + ((y - cy) / ry) ** 2 + ((z - ecz) / rz) ** 2 <= 1;
+    // Terrassenboden: fällt in x-Richtung stufenweise ab, höchstens bis zur Mitte der Höhle
+    const nSteps = Math.ceil(sx / step);
+    const floorY = (/** @type {number} */ x) => Math.min(Math.floor(cy), yb + 1 + Math.min(nSteps, Math.floor((max.x - x) / step)));
+    const isRim = (/** @type {number} */ x) => floorY(x) !== floorY(x + 1); // letzte Spalte vor der nächsten, tieferen Stufe
+    const calcite = P("minecraft:calcite");
+    for (let x = min.x + 1; x < max.x; x++) {
+      const fy = floorY(x);
+      for (let z = min.z + 1; z < max.z; z++)
+        for (let y = yb; y <= yt; y++) {
+          if (!inside(x, y, z)) continue;
+          let b = A;
+          if (y < fy) b = P(hashCell(x, y, z) < 0.7 ? "minecraft:stone" : "minecraft:dripstone_block");
+          else if (y === fy) b = calcite;
+          else if (y === fy + 1) b = isRim(x) ? calcite : P("minecraft:water");
+          es.set(x, y, z, b);
+        }
+      yield;
+    }
+    // Tropfsteine: an der Decke hängend, auf den Rändern stehend, einzelne Säulen
+    const tipDown = P("minecraft:pointed_dripstone", { dripstone_thickness: "tip", hanging: true });
+    const tipUp = P("minecraft:pointed_dripstone", { dripstone_thickness: "tip", hanging: false });
+    for (let x = min.x + 2; x < max.x - 1; x++)
+      for (let z = min.z + 2; z < max.z - 1; z++) {
+        const fy = floorY(x);
+        let ceil = -1;
+        for (let y = yt; y > fy + 2; y--) if (inside(x, y, z) && !inside(x, y + 1, z)) ceil = y;
+        if (ceil < 0) continue;
+        const r = rand() * 100;
+        if (r < o.drip * 0.04 && inside(x, fy + 2, z)) {
+          // Säule vom Boden bis zur Decke
+          for (let y = fy + 1; y <= ceil; y++) es.set(x, y, z, P("minecraft:dripstone_block"));
+        } else if (r < o.drip * 0.3 && es.id(x, ceil - 1, z) === "minecraft:air") es.set(x, ceil, z, tipDown);
+        else if (isRim(x) && r < o.drip * 0.45 && es.id(x, fy + 2, z) === "minecraft:air") es.set(x, fy + 2, z, tipUp);
+      }
+  });
+}
+
+/**
+ * Wanderdüne am Waldrand in der Auswahl: auf dem vorhandenen Boden steht ein Wald; vom Wind her (Blickrichtung =
+ * Windrichtung) schiebt sich eine große Sanddüne hinein. Auf der Luvseite steigt sie flach an, hinter dem Kamm fällt
+ * eine steile Rutschfläche in den noch grünen Wald ab. Bäume in der Düne sind halb begraben – nur Stämme und kahle
+ * Kronenreste ragen aus dem Sand, vorn liegen tote Büsche.
+ * @param {import("./state.js").Session} ses
+ * @param {{height:number, trees:number}} o height = Dünenhöhe, trees = Walddichte in %
+ * @param {{x:number, z:number}} wind Windrichtung (wohin der Wind weht)
+ * @param {() => number} [rand]
+ */
+export function opWanderingDune(ses, o, wind, rand = Math.random) {
+  const sel = need(ses);
+  if (!sel) return;
+  const { min, max } = sel;
+  const sx = max.x - min.x + 1;
+  const sz = max.z - min.z + 1;
+  if (Math.min(sx, sz) < 16) return err(ses.player, "Die Auswahl ist zu klein – mindestens 16 × 16 Blöcke.");
+  const alongX = Math.abs(wind.x) >= Math.abs(wind.z);
+  const s = (alongX ? wind.x : wind.z) >= 0 ? 1 : -1;
+  const La = alongX ? sx : sz;
+  /** Abstand vom Luv-Rand in Windrichtung */
+  const along = (/** @type {number} */ x, /** @type {number} */ z) => (alongX ? (s > 0 ? x - min.x : max.x - x) : s > 0 ? z - min.z : max.z - z);
+  const crest = La * 0.55;
+  const P = (/** @type {string} */ id, /** @type {Record<string, any>} */ st = {}) => {
+    try {
+      return BlockPermutation.resolve(id, st);
+    } catch {
+      return BlockPermutation.resolve(id);
+    }
+  };
+  const A = air();
+  runEdit(ses.player, { label: "Wanderdüne", region: { min, max } }, function* (es) {
+    /** @type {Map<string, number>} */
+    const G = new Map();
+    for (let x = min.x; x <= max.x; x++)
+      for (let z = min.z; z <= max.z; z++) {
+        const g = groundY(es, x, z, max.y, max.y - min.y);
+        if (g !== null && g < max.y) G.set(x + "," + z, g);
+      }
+    const Hd = Math.max(4, Math.min(max.y - Math.max(...G.values()) - 2, o.height));
+    const duneH = (/** @type {number} */ a, /** @type {number} */ c) => {
+      const wav = 1 + 0.15 * Math.sin(c / 4);
+      const h = a <= crest ? Hd * (a / crest) * wav : Hd * wav - (a - crest) * 1.4;
+      return Math.max(0, Math.round(h));
+    };
+    // Wald auf dem ganzen Gelände
+    const step = 4;
+    for (let gx = min.x + 2; gx <= max.x - 2; gx += step)
+      for (let gz = min.z + 2; gz <= max.z - 2; gz += step) {
+        if (rand() * 100 >= o.trees) continue;
+        const x = gx + Math.floor(rand() * 2);
+        const z = gz + Math.floor(rand() * 2);
+        const g = G.get(x + "," + z);
+        if (g === undefined || g + 9 > max.y) continue;
+        smallTree(es, sel, x, g, z, rand() < 0.6 ? "oak" : "birch", 5 + Math.floor(rand() * 2));
+      }
+    yield;
+    // Düne: Sand über dem Boden, Stämme bleiben stehen, Laub im Sand verschwindet, über dem Sand teils kahl
+    for (const [k, g] of G) {
+      const [x, z] = k.split(",").map(Number);
+      const a = along(x, z);
+      const c = alongX ? z : x;
+      const h = duneH(a, c);
+      if (h <= 0) continue;
+      for (let y = g + 1; y <= g + h; y++) {
+        const id = es.id(x, y, z) ?? "";
+        if (/_log$/.test(id) && y > g + h - 2) continue; // Stämme schauen oben heraus
+        if (selContains(sel, x, y, z)) es.set(x, y, z, P(y >= g + h - 1 ? "minecraft:sand" : "minecraft:sandstone"));
+      }
+      es.set(x, g, z, P("minecraft:sandstone"));
+      // Kronen über der Düne sterben ab
+      for (let y = g + h + 1; y <= Math.min(max.y, g + h + 8); y++) if (/_leaves$/.test(es.id(x, y, z) ?? "") && hashCell(x, y, z) < 0.65) es.set(x, y, z, A);
+      if (a < crest * 0.8 && es.id(x, g + h + 1, z) === "minecraft:air" && hashCell(x, z, 31) < 0.03) es.set(x, g + h + 1, z, P("minecraft:deadbush"));
+    }
+  });
+}
+
+/**
  * Lavafeld in der Auswahl: ein erkaltetes, buckliges Lavafeld aus Basalt, Schwarzstein und glattem Basalt, durchzogen
  * von glühenden Rissen aus Magma in einem Vieleck-Muster, dazu kleine Lavatümpel. Die Auswahl wird neu gefüllt.
  * @param {import("./state.js").Session} ses

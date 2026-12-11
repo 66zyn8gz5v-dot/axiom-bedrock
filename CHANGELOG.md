@@ -1,5 +1,15 @@
 # Änderungen
 
+## 0.143.0 – 11.12.2026 (nächtlicher Ausbau: Terraform)
+- **Kalksteinhöhle mit Sinterbecken:** neu im Auswahl-Menü – eine Box-Auswahl von der Oberfläche tief in den Boden
+  aufziehen. Darunter entsteht eine gewölbte Höhle, deren Boden in Terrassen abfällt; jede Terrasse ist ein flaches
+  Sinterbecken mit Wasser, eingefasst von einem Kalzitrand. Von der Decke hängen Tropfsteine, auf den Rändern stehen
+  kleine Stalagmiten, einzelne Säulen reichen vom Boden bis zur Decke. Terrassenlänge und Tropfsteine einstellbar
+- **Wanderdüne am Waldrand:** neu im Auswahl-Menü – in Windrichtung schauen. Auf dem Gelände steht ein Wald, in den
+  sich vom Wind her eine große Sanddüne schiebt: flach ansteigend, hinter dem Kamm eine steile Rutschfläche. Bäume
+  in der Düne sind halb begraben (Stämme und kahle Kronenreste ragen heraus), dahinter bleibt der Wald grün. Höhe
+  und Walddichte einstellbar
+
 ## 0.142.0 – 11.12.2026 (nächtlicher Ausbau: Formen)
 - **Wehrturm mit Wassertor:** neue Form – auf den Boden zielen und in Flussrichtung schauen. Ein 5 Blöcke breiter,
   2 tiefer Fluss mit gemauerten Ufern wird gegraben, quer darüber steht ein Torhaus aus Muster 1 mit Rundbogen, durch
