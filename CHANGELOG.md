@@ -1,5 +1,14 @@
 # Änderungen
 
+## 0.144.0 – 12.12.2026 (nächtlicher Ausbau: Formen)
+- **Holländische Windmühle:** neue Form – auf den Boden zielen und benutzen. Ein achteckiger, gemauerter Sockel aus
+  Muster 1 mit Tür zu dir, darauf eine umlaufende Galerie mit Geländer, darüber ein achteckiger, nach oben schmaler
+  werdender Holzturm aus Muster 2 mit Fenstern und eine runde Kappe. Vor dem Turm drehen sich vier Gitterflügel aus
+  Zäunen mit weißem Segeltuch, die über der Galerie enden. Radius X = Turmradius, Radius Y × 2 = Turmhöhe
+- **Schwebende Insel:** neue Form – über dem Ziel schwebt eine Insel: oben eine leicht gewölbte Wiese mit einem Baum
+  und einer Quelle, deren Bach zu dir hin über die Kante ins Leere stürzt, darunter ein unregelmäßiger, umgedrehter
+  Felskegel mit Erzadern und herabhängenden Wurzeln. Radius X = Inselradius, Radius Y = Schwebehöhe
+
 ## 0.143.0 – 11.12.2026 (nächtlicher Ausbau: Terraform)
 - **Kalksteinhöhle mit Sinterbecken:** neu im Auswahl-Menü – eine Box-Auswahl von der Oberfläche tief in den Boden
   aufziehen. Darunter entsteht eine gewölbte Höhle, deren Boden in Terrassen abfällt; jede Terrasse ist ein flaches

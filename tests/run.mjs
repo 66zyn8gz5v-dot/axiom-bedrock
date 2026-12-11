@@ -5657,6 +5657,41 @@ console.log("Wassertor & Weinkeller");
   dim.blocks.clear();
 }
 
+console.log("Holländermühle & Schwebende Insel");
+{
+  dim.blocks.clear();
+  const oldP = ses.s.pattern;
+  const oldP2 = ses.s.pattern2;
+  const oldView = player.view;
+  player.view = { x: 0, y: 0, z: 1 };
+  ses.s.pattern = parsePattern("bricks");
+  ses.s.pattern2 = parsePattern("dark_oak_planks");
+  const id = (x, y, z) => dim._get(x, y, z).type.id;
+  const B = "minecraft:bricks";
+  const W = "minecraft:dark_oak_planks";
+  Object.assign(ses.s.shape, { type: "dutchmill", rx: 4, ry: 4, rz: 4, anchor: "center" });
+  await roundTrip("Holländermühle", () => use("axiom:shape", G));
+  await use("axiom:shape", G);
+  check(id(4, 65, 0) === B && id(0, 65, -4) === "minecraft:air" && id(0, 66, -4) === "minecraft:air" && id(0, 66, 0) === "minecraft:air", "Holländermühle: achteckiger Sockel mit Tür");
+  check(id(6, 69, 0) === W && id(6, 70, 0) === "minecraft:oak_fence" && id(4, 70, 0) === W && id(0, 70, -4) === "minecraft:air" && id(0, 73, 0) === "minecraft:air", "Holländermühle: Galerie mit Geländer, Holzturm mit Tür");
+  check(id(0, 78, 0) === W && id(0, 81, 0) === W && id(0, 79, -5) === W && id(-5, 79, -5) === "minecraft:oak_fence" && id(-5, 80, -5) === "minecraft:white_wool" && id(0, 84, -5) === "minecraft:oak_fence" && id(-1, 84, -5) === "minecraft:white_wool" && id(0, 71, -5) === "minecraft:oak_fence" && id(0, 70, -5) !== "minecraft:oak_fence", "Holländermühle: Kappe und Gitterflügel mit Segeltuch, über der Galerie");
+  await undo();
+  dim.blocks.clear();
+  Object.assign(ses.s.shape, { type: "floatisland", rx: 6, ry: 4, rz: 6 });
+  await roundTrip("Schwebende Insel", () => use("axiom:shape", G));
+  await use("axiom:shape", G);
+  check(id(0, 81, 0) !== "minecraft:air" && id(0, 80, 0) === "minecraft:dirt" && /stone|andesite|_ore/.test(id(0, 76, 0)) && id(0, 66, 0) === "minecraft:air" && id(0, 64, 0) === "minecraft:grass_block", "Schwebende Insel: schwebt mit Felskegel darunter");
+  check(id(0, 82, 0) === "minecraft:oak_log" && id(0, 86, 0) === "minecraft:oak_log" && [...dim.blocks.values()].filter((p) => p.type.id === "minecraft:oak_leaves").length > 15, "Schwebende Insel: Baum oben");
+  const water = [...dim.blocks.entries()].filter(([, p]) => p.type.id === "minecraft:water").length;
+  check(water >= 3 && [80, 81].some((y) => id(0, y, -3) === "minecraft:water"), "Schwebende Insel: Bach zur Kante (" + water + ")");
+  await undo();
+  player.view = oldView;
+  ses.s.pattern = oldP;
+  ses.s.pattern2 = oldP2;
+  Object.assign(ses.s.shape, { type: "sphere", rx: 4, ry: 4, rz: 4 });
+  dim.blocks.clear();
+}
+
 console.log("Gespiegelte Kopie & Brücke");
 {
   dim.blocks.clear();

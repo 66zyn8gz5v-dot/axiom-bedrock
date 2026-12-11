@@ -292,8 +292,10 @@ Zwei Ausbau-Runden pro Nacht: 23 Uhr Terraform, 0 Uhr Formen. Die Punkte werden 
 - [x] **Großes Observatorium** (v0.140): Kuppel mit offenem Spalt und schrägem Teleskop
 - [x] **Wehrturm mit Wassertor** (v0.142): Torhaus über einem Fluss, Fallgitter im Wasser, Ecktürme
 - [x] **Weinkeller** (v0.142): Gewölbekeller mit Treppe, Fässern, Amphoren und Laternen
-- [ ] **Windmühle mit Mühlstein-Haus (holländisch)**: achteckiger Turm mit Galerie, drehbarer Kappe und Segelflügeln
-- [ ] **Schwebende Insel**: umgedrehter Felskegel mit Wiese, Baum und kleinem Wasserfall, der ins Leere fällt
+- [x] **Holländische Windmühle** (v0.144): achteckiger Sockel, Galerie, Holzturm, Kappe, Gitterflügel mit Segeln
+- [x] **Schwebende Insel** (v0.144): Wiese mit Baum und Bach über der Kante, Felskegel mit Erzen und Wurzeln
+- [ ] **Pyramidenstumpf-Tempel (Zikkurat) mit Rampe**: gestufter Tempel mit einer langen Rampe zur Spitze und Altar
+- [ ] **Unterwasser-Kuppel**: Glaskuppel auf dem Meeresgrund mit Luft innen, Schleusengang und Seelaternen
 - [x] **Treppenturm mit Außentreppe** (v0.86): runder Turm, um den außen eine Treppe nach oben läuft
 
 ### Sonstiges
