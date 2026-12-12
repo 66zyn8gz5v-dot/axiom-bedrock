@@ -1,5 +1,14 @@
 # Änderungen
 
+## 0.146.0 – 13.12.2026 (nächtlicher Ausbau: Formen)
+- **Zikkurat mit Rampe:** neue Form – auf den Boden zielen und benutzen. Ein rechteckiger Tempelberg aus drei
+  zurückgesetzten Terrassen aus Muster 1 (z.B. Lehmziegel), von dir aus führt eine lange, gerade Freitreppe mit
+  Wangen bis ganz nach oben, wo ein Schrein aus Muster 2 mit Altar und Laternen steht. Radius X/Z = Größe
+- **Unterwasser-Kuppel:** neue Form – aufs Wasser zielen. Auf dem Meeresgrund entsteht eine Glaskuppel, deren
+  Innenraum trocken ist (das Wasser wird verdrängt), mit Boden aus Muster 1, einem Ring aus Seelaternen und einem
+  kleinen Tisch; ein gläserner Schacht mit Leiter führt vom Scheitel bis über die Wasseroberfläche. Radius X =
+  Kuppelradius
+
 ## 0.145.0 – 12.12.2026 (nächtlicher Ausbau: Terraform)
 - **Steppensee mit Salzkruste:** neu im Auswahl-Menü – auf dem vorhandenen Boden entsteht in der Mitte ein flacher,
   ovaler See über Ton, umgeben von einer weißen Salzkruste aus Kalzit und Diorit, dahinter trockener, rissiger

@@ -296,8 +296,10 @@ Zwei Ausbau-Runden pro Nacht: 23 Uhr Terraform, 0 Uhr Formen. Die Punkte werden 
 - [x] **Weinkeller** (v0.142): Gewölbekeller mit Treppe, Fässern, Amphoren und Laternen
 - [x] **Holländische Windmühle** (v0.144): achteckiger Sockel, Galerie, Holzturm, Kappe, Gitterflügel mit Segeln
 - [x] **Schwebende Insel** (v0.144): Wiese mit Baum und Bach über der Kante, Felskegel mit Erzen und Wurzeln
-- [ ] **Pyramidenstumpf-Tempel (Zikkurat) mit Rampe**: gestufter Tempel mit einer langen Rampe zur Spitze und Altar
-- [ ] **Unterwasser-Kuppel**: Glaskuppel auf dem Meeresgrund mit Luft innen, Schleusengang und Seelaternen
+- [x] **Zikkurat mit Rampe** (v0.146): drei Terrassen, gerade Freitreppe, Schrein mit Altar
+- [x] **Unterwasser-Kuppel** (v0.146): Glaskuppel am Meeresgrund, trocken innen, Schacht mit Leiter
+- [ ] **Raketenstartplatz**: Rakete (weiß/rot) auf einer Startrampe mit Stahlgerüst und Treppe
+- [ ] **Burg auf dem Felsen**: kleiner Felsen mit Burg obendrauf und Serpentinenweg hinauf
 - [x] **Treppenturm mit Außentreppe** (v0.86): runder Turm, um den außen eine Treppe nach oben läuft
 
 ### Sonstiges

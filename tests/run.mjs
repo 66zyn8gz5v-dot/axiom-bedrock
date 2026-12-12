@@ -5740,6 +5740,50 @@ console.log("Holländermühle & Schwebende Insel");
   dim.blocks.clear();
 }
 
+console.log("Zikkurat mit Rampe & Unterwasser-Kuppel");
+{
+  dim.blocks.clear();
+  const oldP = ses.s.pattern;
+  const oldP2 = ses.s.pattern2;
+  const oldView = player.view;
+  player.view = { x: 0, y: 0, z: 1 };
+  ses.s.pattern = parsePattern("mud_bricks");
+  ses.s.pattern2 = parsePattern("sandstone");
+  const id = (x, y, z) => dim._get(x, y, z).type.id;
+  const M = "minecraft:mud_bricks";
+  const SS = "minecraft:sandstone";
+  Object.assign(ses.s.shape, { type: "ramptemple", rx: 8, ry: 4, rz: 6, anchor: "center" });
+  await roundTrip("Zikkurat mit Rampe", () => use("axiom:shape", G));
+  await use("axiom:shape", G);
+  check(id(8, 65, 6) === M && id(6, 70, 4) === M && id(7, 70, 4) === "minecraft:air" && id(4, 75, 2) === M && id(5, 75, 2) === "minecraft:air", "Zikkurat: drei zurückgesetzte Terrassen");
+  check(id(0, 65, -13) === "minecraft:mud_brick_stairs" && id(0, 71, -7) === "minecraft:mud_brick_stairs" && id(0, 76, -2) === "minecraft:mud_brick_stairs" && id(0, 70, -7) === M && id(0, 72, -7) === "minecraft:air" && id(2, 71, -7) === M && dim._get(0, 71, -7).getAllStates().weirdo_direction === 2, "Zikkurat: gerade Freitreppe bis nach oben");
+  check(id(2, 77, 0) === SS && id(0, 77, -2) === "minecraft:air" && id(0, 81, 0) === SS && id(0, 77, 1) === "minecraft:gold_block" && id(1, 77, 1) === "minecraft:lantern", "Zikkurat: Schrein mit Altar oben");
+  await undo();
+  dim.blocks.clear();
+  const WT = BlockPermutation.resolve("minecraft:water");
+  for (let x = -20; x <= 20; x++) for (let z = -20; z <= 20; z++) for (let y = 55; y <= 64; y++) dim._set(x, y, z, WT);
+  ses.s.pattern = parsePattern("prismarine_bricks");
+  Object.assign(ses.s.shape, { type: "uwdome", rx: 5, ry: 4, rz: 5 });
+  await roundTrip("Unterwasser-Kuppel", () => use("axiom:shape", G));
+  await use("axiom:shape", G);
+  check(id(0, 54, 2) === "minecraft:prismarine_bricks" && id(-2, 56, 1) === "minecraft:air" && id(5, 55, 0) === "minecraft:glass" && id(7, 56, 0) === "minecraft:water" && id(2, 55, 1) === "minecraft:oak_fence", "Unterwasser-Kuppel: Glaskuppel am Grund, innen trocken");
+  check(id(0, 55, 0) === "minecraft:ladder" && id(0, 65, 0) === "minecraft:ladder" && id(1, 62, 0) === "minecraft:glass" && id(0, 62, -1) === "minecraft:glass" && [...dim.blocks.values()].some((p) => p.type.id === "minecraft:sea_lantern"), "Unterwasser-Kuppel: Schacht mit Leiter bis über die Oberfläche, Seelaternen");
+  let wet = 0;
+  for (const [k, p] of dim.blocks) {
+    if (p.type.id !== "minecraft:air" && p.type.id !== "minecraft:ladder" && p.type.id !== "minecraft:oak_fence") continue;
+    const [x, y, z] = k.split(",").map(Number);
+    if (y > 64) continue;
+    for (const [ox, oy, oz] of [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, 1, 0]]) if (id(x + ox, y + oy, z + oz) === "minecraft:water") wet++;
+  }
+  check(wet === 0, "Unterwasser-Kuppel: kein Wasser grenzt an den Innenraum (" + wet + ")");
+  await undo();
+  player.view = oldView;
+  ses.s.pattern = oldP;
+  ses.s.pattern2 = oldP2;
+  Object.assign(ses.s.shape, { type: "sphere", rx: 4, ry: 4, rz: 4 });
+  dim.blocks.clear();
+}
+
 console.log("Gespiegelte Kopie & Brücke");
 {
   dim.blocks.clear();
