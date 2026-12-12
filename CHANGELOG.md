@@ -1,5 +1,13 @@
 # Änderungen
 
+## 0.145.0 – 12.12.2026 (nächtlicher Ausbau: Terraform)
+- **Steppensee mit Salzkruste:** neu im Auswahl-Menü – auf dem vorhandenen Boden entsteht in der Mitte ein flacher,
+  ovaler See über Ton, umgeben von einer weißen Salzkruste aus Kalzit und Diorit, dahinter trockener, rissiger
+  Schlammboden und außen Steppe mit Gras und toten Sträuchern. Breite des Salzrands einstellbar, der See bleibt dicht
+- **Bergsturz:** neu im Auswahl-Menü – an einem Hang bergab schauen. Oben bricht eine halbrunde Nische mit frischer,
+  heller Abbruchkante aus dem Hang, unten liegt ein fächerförmiger Schuttkegel aus Kies, Geröll und Fels, auf dem
+  große Felsblöcke liegen – am weitesten unten die meisten. Tiefe der Nische und Anzahl der Blöcke einstellbar
+
 ## 0.144.0 – 12.12.2026 (nächtlicher Ausbau: Formen)
 - **Holländische Windmühle:** neue Form – auf den Boden zielen und benutzen. Ein achteckiger, gemauerter Sockel aus
   Muster 1 mit Tür zu dir, darauf eine umlaufende Galerie mit Geländer, darüber ein achteckiger, nach oben schmaler

@@ -2523,6 +2523,54 @@ console.log("Kalksteinhöhle & Wanderdüne");
   dim.blocks.clear();
 }
 
+console.log("Steppensee & Bergsturz");
+{
+  dim.blocks.clear();
+  const id = (x, y, z) => dim._get(x, y, z).type.id;
+  let seed = 163;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  ses.sel = boxSel(dim.id, { x: 0, y: 58, z: 0 }, { x: 29, y: 72, z: 29 });
+  await roundTrip("Steppensee", () => ops.opSteppeLake(ses, { salt: 3 }, rnd));
+  ops.opSteppeLake(ses, { salt: 3 }, rnd);
+  await drain();
+  const m = {};
+  let leak = 0;
+  for (const [k, p] of dim.blocks) {
+    m[p.type.id] = (m[p.type.id] ?? 0) + 1;
+    if (p.type.id !== "minecraft:water") continue;
+    const [x, y, z] = k.split(",").map(Number);
+    for (const [ox, oz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (id(x + ox, y, z + oz) === "minecraft:air") leak++;
+  }
+  const L = (s) => m["minecraft:" + s] ?? 0;
+  check(id(14, 64, 14) === "minecraft:water" && id(14, 65, 14) === "minecraft:air" && L("water") > 50 && leak === 0, "Steppensee: flacher See, dicht (" + leak + ")");
+  check(L("calcite") + L("diorite") > 40 && L("packed_mud") + L("coarse_dirt") > 30, "Steppensee: Salzkruste und rissiger Schlamm (" + (L("calcite") + L("diorite")) + ")");
+  await undo();
+  dim.blocks.clear();
+  ses.sel = boxSel(dim.id, { x: 0, y: 40, z: 0 }, { x: 39, y: 80, z: 19 });
+  await roundTrip("Bergsturz", () => ops.opRockslide(ses, { depth: 8, boulders: 8 }, { x: 1, z: 0 }, rnd));
+  ops.opRockslide(ses, { depth: 8, boulders: 8 }, { x: 1, z: 0 }, rnd);
+  await drain();
+  const fresh = (b) => /stone|andesite|diorite|tuff/.test(b);
+  check(id(8, 57, 10) === "minecraft:air" && fresh(id(8, 56, 10)) && id(8, 64, 1) === "minecraft:grass_block", "Bergsturz: Abbruchnische mit frischem Fels");
+  let cone = 0;
+  let outside = 0;
+  for (const [k, p] of dim.blocks) {
+    const [x, y, z] = k.split(",").map(Number);
+    if (x < 0 || x > 39 || z < 0 || z > 19 || y < 40 || y > 80) outside++;
+    if (x >= 18 && y >= 65 && /gravel|cobblestone|stone|andesite/.test(p.type.id)) cone++;
+  }
+  check(cone > 100 && id(20, 66, 10) !== "minecraft:air" && id(20, 66, 1) === "minecraft:air", "Bergsturz: fächerförmiger Schuttkegel (" + cone + ")");
+  const withBoulders = dim.blocks.size;
+  await undo();
+  ops.opRockslide(ses, { depth: 8, boulders: 0 }, { x: 1, z: 0 }, rnd);
+  await drain();
+  const without = dim.blocks.size;
+  check(withBoulders > without + 10 && outside === 0, "Bergsturz: große Felsblöcke auf dem Kegel, nur in der Auswahl (" + (withBoulders - without) + ")");
+  await undo();
+  ses.sel = undefined;
+  dim.blocks.clear();
+}
+
 console.log("Eishöhle & Blumenfelder");
 {
   dim.blocks.clear();

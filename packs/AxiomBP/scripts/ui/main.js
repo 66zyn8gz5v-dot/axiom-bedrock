@@ -479,6 +479,32 @@ export async function selectionMenu(ses) {
       },
     },
     {
+      text: "Steppensee mit Salzkruste",
+      run: async () => {
+        const c = ses.s.steppeLake;
+        const r = await new Modal("Steppensee").slider("salt", "Breite des Salzrands", 1, 6, 1, c.salt).show(p);
+        if (!r) return;
+        Object.assign(c, r);
+        markDirty(ses);
+        ops.opSteppeLake(ses, c);
+      },
+    },
+    {
+      text: "Bergsturz (am Hang, bergab schauen)",
+      run: async () => {
+        const c = ses.s.rockslide;
+        const r = await new Modal("Bergsturz")
+          .slider("depth", "Tiefe der Abbruchnische", 2, 16, 1, c.depth)
+          .slider("boulders", "Große Felsblöcke", 0, 20, 1, c.boulders)
+          .show(p);
+        if (!r) return;
+        Object.assign(c, r);
+        markDirty(ses);
+        const d = p.getViewDirection();
+        ops.opRockslide(ses, c, { x: d.x, z: d.z });
+      },
+    },
+    {
       text: "Lavafeld erzeugen",
       run: async () => {
         const c = ses.s.lavaField;

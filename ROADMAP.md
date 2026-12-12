@@ -189,8 +189,10 @@ Zwei Ausbau-Runden pro Nacht: 23 Uhr Terraform, 0 Uhr Formen. Die Punkte werden 
 - [x] **Bergwiese mit Almhütte** (v0.141): Blumenwiese, Findlinge, Bach und Almhütte in einer Auswahl
 - [x] **Kalksteinhöhle mit Sinterbecken** (v0.143): Höhle mit Becken-Terrassen, Tropfsteinen und Säulen
 - [x] **Wanderdüne am Waldrand** (v0.143): Düne wandert in einen Wald, halb begrabene Bäume
-- [ ] **Steppensee mit Salzkruste**: flacher, salziger See mit weißem Rand (Kalzit/Diorit) und rissiger, trockener Uferfläche
-- [ ] **Bergsturz**: frische Abbruchkante an einem Hang mit Schuttkegel aus großen Blöcken (Auswahl, Hang = Blickrichtung)
+- [x] **Steppensee mit Salzkruste** (v0.145): flacher See, Salzrand, rissiges Schlammufer, Steppe
+- [x] **Bergsturz** (v0.145): Abbruchnische mit frischem Fels, Schuttkegel mit großen Blöcken
+- [ ] **Flussschleife mit Altarm**: Fluss entlang der Pfad-Punkte mit einem abgeschnittenen, verlandenden Altwasser (Seerosen, Schilf)
+- [ ] **Kraterfeld (Meteoriten)**: mehrere Einschlagkrater verschiedener Größe mit Auswurfwall und dunklem Gestein in einer Auswahl
 
 ### Formen (Figuren) vertiefen
 - [x] **Vorschau vor dem Setzen** (v0.20): Partikel-Umriss der Form am Blickziel, erst der nächste Klick setzt sie

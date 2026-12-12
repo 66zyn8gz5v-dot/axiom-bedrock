@@ -3019,6 +3019,186 @@ export function opWanderingDune(ses, o, wind, rand = Math.random) {
 }
 
 /**
+ * Steppensee mit Salzkruste in der Auswahl: auf dem vorhandenen Boden liegt in der Mitte ein flacher, ovaler See
+ * (1 Block Wasser über Ton), umgeben von einem weißen Salzrand aus Kalzit und Diorit. Dahinter trockener, rissiger
+ * Schlammboden (gestampfter Schlamm mit Rissen aus grober Erde) und außen Steppe mit Gras, Büschen und toten Sträuchern.
+ * @param {import("./state.js").Session} ses
+ * @param {{salt:number}} o salt = Breite des Salzrands
+ * @param {() => number} [rand]
+ */
+export function opSteppeLake(ses, o, rand = Math.random) {
+  const sel = need(ses);
+  if (!sel) return;
+  const { min, max } = sel;
+  const sx = max.x - min.x + 1;
+  const sz = max.z - min.z + 1;
+  if (Math.min(sx, sz) < 14) return err(ses.player, "Die Auswahl ist zu klein – mindestens 14 × 14 Blöcke.");
+  const P = (/** @type {string} */ id) => BlockPermutation.resolve(id);
+  const A = air();
+  const cx = (min.x + max.x) / 2;
+  const cz = (min.z + max.z) / 2;
+  const rx = sx / 2 - 1;
+  const rz = sz / 2 - 1;
+  const lake = 0.45; // Seeradius relativ zur Auswahl
+  const saltW = Math.max(1, Math.min(6, o.salt)) / Math.min(rx, rz);
+  const seed = rand() * 6.28;
+  runEdit(ses.player, { label: "Steppensee", region: { min, max } }, function* (es) {
+    /** @type {Map<string, number>} */
+    const G = new Map();
+    let wl = Infinity;
+    for (let x = min.x; x <= max.x; x++)
+      for (let z = min.z; z <= max.z; z++) {
+        const g = groundY(es, x, z, max.y, max.y - min.y);
+        if (g === null) continue;
+        G.set(x + "," + z, g);
+      }
+    const q = (/** @type {number} */ x, /** @type {number} */ z) => {
+      const a = Math.atan2(z - cz, x - cx);
+      return Math.hypot((x - cx) / rx, (z - cz) / rz) / (1 + 0.08 * Math.sin(4 * a + seed));
+    };
+    for (const [k, g] of G) {
+      const [x, z] = k.split(",").map(Number);
+      if (q(x, z) <= lake + saltW + 0.15) wl = Math.min(wl, g);
+    }
+    if (wl === Infinity || wl - 2 < min.y) return;
+    let n = 0;
+    for (const [k, g] of G) {
+      const [x, z] = k.split(",").map(Number);
+      const qq = q(x, z);
+      const clear = (/** @type {number} */ top) => {
+        for (let y = top + 1; y <= Math.max(g, top) + 2; y++) if (es.id(x, y, z) !== "minecraft:air") es.set(x, y, z, A);
+      };
+      if (qq <= lake) {
+        // flacher See
+        clear(wl);
+        es.set(x, wl, z, P("minecraft:water"));
+        es.set(x, wl - 1, z, P(hashCell(x, z, 3) < 0.7 ? "minecraft:clay" : "minecraft:sand"));
+      } else if (qq <= lake + saltW) {
+        // Salzkruste auf Höhe des Wassers (dicht)
+        clear(wl);
+        for (let y = Math.min(g, wl); y <= wl; y++) es.set(x, y, z, P(hashCell(x, y, z) < 0.75 ? "minecraft:calcite" : "minecraft:diorite"));
+      } else if (qq <= lake + saltW + 0.15) {
+        // rissiger Schlamm
+        const top = Math.max(g, wl);
+        clear(top);
+        for (let y = g + 1; y <= top; y++) es.set(x, y, z, P("minecraft:dirt"));
+        const crack = (x + z) % 4 === 0 || (x - z + 1000) % 5 === 0;
+        es.set(x, top, z, P(crack ? "minecraft:coarse_dirt" : "minecraft:packed_mud"));
+      } else {
+        // Steppe
+        const r = rand();
+        if (/grass_block|dirt/.test(es.id(x, g, z) ?? "")) es.set(x, g, z, P(r < 0.25 ? "minecraft:coarse_dirt" : "minecraft:grass_block"));
+        if (es.id(x, g + 1, z) === "minecraft:air") {
+          if (r > 0.97) es.set(x, g + 1, z, P("minecraft:deadbush"));
+          else if (r > 0.6) es.set(x, g + 1, z, P("minecraft:short_grass"));
+        }
+      }
+      if (++n % 128 === 0) yield;
+    }
+  });
+}
+
+/**
+ * Bergsturz in der Auswahl (an einem Hang, in Fallrichtung schauen): oben bricht eine Nische mit frischer, heller
+ * Abbruchkante aus dem Hang, unten liegt ein fächerförmiger Schuttkegel aus Kies, Geröll und Fels mit großen
+ * Felsblöcken, die am weitesten gerollt sind. Tiefe der Nische einstellbar.
+ * @param {import("./state.js").Session} ses
+ * @param {{depth:number, boulders:number}} o depth = Tiefe der Abbruchnische, boulders = Anzahl großer Blöcke
+ * @param {{x:number, z:number}} dir Blickrichtung (bergab)
+ * @param {() => number} [rand]
+ */
+export function opRockslide(ses, o, dir, rand = Math.random) {
+  const sel = need(ses);
+  if (!sel) return;
+  const { min, max } = sel;
+  const alongX = Math.abs(dir.x) >= Math.abs(dir.z);
+  const s = (alongX ? dir.x : dir.z) >= 0 ? 1 : -1;
+  const La = alongX ? max.x - min.x + 1 : max.z - min.z + 1;
+  const Wc = alongX ? max.z - min.z + 1 : max.x - min.x + 1;
+  if (La < 16 || Wc < 10) return err(ses.player, "Die Auswahl ist zu klein – mindestens 16 Blöcke bergab und 10 quer dazu.");
+  const P = (/** @type {string} */ id) => BlockPermutation.resolve(id);
+  const A = air();
+  /** a = Abstand vom oberen Rand bergab, c = quer (0 = Mitte) */
+  const ac = (/** @type {number} */ x, /** @type {number} */ z) => {
+    const a = alongX ? (s > 0 ? x - min.x : max.x - x) : s > 0 ? z - min.z : max.z - z;
+    const c = alongX ? z - (min.z + max.z) / 2 : x - (min.x + max.x) / 2;
+    return [a, c];
+  };
+  const xz = (/** @type {number} */ a, /** @type {number} */ c) => {
+    const cc = Math.round(c + (alongX ? (min.z + max.z) / 2 : (min.x + max.x) / 2));
+    return alongX ? [s > 0 ? min.x + a : max.x - a, cc] : [cc, s > 0 ? min.z + a : max.z - a];
+  };
+  const D = Math.max(2, Math.min(16, o.depth));
+  const FRESH = ["minecraft:stone", "minecraft:andesite", "minecraft:diorite", "minecraft:tuff"];
+  const DEBRIS = ["minecraft:gravel", "minecraft:cobblestone", "minecraft:gravel", "minecraft:stone", "minecraft:andesite"];
+  runEdit(ses.player, { label: "Bergsturz", region: { min, max } }, function* (es) {
+    /** @type {Map<string, number>} */
+    const G = new Map();
+    for (let x = min.x; x <= max.x; x++)
+      for (let z = min.z; z <= max.z; z++) {
+        const g = groundY(es, x, z, max.y, max.y - min.y);
+        if (g !== null) G.set(x + "," + z, g);
+      }
+    const nicheEnd = La * 0.35;
+    const coneStart = La * 0.45;
+    for (const [k, g] of G) {
+      const [x, z] = k.split(",").map(Number);
+      const [a, c] = ac(x, z);
+      // Abbruchnische: halbrund, in der Mitte am tiefsten
+      const nw = Wc * 0.35 * Math.sqrt(Math.max(0, 1 - ((a - nicheEnd * 0.55) / (nicheEnd * 0.55)) ** 2));
+      if (a <= nicheEnd && Math.abs(c) <= nw + (hashCell(x, z, 1) - 0.5)) {
+        const cut = Math.round(D * (1 - (Math.abs(c) / (nw + 0.5)) ** 2) * Math.min(1, (a + 1) / 3));
+        const top = Math.max(min.y + 1, g - cut);
+        for (let y = g; y > top; y--) es.set(x, y, z, A);
+        es.set(x, top, z, P(FRESH[Math.floor(hashCell(x, top, z) * FRESH.length)]));
+        continue;
+      }
+      // Schuttkegel: Fächer, oben schmal, unten breit, zum Ende flacher
+      if (a >= coneStart) {
+        const t = (a - coneStart) / (La - coneStart);
+        const hw = Wc * (0.2 + 0.25 * t);
+        if (Math.abs(c) > hw) continue;
+        const hgt = Math.round(D * 0.6 * (1 - Math.abs(c) / hw) * (1 - t * 0.8));
+        for (let y = g + 1; y <= Math.min(max.y, g + hgt); y++) es.set(x, y, z, P(DEBRIS[Math.floor(hashCell(x, y, z) * DEBRIS.length)]));
+      }
+    }
+    yield;
+    // Frische Wände der Nische (an den Rändern des Ausbruchs)
+    for (const [k, g] of G) {
+      const [x, z] = k.split(",").map(Number);
+      for (const [ox, oz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const ng = G.get(x + ox + "," + (z + oz));
+        if (ng === undefined) continue;
+        const own = groundY(es, x, z, g + 2, g - min.y);
+        const nb = groundY(es, x + ox, z + oz, ng + 2, ng - min.y);
+        if (own === null || nb === null || own <= nb + 1) continue;
+        for (let y = nb + 1; y <= own; y++) es.set(x, y, z, P(FRESH[Math.floor(hashCell(x, y, z) * FRESH.length)]));
+      }
+    }
+    yield;
+    // Große Felsblöcke: am unteren Ende des Kegels am meisten
+    for (let i = 0; i < o.boulders; i++) {
+      const t = 0.4 + 0.6 * Math.sqrt(rand());
+      const a = coneStart + t * (La - coneStart - 2);
+      const hw = Wc * (0.2 + 0.25 * t);
+      const c = (rand() * 2 - 1) * hw;
+      const [bx, bz] = xz(Math.round(a), c);
+      const g = groundY(es, bx, bz, max.y, max.y - min.y);
+      if (g === null) continue;
+      const r = 1 + rand() * 1.5;
+      const R = Math.ceil(r);
+      const id = FRESH[Math.floor(rand() * FRESH.length)];
+      for (let dx = -R; dx <= R; dx++)
+        for (let dz = -R; dz <= R; dz++)
+          for (let dy = 0; dy <= R * 2; dy++) {
+            if ((dx / r) ** 2 + (dz / r) ** 2 + ((dy - r * 0.6) / r) ** 2 > 1) continue;
+            if (selContains(sel, bx + dx, g + dy, bz + dz)) es.set(bx + dx, g + dy, bz + dz, P(id));
+          }
+    }
+  });
+}
+
+/**
  * Lavafeld in der Auswahl: ein erkaltetes, buckliges Lavafeld aus Basalt, Schwarzstein und glattem Basalt, durchzogen
  * von glühenden Rissen aus Magma in einem Vieleck-Muster, dazu kleine Lavatümpel. Die Auswahl wird neu gefüllt.
  * @param {import("./state.js").Session} ses
