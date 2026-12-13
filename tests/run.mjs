@@ -5839,6 +5839,44 @@ console.log("Zikkurat mit Rampe & Unterwasser-Kuppel");
   dim.blocks.clear();
 }
 
+console.log("Raketenstartplatz & Burg auf dem Felsen");
+{
+  dim.blocks.clear();
+  const oldP = ses.s.pattern;
+  const oldView = player.view;
+  player.view = { x: 0, y: 0, z: 1 };
+  const id = (x, y, z) => dim._get(x, y, z).type.id;
+  Object.assign(ses.s.shape, { type: "rocket", rx: 4, ry: 4, rz: 4, anchor: "center" });
+  await roundTrip("Raketenstartplatz", () => use("axiom:shape", G));
+  await use("axiom:shape", G);
+  check(id(6, 64, 6) === "minecraft:gray_concrete" && id(0, 64, 0) === "minecraft:blackstone" && id(0, 66, 0) === "minecraft:blast_furnace" && id(0, 70, 0) === "minecraft:white_concrete" && id(2, 71, 0) === "minecraft:red_concrete" && id(2, 72, 0) === "minecraft:white_concrete", "Raketenstartplatz: Plattform, Rumpf mit roten Ringen, Triebwerk");
+  check(id(0, 85, 0) === "minecraft:red_concrete" && id(0, 87, 0) === "minecraft:lightning_rod" && id(-3, 70, 0) === "minecraft:red_concrete" && id(3, 68, 0) === "minecraft:red_concrete" && id(0, 68, 4) === "minecraft:red_concrete", "Raketenstartplatz: Spitze und vier Flossen");
+  check(id(7, 70, 1) === "minecraft:iron_block" && id(6, 70, 0) === "minecraft:ladder" && dim._get(6, 70, 0).getAllStates().facing_direction === 4 && id(7, 70, 0) === "minecraft:iron_bars" && id(5, 80, 0) === "minecraft:air" && id(4, 79, 0) === "minecraft:iron_block", "Raketenstartplatz: Startturm mit Leiter und Zugangssteg");
+  await undo();
+  dim.blocks.clear();
+  ses.s.pattern = parsePattern("stone_bricks");
+  Object.assign(ses.s.shape, { type: "rockcastle", rx: 8, ry: 4, rz: 8 });
+  await roundTrip("Burg auf dem Felsen", () => use("axiom:shape", G));
+  await use("axiom:shape", G);
+  const S = "minecraft:stone_bricks";
+  const rock = (b) => b === "minecraft:stone" || b === "minecraft:andesite";
+  check(rock(id(0, 70, 0)) && id(7, 74, 0) === "minecraft:air" && id(0, 76, 0) === "minecraft:grass_block", "Burg auf dem Felsen: steiler, nach oben schmaler Fels");
+  let gravel = 0;
+  let high = 0;
+  for (const [k, p] of dim.blocks) {
+    if (p.type.id !== "minecraft:gravel") continue;
+    gravel++;
+    if (+k.split(",")[1] >= 72) high++;
+  }
+  check(gravel > 40 && high > 5, "Burg auf dem Felsen: Serpentinenweg bis nach oben (" + gravel + "/" + high + ")");
+  check(id(2, 77, 0) === S && id(0, 77, 2) === "minecraft:air" && id(0, 81, 0) === "minecraft:air" && id(0, 85, 0) === S && id(4, 78, 0) === S && id(0, 77, 4) === "minecraft:air", "Burg auf dem Felsen: Bergfried und Ringmauer mit Tor");
+  await undo();
+  player.view = oldView;
+  ses.s.pattern = oldP;
+  Object.assign(ses.s.shape, { type: "sphere", rx: 4, ry: 4, rz: 4 });
+  dim.blocks.clear();
+}
+
 console.log("Gespiegelte Kopie & Brücke");
 {
   dim.blocks.clear();

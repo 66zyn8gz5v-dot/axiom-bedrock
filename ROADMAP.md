@@ -300,8 +300,10 @@ Zwei Ausbau-Runden pro Nacht: 23 Uhr Terraform, 0 Uhr Formen. Die Punkte werden 
 - [x] **Schwebende Insel** (v0.144): Wiese mit Baum und Bach über der Kante, Felskegel mit Erzen und Wurzeln
 - [x] **Zikkurat mit Rampe** (v0.146): drei Terrassen, gerade Freitreppe, Schrein mit Altar
 - [x] **Unterwasser-Kuppel** (v0.146): Glaskuppel am Meeresgrund, trocken innen, Schacht mit Leiter
-- [ ] **Raketenstartplatz**: Rakete (weiß/rot) auf einer Startrampe mit Stahlgerüst und Treppe
-- [ ] **Burg auf dem Felsen**: kleiner Felsen mit Burg obendrauf und Serpentinenweg hinauf
+- [x] **Raketenstartplatz** (v0.148): Rakete mit Ringen und Flossen, Startturm mit Leiter und Steg
+- [x] **Burg auf dem Felsen** (v0.148): steiler Fels mit Serpentinenweg, Ringmauer und Bergfried oben
+- [ ] **Staudamm mit Stausee**: Bogenstaumauer aus Beton quer über ein Tal mit Überlauf und gestautem See dahinter
+- [ ] **Hängende Gärten am Felshang**: Terrassen mit Ranken, kleinen Wasserfällen und Treppen an einer Felswand
 - [x] **Treppenturm mit Außentreppe** (v0.86): runder Turm, um den außen eine Treppe nach oben läuft
 
 ### Sonstiges

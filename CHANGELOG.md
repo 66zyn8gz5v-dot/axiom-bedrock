@@ -1,5 +1,15 @@
 # Änderungen
 
+## 0.148.0 – 14.12.2026 (nächtlicher Ausbau: Formen)
+- **Raketenstartplatz:** neue Form – auf den Boden zielen und benutzen. Auf einer Startplattform aus grauem Beton mit
+  Flammenschacht steht eine weiße Rakete mit roten Ringen, vier roten Flossen, Triebwerk und roter Spitze; links
+  daneben ein Startturm aus Eisen mit Gitterstreben, einer Leiter innen und einem Zugangssteg zur Rakete. Radius Y × 2
+  = Raketenhöhe
+- **Burg auf dem Felsen:** neue Form – ein steiler, unregelmäßiger Felsen aus Stein und Andesit, der nach oben
+  schmaler wird; um ihn windet sich ein in den Fels gehauener Serpentinenweg bis aufs Plateau. Oben steht eine Burg
+  aus Muster 1 mit Ringmauer, Zinnen und Tor am Ende des Wegs und einem Bergfried in der Mitte. Radius X = Felsradius,
+  Radius Y × 2 = Felshöhe
+
 ## 0.147.0 – 13.12.2026 (nächtlicher Ausbau: Terraform)
 - **Flussschleife mit Altarm:** neu im Pfad-Menü – Punkte vom oberen zum unteren Ende setzen. Der Fluss folgt dem
   Boden, und neben der Mitte liegt auf der gewählten Seite ein abgeschnittener, hufeisenförmiger Altarm: ein flacher,

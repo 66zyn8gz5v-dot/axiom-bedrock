@@ -39,6 +39,8 @@ export const SHAPES = /** @type {[string,string][]} */ ([
   ["gate", "Burgtor (Torhaus mit Bogen, Fallgitter, zwei Türme – zu dir gedreht)"],
   ["maya", "Maya-Pyramide (Stufen, Treppen an allen 4 Seiten, Tempel oben)"],
   ["lanterndome", "Kuppel mit Laterne (Tambour mit Fensterkranz, Kuppel, Türmchen obendrauf)"],
+  ["rocket", "Raketenstartplatz (Rakete auf Startplattform, Startturm mit Leiter)"],
+  ["rockcastle", "Burg auf dem Felsen (steiler Fels, Serpentinenweg, Burg oben)"],
   ["ramptemple", "Zikkurat mit Rampe (drei Terrassen, gerade Freitreppe zu dir, Schrein oben)"],
   ["uwdome", "Unterwasser-Kuppel (aufs Wasser zielen: Glaskuppel am Grund, trocken innen, Schacht nach oben)"],
   ["dutchmill", "Holländische Windmühle (achteckig, Galerie, Kappe, Gitterflügel mit Segeln – zu dir)"],
@@ -820,7 +822,7 @@ export function shapeBetween(c, A, B) {
 }
 
 /** Formen, die sich nicht zwischen zwei Punkte legen lassen. */
-const NO_AB = ["pillar", "disk", "spiral", "torus", "winding", "tower", "lighthouse", "well", "windmill", "straight", "pavilion", "temple", "lanterndome", "maya", "gate", "pagoda", "aqueduct", "cloister", "portal", "chandelier", "fountain", "outstair", "pantheon", "tunnel", "keep", "waterwheel", "campanile", "triumph", "amphitheater", "colonnade", "observatory", "stepwell", "greenhouse", "adcolumn", "drawbridge", "wellhouse", "ruin", "boathouse", "henge", "gardens", "stonebridge", "plaza", "market", "moat", "gardenlantern", "torii", "jpbridge", "tsukubai", "teahouse", "zengarden", "cherryalley", "lanternpath", "windturbine", "shipwreck", "balloon", "sundial", "ferris", "maze", "carousel", "lhisland", "castleruin", "watermill", "statuefountain", "cabin", "treehouse", "chapel", "station", "farm", "crane", "clockgate", "arcadecourt", "bigobservatory", "watergate", "winecellar", "dutchmill", "floatisland", "ramptemple", "uwdome"];
+const NO_AB = ["pillar", "disk", "spiral", "torus", "winding", "tower", "lighthouse", "well", "windmill", "straight", "pavilion", "temple", "lanterndome", "maya", "gate", "pagoda", "aqueduct", "cloister", "portal", "chandelier", "fountain", "outstair", "pantheon", "tunnel", "keep", "waterwheel", "campanile", "triumph", "amphitheater", "colonnade", "observatory", "stepwell", "greenhouse", "adcolumn", "drawbridge", "wellhouse", "ruin", "boathouse", "henge", "gardens", "stonebridge", "plaza", "market", "moat", "gardenlantern", "torii", "jpbridge", "tsukubai", "teahouse", "zengarden", "cherryalley", "lanternpath", "windturbine", "shipwreck", "balloon", "sundial", "ferris", "maze", "carousel", "lhisland", "castleruin", "watermill", "statuefountain", "cabin", "treehouse", "chapel", "station", "farm", "crane", "clockgate", "arcadecourt", "bigobservatory", "watergate", "winecellar", "dutchmill", "floatisland", "ramptemple", "uwdome", "rocket", "rockcastle"];
 
 /**
  * Zwei-Punkte-Modus: 1. Benutzen = Punkt A, 2. Benutzen = Punkt B und bauen.
@@ -1356,6 +1358,178 @@ function hashAt(a, b, c) {
   let h = (a * 374761393 + b * 668265263 + c * 1442695041) | 0;
   h = Math.imul(h ^ (h >>> 13), 1274126177);
   return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+}
+
+/**
+ * Raketenstartplatz: auf den Boden zielen. Eine Startplattform aus grauem Beton mit Flammenschacht, darauf eine
+ * weiße Rakete mit roten Ringen, roten Flossen, Triebwerk und Spitze; daneben (links) ein Startturm aus Eisen mit
+ * Gitterstreben, Leiter innen und einem Zugangsarm zur Rakete. Radius Y = Raketenhöhe (× 2).
+ * @param {import("../core/state.js").Session} ses
+ * @param {import("../core/state.js").Settings["shape"]} c
+ */
+function buildRocketPad(ses, c) {
+  const t = targetOrAir(ses.player, ses.s);
+  const base = t.hit ? t.adjacent : t.pos;
+  const d = cardinal(ses.player.getViewDirection(), true);
+  const H = Math.max(12, Math.min(60, 2 * c.ry + 8));
+  const P = (/** @type {string} */ id, /** @type {Record<string, any>} */ st = {}) => {
+    try {
+      return BlockPermutation.resolve(id, st);
+    } catch {
+      return BlockPermutation.resolve(id);
+    }
+  };
+  const A = air();
+  const white = P("minecraft:white_concrete");
+  const red = P("minecraft:red_concrete");
+  const pad = P("minecraft:gray_concrete");
+  const iron = P("minecraft:iron_block");
+  const bars = P("minecraft:iron_bars");
+  const sx = -d.z;
+  const sz = d.x;
+  // l = seitlich, f = zum Spieler hin
+  const at = (/** @type {number} */ l, /** @type {number} */ f) => [base.x + sx * l - d.x * f, base.z + sz * l - d.z * f];
+  const y0 = base.y;
+  const yb = y0 + 2; // Unterkante des Rumpfs
+  runEdit(ses.player, { label: "Raketenstartplatz", symmetry: true }, function* (es) {
+    const put = (/** @type {number} */ l, /** @type {number} */ f, /** @type {number} */ y, /** @type {BlockPermutation} */ b) => {
+      const [x, z] = at(l, f);
+      es.set(x, y, z, b);
+    };
+    // Plattform 17×13, in der Mitte ein Flammenschacht
+    for (let l = -8; l <= 8; l++)
+      for (let f = -6; f <= 6; f++) {
+        put(l, f, y0 - 1, Math.abs(l) <= 1 && Math.abs(f) <= 1 ? P("minecraft:blackstone") : pad);
+        for (let y = y0; y <= y0 + H + 6; y++) put(l, f, y, A);
+      }
+    // Rumpf: Zylinder Radius 2, rote Ringe
+    for (let y = yb; y < yb + H; y++)
+      for (let l = -2; l <= 2; l++)
+        for (let f = -2; f <= 2; f++) {
+          if (Math.hypot(l, f) > 2.3) continue;
+          const ring = (y - yb) % 6 === 4;
+          put(l, f, y, ring ? red : white);
+        }
+    yield;
+    // Spitze
+    for (let k = 0; k < 4; k++) {
+      const r = 2.3 - k * 0.7;
+      for (let l = -2; l <= 2; l++) for (let f = -2; f <= 2; f++) if (Math.hypot(l, f) <= r) put(l, f, yb + H + k, k >= 2 ? red : white);
+    }
+    put(0, 0, yb + H + 4, P("minecraft:lightning_rod"));
+    // Triebwerk und Flossen
+    put(0, 0, yb - 1, P("minecraft:blast_furnace"));
+    for (const [l, f] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) put(l, f, yb - 1, iron);
+    for (const [l, f] of [[1, 0], [-1, 0], [0, 1], [0, -1]])
+      for (let k = 3; k <= 4; k++)
+        for (let y = 0; y <= 4 - (k - 3) * 2; y++) put(l * k, f * k, yb - 1 + y, red);
+    yield;
+    // Startturm links (l = -7 … -5), 3×3 aus Eisen mit Gitter, Leiter innen an der Rückwand (zeigt zur Rakete)
+    const facing = sx > 0 ? 5 : sx < 0 ? 4 : sz > 0 ? 3 : 2;
+    const ladder = P("minecraft:ladder", { facing_direction: facing });
+    for (let y = y0; y <= yb + H; y++)
+      for (let l = -7; l <= -5; l++)
+        for (let f = -1; f <= 1; f++) {
+          const corner = (l === -7 || l === -5) && Math.abs(f) === 1;
+          const inner = l === -6 && f === 0;
+          if (corner) put(l, f, y, iron);
+          else if (inner) put(l, f, y, ladder);
+          else if (l === -7 && f === 0) put(l, f, y, (y - y0) % 4 === 0 ? iron : bars); // Rückwand für die Leiter
+          else if ((y - y0) % 4 === 0) put(l, f, y, iron);
+          else put(l, f, y, bars);
+        }
+    // Zugangsarm oben: Durchgang in der Turmwand und Steg aus Eisen bis an die Rakete
+    const ay = yb + H - 3;
+    put(-5, 0, ay, A);
+    put(-5, 0, ay + 1, A);
+    for (const l of [-5, -4, -3]) put(l, 0, ay - 1, iron);
+  });
+}
+
+/**
+ * Burg auf dem Felsen: auf den Boden zielen. Ein steiler, unregelmäßiger Felsen aus Stein und Andesit wächst nach oben
+ * schmaler, um ihn windet sich ein in den Fels gehauener Serpentinenweg bis oben. Auf dem Plateau steht eine Burg aus
+ * Muster 1: Ringmauer mit Zinnen und Tor am Ende des Wegs, in der Mitte ein Bergfried mit Tür und Zinnen.
+ * Radius X = Felsradius, Radius Y = Felshöhe (× 2).
+ * @param {import("../core/state.js").Session} ses
+ * @param {import("../core/state.js").Settings["shape"]} c
+ */
+function buildRockCastle(ses, c) {
+  const t = targetOrAir(ses.player, ses.s);
+  const base = t.hit ? t.adjacent : t.pos;
+  const Rr = Math.max(7, Math.min(20, c.rx));
+  const Hr = Math.max(8, Math.min(40, 2 * c.ry + 4));
+  const wall = picker(ses.s.pattern);
+  const P = (/** @type {string} */ id) => BlockPermutation.resolve(id);
+  const A = air();
+  const cx = base.x;
+  const cz = base.z;
+  const y0 = base.y;
+  const topY = y0 + Hr - 1; // Plateau-Oberfläche
+  const rAt = (/** @type {number} */ h, /** @type {number} */ ang) => Rr * (1 - 0.4 * (h / Hr)) * (1 + 0.06 * Math.sin(3 * ang + h * 0.3));
+  const rTop = Rr * 0.6;
+  runEdit(ses.player, { label: "Burg auf dem Felsen", symmetry: true }, function* (es) {
+    // Fels
+    for (let dx = -Rr - 1; dx <= Rr + 1; dx++)
+      for (let dz = -Rr - 1; dz <= Rr + 1; dz++) {
+        const ang = Math.atan2(dz, dx);
+        const dd = Math.hypot(dx, dz);
+        for (let h = 0; h < Hr; h++) {
+          if (dd > rAt(h, ang)) continue;
+          const y = y0 + h;
+          es.set(cx + dx, y, cz + dz, P(h === Hr - 1 ? "minecraft:grass_block" : hashAt(cx + dx, y, cz + dz) < 0.3 ? "minecraft:andesite" : "minecraft:stone"));
+        }
+      }
+    yield;
+    // Serpentinenweg: Schraube um den Fels, 1,25 Umläufe, in den Fels gehauen
+    const turns = 1.25;
+    const a0 = 0;
+    let endAng = 0;
+    const steps = Math.ceil(Hr * 10);
+    for (let i = 0; i <= steps; i++) {
+      const tt = i / steps;
+      const h = Math.min(Hr - 1, Math.floor(tt * (Hr - 1)));
+      const ang = a0 + tt * turns * Math.PI * 2;
+      endAng = ang;
+      const r = rAt(h, ang) - 1;
+      const px = cx + Math.cos(ang) * r;
+      const pz = cz + Math.sin(ang) * r;
+      for (let ox = -1; ox <= 1; ox++)
+        for (let oz = -1; oz <= 1; oz++) {
+          const x = Math.round(px + ox * 0.7);
+          const z = Math.round(pz + oz * 0.7);
+          es.set(x, y0 + h, z, P("minecraft:gravel"));
+          for (let y = y0 + h + 1; y <= Math.min(topY, y0 + h + 3); y++) es.set(x, y, z, A);
+        }
+    }
+    yield;
+    // Ringmauer auf dem Plateau, Tor am Ende des Wegs
+    const gx = cx + Math.cos(endAng) * (rTop - 0.5);
+    const gz = cz + Math.sin(endAng) * (rTop - 0.5);
+    for (let dx = -Rr; dx <= Rr; dx++)
+      for (let dz = -Rr; dz <= Rr; dz++) {
+        const dd = Math.hypot(dx, dz);
+        if (Math.abs(dd - (rTop - 0.5)) > 0.5) continue;
+        const x = cx + dx;
+        const z = cz + dz;
+        const gate = Math.hypot(x - gx, z - gz) < 1.8;
+        for (let y = 1; y <= 4; y++) es.set(x, topY + y, z, gate && y <= 3 ? A : wall());
+        if ((dx + dz) % 2 === 0) es.set(x, topY + 5, z, wall());
+      }
+    // Bergfried in der Mitte
+    for (let dx = -2; dx <= 2; dx++)
+      for (let dz = -2; dz <= 2; dz++) {
+        const edge = Math.abs(dx) === 2 || Math.abs(dz) === 2;
+        for (let y = 1; y <= 9; y++) {
+          let b = edge ? wall() : A;
+          if (dz === 2 && dx === 0 && y <= 2) b = A;
+          if (edge && y === 6 && (dx === 0 || dz === 0)) b = A; // Schießscharten
+          es.set(cx + dx, topY + y, cz + dz, b);
+        }
+        if (edge && (dx + dz) % 2 === 0) es.set(cx + dx, topY + 10, cz + dz, wall());
+        if (!edge) es.set(cx + dx, topY + 9, cz + dz, wall());
+      }
+  });
 }
 
 /**
@@ -5905,6 +6079,8 @@ export const shapeTool = {
     if (c.type === "floatisland") return buildFloatingIsland(ses, c);
     if (c.type === "ramptemple") return buildRampTemple(ses, c);
     if (c.type === "uwdome") return buildUnderwaterDome(ses, c);
+    if (c.type === "rocket") return buildRocketPad(ses, c);
+    if (c.type === "rockcastle") return buildRockCastle(ses, c);
     if (c.type === "lanterndome") return buildLanternDome(ses, c);
     if (c.type === "maya") return buildMaya(ses, c);
     if (c.type === "gate") return buildGate(ses, c);
@@ -5962,7 +6138,7 @@ export const shapeTool = {
     const c = ses.s.shape;
     if (["straight", "aqueduct", "tunnel", "colonnade", "stonebridge", "jpbridge", "cherryalley", "lanternpath"].includes(c.type) && ses.shapeA) markBlock(ses.player, "axiom:pos1", ses.shapeA);
     if (["temple", "cloister", "amphitheater", "greenhouse", "moat", "zengarden", "maze", "arcadecourt"].includes(c.type)) return; // die Auswahl ist schon sichtbar
-    if (["pillar", "winding", "tower", "lighthouse", "well", "windmill", "straight", "pavilion", "lanterndome", "maya", "gate", "pagoda", "aqueduct", "portal", "chandelier", "fountain", "outstair", "pantheon", "tunnel", "keep", "waterwheel", "campanile", "triumph", "colonnade", "observatory", "stepwell", "adcolumn", "drawbridge", "wellhouse", "ruin", "boathouse", "henge", "gardens", "stonebridge", "plaza", "market", "gardenlantern", "torii", "jpbridge", "tsukubai", "teahouse", "cherryalley", "lanternpath", "windturbine", "shipwreck", "balloon", "sundial", "ferris", "carousel", "lhisland", "castleruin", "watermill", "statuefountain", "cabin", "treehouse", "chapel", "station", "farm", "crane", "clockgate", "bigobservatory", "watergate", "winecellar", "dutchmill", "floatisland", "ramptemple", "uwdome"].includes(c.type)) return markBlock(ses.player, "axiom:marker", center(ses));
+    if (["pillar", "winding", "tower", "lighthouse", "well", "windmill", "straight", "pavilion", "lanterndome", "maya", "gate", "pagoda", "aqueduct", "portal", "chandelier", "fountain", "outstair", "pantheon", "tunnel", "keep", "waterwheel", "campanile", "triumph", "colonnade", "observatory", "stepwell", "adcolumn", "drawbridge", "wellhouse", "ruin", "boathouse", "henge", "gardens", "stonebridge", "plaza", "market", "gardenlantern", "torii", "jpbridge", "tsukubai", "teahouse", "cherryalley", "lanternpath", "windturbine", "shipwreck", "balloon", "sundial", "ferris", "carousel", "lhisland", "castleruin", "watermill", "statuefountain", "cabin", "treehouse", "chapel", "station", "farm", "crane", "clockgate", "bigobservatory", "watergate", "winecellar", "dutchmill", "floatisland", "ramptemple", "uwdome", "rocket", "rockcastle"].includes(c.type)) return markBlock(ses.player, "axiom:marker", center(ses));
     if (c.anchor === "sel") return; // die Auswahl ist schon sichtbar
     if (c.anchor === "ab") {
       // Punkt A und Linie zum Blickziel
