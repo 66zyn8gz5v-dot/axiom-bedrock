@@ -2390,6 +2390,92 @@ export function riverDelta(ses, o) {
 }
 
 /**
+ * Flussschleife mit Altarm entlang der Pfad-Punkte (vom ersten oben zum letzten unten): ein Fluss, der dem Boden folgt,
+ * und auf einer Seite neben der Mitte ein abgeschnittener, hufeisenförmiger Altarm – ein flacher, verlandender See
+ * mit Seerosen und Schilf, dessen Enden zum Fluss hin versandet sind. Breite und Seite einstellbar.
+ * @param {import("../core/state.js").Session} ses
+ * @param {{width:number, side:string, radius:number}} o width = Flussbreite, side = Seite des Altarms, radius = Größe der Schleife
+ */
+export function oxbowRiver(ses, o) {
+  if (ses.pathPoints.length < 2) return err(ses.player, "Erst mit dem Pfad-Werkzeug mindestens 2 Punkte setzen – oben anfangen, unten aufhören.");
+  const samples = samplePath(ses.pathPoints, true);
+  const W = Math.max(2, Math.min(8, o.width));
+  const Ro = Math.max(5, Math.min(20, o.radius));
+  const seed = Math.floor(Math.random() * 100000);
+  const mi = Math.floor(samples.length / 2);
+  const M = samples[mi];
+  const a = samples[Math.max(0, mi - 3)];
+  const b = samples[Math.min(samples.length - 1, mi + 3)];
+  const L = Math.hypot(b.x - a.x, b.z - a.z) || 1;
+  const sgn = o.side === "left" ? -1 : 1;
+  const nx = (-(b.z - a.z) / L) * sgn;
+  const nz = ((b.x - a.x) / L) * sgn;
+  // Mittelpunkt der Schleife: neben dem Fluss, so dass die Enden 2 Blöcke vor dem Ufer enden
+  const C = { x: M.x + nx * (Ro + W / 2 + 2), z: M.z + nz * (Ro + W / 2 + 2) };
+  const awayA = Math.atan2(nz, nx);
+  const wo = Math.max(2, Math.round(W * 0.8));
+  runEdit(ses.player, { label: "Flussschleife", symmetry: true }, function* (es) {
+    // Wasserspiegel in der Mitte (wie beim Bach: Bodenhöhe, fällt nur)
+    let wl = Infinity;
+    for (let i = 0; i <= mi; i++) {
+      const s = samples[i];
+      const g = groundY(es, Math.round(s.x), Math.round(s.z), Math.round(s.y) + 12, 40);
+      if (g !== null) wl = Math.min(wl, g);
+    }
+    if (wl === Infinity) return;
+    yield* brookGen(es, samples, { stones: 0, reeds: 30 }, W / 2, seed);
+    // Altarm: Hufeisen um C, Öffnung zum Fluss hin
+    /** @type {Map<string, boolean>} true = Wasser */
+    const cells = new Map();
+    const R = Math.ceil(Ro + 2);
+    for (let dx = -R; dx <= R; dx++)
+      for (let dz = -R; dz <= R; dz++) {
+        const x = Math.round(C.x + dx);
+        const z = Math.round(C.z + dz);
+        const d = Math.hypot(x - C.x, z - C.z);
+        let ang = Math.atan2(z - C.z, x - C.x) - awayA;
+        ang = Math.atan2(Math.sin(ang), Math.cos(ang));
+        const inArc = Math.abs(ang) <= (Math.PI * 100) / 180;
+        const water = inArc && d <= Ro && d >= Ro - wo;
+        const bank = inArc ? d <= Ro + 1.5 && d >= Ro - wo - 1.5 : Math.abs(ang) <= (Math.PI * 115) / 180 && d <= Ro + 1.5 && d >= Ro - wo - 1.5;
+        if (water) cells.set(x + "," + z, true);
+        else if (bank && !cells.has(x + "," + z)) cells.set(x + "," + z, false);
+      }
+    yield;
+    const A = air();
+    for (const [k, w] of cells) {
+      if (!w) continue;
+      const [x, z] = k.split(",").map(Number);
+      if (es.id(x, wl, z) === "minecraft:water") continue; // Fluss nicht anfassen
+      const g = groundY(es, x, z, wl + 12, 30) ?? wl;
+      for (let y = Math.max(g, wl) + 2; y > wl; y--) es.set(x, y, z, A);
+      es.set(x, wl, z, permOf("minecraft:water"));
+      es.set(x, wl - 1, z, permOf(hash01(x, z, seed) < 0.6 ? "minecraft:mud" : "minecraft:clay"));
+      if (hash01(z, x, seed + 1) < 0.18) es.set(x, wl + 1, z, permOf("minecraft:waterlily"));
+    }
+    yield;
+    // Ufer: dicht auf Wasserhöhe, Schilf am Wasser, Enden versandet
+    for (const [k, w] of cells) {
+      if (w) continue;
+      const [x, z] = k.split(",").map(Number);
+      if (es.id(x, wl, z) === "minecraft:water") continue;
+      const g = groundY(es, x, z, wl + 12, 30) ?? wl - 1;
+      for (let y = g + 1; y <= wl; y++) es.set(x, y, z, permOf("minecraft:dirt"));
+      const top = Math.max(g, wl);
+      const wet = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([ox, oz]) => cells.get(x + ox + "," + (z + oz)) === true);
+      if (top === wl) {
+        for (let y = wl + 1; y <= wl + 3; y++) if (es.id(x, y, z) !== "minecraft:air") es.set(x, y, z, A);
+        if (wet && hash01(x, z, seed + 2) < 0.4) {
+          es.set(x, wl, z, permOf("minecraft:sand"));
+          const h = 1 + Math.floor(hash01(z, x, seed + 3) * 3);
+          for (let j = 1; j <= h; j++) es.set(x, wl + j, z, permOf("minecraft:reeds"));
+        } else es.set(x, wl, z, permOf(wet ? "minecraft:mud" : "minecraft:grass_block"));
+      }
+    }
+  });
+}
+
+/**
  * Wasserfall-Kaskade entlang der Pfad-Punkte (von oben nach unten setzen): an jedem Punkt ein Becken mit Wasser,
  * dazwischen eine Rinne im Boden, in der das Wasser zum nächsten Becken hinunterläuft. Stufen im Gelände werden so
  * zu Wasserfällen. Rand der Becken aus bemoostem Bruchstein.

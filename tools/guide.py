@@ -133,8 +133,8 @@ PAGES = [
          ("p", "Axiom-Menü → Auswahl bearbeiten:"),
          ("p", "Füllen · Ersetzen · Leeren · Wände · Aushöhlen · Glätten · Verlauf · Ausdünnen · Dach · Bogenfenster · "
                "Stapeln · Array · Verschieben · Drehen · Spiegeln · Wasser · Analysieren"),
-         ("p", "Landschaften (über 60): Inseln · Vulkan · Canyon · Gletscher · "
-               "Biberdamm · Steinbruch · Felsenmeer · Bayou · Geysire · Palmen · Felsnadeln · Höhlensee · Tafelberg · Erdpyramiden · Sicheldünen · Moränensee · Alm · Kalkhöhle · Wanderdüne · Bergsturz · Eishöhle · Lichtung · Herbstwald …"),
+         ("p", "Landschaften (über 60): Inseln · Vulkan · Canyon · Gletscher · Biberdamm · Steinbruch · "
+               "Bayou · Geysire · Felsnadeln · Höhlensee · Tafelberg · Erdpyramiden · Moränensee · Alm · Kalkhöhle · Bergsturz · Krater · Herbstwald …"),
          ("p", "Die Partikel zeigen dir immer, was gerade ausgewählt ist."),
          ("p", "Lasso: Mit dem Pfad Punkte setzen → „Lasso“.")],
     ),
@@ -177,7 +177,7 @@ PAGES = [
     (
         [("h", "6. Pfad & Co."),
          ("tool", "path", "Pfad", "Benutzen setzt Punkte. Schleichen + Benutzen zum Bauen."),
-         ("p", "Daraus wird: Straße · Brücke · Fluss · Kaskade · Bach · Quelltopf · Flussinsel · Gletscher · Vulkaninseln · Seen-Stufen · Watt · Bogenschlucht · Delta · Küste/Basalt · Steilküste · Fjord · Lavaspalte · Klamm · Felsbrücke · Hügel · Bogengang · Stadtmauer · Hängebrücke · Mole · Steg"),
+         ("p", "Daraus wird: Straße · Brücke · Fluss · Bach · Quelltopf · Flussinsel · Gletscher · Vulkaninseln · Seen-Stufen · Watt · Bogenschlucht · Delta · Altarm · Küste · Steilküste · Fjord · Klamm · Bogengang · Stadtmauer · Hängebrücke · Mole · Steg …"),
          ("img", "bridge")],
         [("h", "Text & Pixel-Art"),
          ("tool", "text", "Text", "Schreibt Wörter aus Blöcken – an die Wand oder auf den Boden."),

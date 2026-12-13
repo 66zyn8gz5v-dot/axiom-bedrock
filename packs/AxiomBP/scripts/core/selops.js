@@ -3199,6 +3199,89 @@ export function opRockslide(ses, o, dir, rand = Math.random) {
 }
 
 /**
+ * Kraterfeld in der Auswahl: auf dem vorhandenen Boden schlagen mehrere Meteoriten verschiedener Größe ein. Jeder
+ * Krater ist eine schüsselförmige Mulde mit aufgeworfenem Ringwall aus Kies, Tuff und Schwarzstein, in der Mitte
+ * dunkles, verglastes Gestein (Basalt, Obsidian) und beim größten ein glühender Meteoritenrest. Auswurf-Strahlen ziehen
+ * vom Krater nach außen. Anzahl und größter Radius einstellbar.
+ * @param {import("./state.js").Session} ses
+ * @param {{count:number, size:number}} o
+ * @param {() => number} [rand]
+ */
+export function opCraterField(ses, o, rand = Math.random) {
+  const sel = need(ses);
+  if (!sel) return;
+  const { min, max } = sel;
+  const sx = max.x - min.x + 1;
+  const sz = max.z - min.z + 1;
+  if (Math.min(sx, sz) < 12) return err(ses.player, "Die Auswahl ist zu klein – mindestens 12 × 12 Blöcke.");
+  const P = (/** @type {string} */ id) => BlockPermutation.resolve(id);
+  const A = air();
+  const Rmax = Math.max(3, Math.min(16, o.size));
+  const RIM = ["minecraft:gravel", "minecraft:tuff", "minecraft:gravel", "minecraft:blackstone", "minecraft:coarse_dirt"];
+  const CORE = ["minecraft:basalt", "minecraft:blackstone", "minecraft:obsidian", "minecraft:basalt"];
+  /** @type {{x:number, z:number, r:number}[]} */
+  const craters = [];
+  for (let tries = 0; tries < o.count * 12 && craters.length < o.count; tries++) {
+    const r = craters.length === 0 ? Rmax : 2 + rand() * (Rmax - 2) * 0.7;
+    const x = min.x + r * 1.5 + rand() * Math.max(1, sx - r * 3);
+    const z = min.z + r * 1.5 + rand() * Math.max(1, sz - r * 3);
+    if (!craters.every((c) => Math.hypot(c.x - x, c.z - z) > (c.r + r) * 0.9)) continue;
+    craters.push({ x, z, r });
+  }
+  runEdit(ses.player, { label: "Kraterfeld", region: { min, max } }, function* (es) {
+    for (let ci = 0; ci < craters.length; ci++) {
+      const c = craters[ci];
+      const R = Math.ceil(c.r * 1.8);
+      const depth = Math.max(2, Math.round(c.r * 0.45));
+      const rimH = Math.max(1, Math.round(c.r * 0.2));
+      for (let dx = -R; dx <= R; dx++)
+        for (let dz = -R; dz <= R; dz++) {
+          const x = Math.round(c.x) + dx;
+          const z = Math.round(c.z) + dz;
+          if (x < min.x || x > max.x || z < min.z || z > max.z) continue;
+          const g = groundY(es, x, z, max.y, max.y - min.y);
+          if (g === null) continue;
+          const q = Math.hypot(x - c.x, z - c.z) / c.r;
+          if (q > 1.8) continue;
+          let top;
+          if (q <= 1) top = g + rimH - Math.round((depth + rimH) * (1 - q * q)); // Schüssel
+          else top = g + Math.round(rimH * (1 - (q - 1) / 0.8) ** 1.5); // Wall, außen flacher
+          top = Math.max(min.y + 1, Math.min(max.y - 1, top));
+          for (let y = Math.max(g, top) + 2; y > top; y--) if (es.id(x, y, z) !== "minecraft:air") es.set(x, y, z, A);
+          for (let y = g + 1; y <= top; y++) es.set(x, y, z, P(RIM[Math.floor(hashCell(x, y, z) * RIM.length)]));
+          const mat = q < 0.45 ? CORE[Math.floor(hashCell(x, top, z) * CORE.length)] : q <= 1.3 ? RIM[Math.floor(hashCell(z, top, x) * RIM.length)] : null;
+          if (mat) es.set(x, top, z, P(mat));
+        }
+      // Auswurf-Strahlen
+      const rays = 5 + Math.floor(rand() * 4);
+      for (let k = 0; k < rays; k++) {
+        const ang = rand() * Math.PI * 2;
+        for (let s = c.r * 1.8; s < c.r * 3.2; s += 1) {
+          if (rand() < 0.4) continue;
+          const x = Math.round(c.x + Math.cos(ang) * s);
+          const z = Math.round(c.z + Math.sin(ang) * s);
+          if (x < min.x || x > max.x || z < min.z || z > max.z) continue;
+          const g = groundY(es, x, z, max.y, max.y - min.y);
+          if (g !== null) es.set(x, g, z, P(rand() < 0.5 ? "minecraft:gravel" : "minecraft:blackstone"));
+        }
+      }
+      // Meteoritenrest im größten Krater
+      if (ci === 0) {
+        const x = Math.round(c.x);
+        const z = Math.round(c.z);
+        const g = groundY(es, x, z, max.y, max.y - min.y);
+        if (g !== null) {
+          es.set(x, g + 1, z, P("minecraft:magma"));
+          es.set(x + 1, g + 1, z, P("minecraft:crying_obsidian"));
+          es.set(x, g + 2, z, P("minecraft:obsidian"));
+        }
+      }
+      yield;
+    }
+  });
+}
+
+/**
  * Lavafeld in der Auswahl: ein erkaltetes, buckliges Lavafeld aus Basalt, Schwarzstein und glattem Basalt, durchzogen
  * von glühenden Rissen aus Magma in einem Vieleck-Muster, dazu kleine Lavatümpel. Die Auswahl wird neu gefüllt.
  * @param {import("./state.js").Session} ses

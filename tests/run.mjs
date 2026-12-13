@@ -1798,6 +1798,33 @@ console.log("Flussdelta");
   dim.blocks.clear();
 }
 
+console.log("Flussschleife mit Altarm");
+{
+  const { oxbowRiver } = await import("../packs/AxiomBP/scripts/tools/terrain.js");
+  const id = (x, y, z) => dim._get(x, y, z).type.id;
+  dim.blocks.clear();
+  ses.pathPoints = [];
+  oxbowRiver(ses, { width: 4, side: "right", radius: 8 });
+  check(player.messages.at(-1).includes("Pfad"), "Flussschleife: ohne Punkte kommt ein Hinweis");
+  ses.pathPoints = [{ x: -20, y: 65, z: 0 }, { x: 20, y: 65, z: 0 }];
+  await roundTrip("Flussschleife", () => oxbowRiver(ses, { width: 4, side: "right", radius: 8 }));
+  oxbowRiver(ses, { width: 4, side: "right", radius: 8 });
+  await drain();
+  const m = {};
+  let leak = 0;
+  for (const [k, p] of dim.blocks) {
+    m[p.type.id] = (m[p.type.id] ?? 0) + 1;
+    if (p.type.id !== "minecraft:water") continue;
+    const [x, y, z] = k.split(",").map(Number);
+    for (const [ox, oz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (id(x + ox, y, z + oz) === "minecraft:air") leak++;
+  }
+  check(id(0, 64, 0) === "minecraft:water" && [18, 19].some((z) => id(0, 64, z) === "minecraft:water") && [6, 7].some((x) => id(x, 64, 12) === "minecraft:water") && id(0, 64, 6) !== "minecraft:water" && id(0, 64, 12) !== "minecraft:water", "Flussschleife: Fluss und hufeisenförmiger Altarm daneben");
+  check(leak === 0 && (m["minecraft:waterlily"] ?? 0) > 2 && (m["minecraft:reeds"] ?? 0) > 2, "Flussschleife: Seerosen und Schilf, dicht (" + leak + ")");
+  await undo();
+  ses.pathPoints = [];
+  dim.blocks.clear();
+}
+
 console.log("Fjord");
 {
   const { fjord } = await import("../packs/AxiomBP/scripts/tools/terrain.js");
@@ -2566,6 +2593,34 @@ console.log("Steppensee & Bergsturz");
   await drain();
   const without = dim.blocks.size;
   check(withBoulders > without + 10 && outside === 0, "Bergsturz: große Felsblöcke auf dem Kegel, nur in der Auswahl (" + (withBoulders - without) + ")");
+  await undo();
+  ses.sel = undefined;
+  dim.blocks.clear();
+}
+
+console.log("Kraterfeld");
+{
+  dim.blocks.clear();
+  let seed = 167;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  ses.sel = boxSel(dim.id, { x: 0, y: 56, z: 0 }, { x: 39, y: 74, z: 39 });
+  await roundTrip("Kraterfeld", () => ops.opCraterField(ses, { count: 5, size: 8 }, rnd));
+  ops.opCraterField(ses, { count: 5, size: 8 }, rnd);
+  await drain();
+  const m = {};
+  let bowl = 0;
+  let rim = 0;
+  let outside = 0;
+  for (const [k, p] of dim.blocks) {
+    const [x, y, z] = k.split(",").map(Number);
+    m[p.type.id] = (m[p.type.id] ?? 0) + 1;
+    if (x < 0 || x > 39 || z < 0 || z > 39 || y < 56 || y > 74) outside++;
+    if (y <= 64 && p.type.id === "minecraft:air") bowl++;
+    if (y >= 65 && /gravel|tuff|blackstone|coarse_dirt/.test(p.type.id)) rim++;
+  }
+  const L = (s) => m["minecraft:" + s] ?? 0;
+  check(bowl > 60 && rim > 30, "Kraterfeld: Mulden mit aufgeworfenem Wall (" + bowl + "/" + rim + ")");
+  check(L("basalt") + L("obsidian") > 10 && L("magma") === 1 && L("crying_obsidian") === 1 && outside === 0, "Kraterfeld: dunkler Kern, Meteoritenrest, nur in der Auswahl");
   await undo();
   ses.sel = undefined;
   dim.blocks.clear();

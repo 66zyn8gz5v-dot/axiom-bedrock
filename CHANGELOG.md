@@ -1,5 +1,15 @@
 # Änderungen
 
+## 0.147.0 – 13.12.2026 (nächtlicher Ausbau: Terraform)
+- **Flussschleife mit Altarm:** neu im Pfad-Menü – Punkte vom oberen zum unteren Ende setzen. Der Fluss folgt dem
+  Boden, und neben der Mitte liegt auf der gewählten Seite ein abgeschnittener, hufeisenförmiger Altarm: ein flacher,
+  verlandender See mit Seerosen, Schlammgrund und Schilf am Ufer, dessen Enden zum Fluss hin versandet sind. Breite,
+  Größe und Seite einstellbar, alles bleibt dicht
+- **Kraterfeld:** neu im Auswahl-Menü – auf dem vorhandenen Boden schlagen mehrere Meteoriten verschiedener Größe
+  ein: schüsselförmige Mulden mit aufgeworfenem Ringwall aus Kies, Tuff und Schwarzstein, dunklem Kern aus Basalt
+  und Obsidian und Auswurf-Strahlen nach außen; im größten Krater liegt ein glühender Meteoritenrest. Anzahl und
+  größter Radius einstellbar
+
 ## 0.146.0 – 13.12.2026 (nächtlicher Ausbau: Formen)
 - **Zikkurat mit Rampe:** neue Form – auf den Boden zielen und benutzen. Ein rechteckiger Tempelberg aus drei
   zurückgesetzten Terrassen aus Muster 1 (z.B. Lehmziegel), von dir aus führt eine lange, gerade Freitreppe mit

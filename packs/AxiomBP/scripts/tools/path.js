@@ -1013,6 +1013,31 @@ export const pathTool = {
         },
       },
       {
+        text: "Flussschleife mit Altarm (oben anfangen)",
+        run: async () => {
+          if (ses.pathPoints.length < 2) return err(ses.player, "Mindestens 2 Punkte setzen.");
+          const c = ses.s.oxbow;
+          const r = await new Modal("Flussschleife mit Altarm")
+            .slider("width", "Breite des Flusses", 2, 8, 1, c.width)
+            .slider("radius", "Größe des Altarms", 5, 20, 1, c.radius)
+            .dropdown(
+              "side",
+              "Seite des Altarms (in Fließrichtung)",
+              [
+                ["right", "Rechts"],
+                ["left", "Links"],
+              ],
+              c.side
+            )
+            .show(ses.player);
+          if (!r) return;
+          Object.assign(c, r);
+          markDirty(ses);
+          const { oxbowRiver } = await import("./terrain.js");
+          oxbowRiver(ses, c);
+        },
+      },
+      {
         text: "Bach mit Trittsteinen entlang der Punkte (oben anfangen)",
         run: async () => {
           if (ses.pathPoints.length < 2) return err(ses.player, "Mindestens 2 Punkte setzen.");

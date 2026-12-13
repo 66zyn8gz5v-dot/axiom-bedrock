@@ -505,6 +505,20 @@ export async function selectionMenu(ses) {
       },
     },
     {
+      text: "Kraterfeld (Meteoriteneinschläge)",
+      run: async () => {
+        const c = ses.s.craterField;
+        const r = await new Modal("Kraterfeld")
+          .slider("count", "Anzahl Krater", 1, 15, 1, c.count)
+          .slider("size", "Größter Kraterradius", 3, 16, 1, c.size)
+          .show(p);
+        if (!r) return;
+        Object.assign(c, r);
+        markDirty(ses);
+        ops.opCraterField(ses, c);
+      },
+    },
+    {
       text: "Lavafeld erzeugen",
       run: async () => {
         const c = ses.s.lavaField;

@@ -191,8 +191,10 @@ Zwei Ausbau-Runden pro Nacht: 23 Uhr Terraform, 0 Uhr Formen. Die Punkte werden 
 - [x] **Wanderdüne am Waldrand** (v0.143): Düne wandert in einen Wald, halb begrabene Bäume
 - [x] **Steppensee mit Salzkruste** (v0.145): flacher See, Salzrand, rissiges Schlammufer, Steppe
 - [x] **Bergsturz** (v0.145): Abbruchnische mit frischem Fels, Schuttkegel mit großen Blöcken
-- [ ] **Flussschleife mit Altarm**: Fluss entlang der Pfad-Punkte mit einem abgeschnittenen, verlandenden Altwasser (Seerosen, Schilf)
-- [ ] **Kraterfeld (Meteoriten)**: mehrere Einschlagkrater verschiedener Größe mit Auswurfwall und dunklem Gestein in einer Auswahl
+- [x] **Flussschleife mit Altarm** (v0.147): Fluss mit hufeisenförmigem Altwasser, Seerosen und Schilf
+- [x] **Kraterfeld** (v0.147): Meteoritenkrater mit Ringwall, dunklem Kern und Auswurf-Strahlen
+- [ ] **Eisfall**: gefrorener Wasserfall an einer Felswand (Eiszapfen, Packeis, Schnee am Fuß), Pfad-Punkte von oben nach unten
+- [ ] **Sanddorn-Heide an der Küste**: Küstenheide mit Büschen, Strandhafer und kleinen Wanderwegen in einer Auswahl
 
 ### Formen (Figuren) vertiefen
 - [x] **Vorschau vor dem Setzen** (v0.20): Partikel-Umriss der Form am Blickziel, erst der nächste Klick setzt sie
