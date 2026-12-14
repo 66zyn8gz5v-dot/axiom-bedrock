@@ -2283,6 +2283,129 @@ export function canyonArch(ses, o) {
 }
 
 /**
+ * Eisfall entlang der Pfad-Punkte (erster Punkt oben auf der Felskante, letzter Punkt unten vor der Wand): ein
+ * gefrorener Wasserfall, der sich an die Felswand schmiegt und nach unten breiter wird. Er besteht aus Packeis und
+ * Eis mit Streifen aus Blaueis und einzelnen Eiswülsten; oben liegt ein zugefrorener Bach mit Schneerand, seitlich
+ * hängen Eiszapfen von der Kante, und am Fuß liegt ein zugefrorenes Becken mit Schnee und Eisbrocken.
+ * @param {import("../core/state.js").Session} ses
+ * @param {{width:number}} o width = halbe Breite des Eisfalls unten
+ */
+export function icefall(ses, o) {
+  if (ses.pathPoints.length < 2) return err(ses.player, "Erst mit dem Pfad-Werkzeug 2 Punkte setzen – oben auf die Felskante, unten vor die Wand.");
+  const T = ses.pathPoints[0];
+  const F = ses.pathPoints[ses.pathPoints.length - 1];
+  const W = Math.max(1, Math.min(8, o.width));
+  const top = { x: Math.round(T.x), y: Math.round(T.y), z: Math.round(T.z) };
+  const foot = { x: Math.round(F.x), y: Math.round(F.y), z: Math.round(F.z) };
+  if (top.y - foot.y < 5) return err(ses.player, "Der erste Punkt muss mindestens 5 Blöcke höher liegen als der letzte (oben anfangen).");
+  const hl = Math.hypot(foot.x - top.x, foot.z - top.z);
+  if (hl < 1) return err(ses.player, "Den letzten Punkt ein Stück vor die Felswand setzen, nicht genau unter den ersten.");
+  const dx = (foot.x - top.x) / hl;
+  const dz = (foot.z - top.z) / hl;
+  const nx = -dz;
+  const nz = dx;
+  const seed = Math.floor(Math.random() * 100000);
+  const lip = top.y - 1;
+  const H = lip - foot.y;
+  const reach = Math.ceil(hl) + 4;
+  runEdit(ses.player, { label: "Eisfall", symmetry: true }, function* (es) {
+    /** @param {number} x @param {number} y @param {number} z */
+    const clearPlant = (x, y, z) => {
+      const id = es.id(x, y, z);
+      if (id && id !== "minecraft:air" && !isSolidId(id)) es.set(x, y, z, air());
+    };
+    /** erste Luft vor der Wand in Höhe y, von der Linie quer versetzt um l @param {number} l @param {number} y */
+    const face = (l, y) => {
+      const bx = top.x + nx * l;
+      const bz = top.z + nz * l;
+      for (let a = 0; a <= reach; a++) {
+        const x = Math.round(bx + dx * a);
+        const z = Math.round(bz + dz * a);
+        const id = es.id(x, y, z) ?? "minecraft:air";
+        if (!isSolidId(id) || /water|leaves|vine/.test(id)) return { x, z, a };
+      }
+      return null;
+    };
+    // Zugefrorener Bach oben, der zur Kante führt
+    const w0 = Math.max(1, Math.round(W * 0.6));
+    for (let a = -5; a <= 0; a++)
+      for (let l = -w0 - 1; l <= w0 + 1; l++) {
+        const x = Math.round(top.x + dx * a + nx * l);
+        const z = Math.round(top.z + dz * a + nz * l);
+        const g = groundY(es, x, z, top.y + 3, 8);
+        if (g === null) continue;
+        es.set(x, g, z, permOf(Math.abs(l) > w0 ? "minecraft:snow_block" : hash01(x, z, seed) < 0.2 ? "minecraft:packed_ice" : "minecraft:ice"));
+        clearPlant(x, g + 1, z);
+      }
+    yield;
+    // Eisvorhang an der Wand, nach unten breiter
+    const wTop = W * 0.6;
+    let n = 0;
+    for (let y = lip; y >= foot.y; y--) {
+      const t = H > 0 ? (lip - y) / H : 1;
+      const w = W * (0.6 + 0.4 * t);
+      const R = Math.ceil(w + 1);
+      for (let l = -R; l <= R; l++) {
+        if (Math.abs(l) > w + (hash01(l, y, seed + 1) - 0.5) * 0.9) continue;
+        const f = face(l, y);
+        if (!f) continue;
+        const stripe = hash01(l, 0, seed + 2) < 0.22;
+        const r = hash01(f.x, y, f.z + seed);
+        const b = stripe ? "minecraft:blue_ice" : r < 0.72 ? "minecraft:packed_ice" : "minecraft:ice";
+        es.set(f.x, y, f.z, permOf(b));
+        // dicker in der Mitte und in einzelnen Wülsten
+        const bulge = hash01(Math.round(l / 2), Math.round(y / 3), seed + 3) < 0.3;
+        if (Math.abs(l) < w * 0.5 || bulge) {
+          const x2 = Math.round(f.x + dx);
+          const z2 = Math.round(f.z + dz);
+          if (!isSolidId(es.id(x2, y, z2) ?? "minecraft:air")) es.set(x2, y, z2, permOf(bulge ? "minecraft:packed_ice" : b));
+        }
+        if (++n % 64 === 0) yield;
+      }
+    }
+    yield;
+    // Eiszapfen seitlich an der Kante
+    for (let side = -1; side <= 1; side += 2)
+      for (let k = 1; k <= 3; k++) {
+        const l = side * (Math.ceil(wTop) + k);
+        const len = 2 + Math.floor(hash01(l, 7, seed + 4) * (k === 1 ? 5 : 3));
+        for (let i = 0; i < len; i++) {
+          const y = lip - i;
+          if (y <= foot.y) break;
+          const f = face(l, y);
+          if (!f) break;
+          es.set(f.x, y, f.z, permOf(i === len - 1 ? "minecraft:ice" : "minecraft:packed_ice"));
+        }
+      }
+    yield;
+    // Zugefrorenes Becken am Fuß mit Schnee und Eisbrocken
+    const R = W + 2;
+    const cx = foot.x + dx * Math.max(1, W * 0.5);
+    const cz = foot.z + dz * Math.max(1, W * 0.5);
+    for (let ox = -R - 2; ox <= R + 2; ox++)
+      for (let oz = -R - 2; oz <= R + 2; oz++) {
+        const x = Math.round(cx + ox);
+        const z = Math.round(cz + oz);
+        const d = Math.hypot(x - cx, z - cz);
+        const h = hash01(x, z, seed + 5);
+        if (d > R + 1 + h) continue;
+        const g = groundY(es, x, z, foot.y + 1, 10);
+        if (g === null || g > foot.y) continue;
+        const id = es.id(x, g, z) ?? "";
+        if (/ice/.test(id) && d > R * 0.65) continue; // Eisvorhang nicht überschreiben
+        if (d <= R * 0.65) {
+          es.set(x, g, z, permOf(h < 0.15 ? "minecraft:packed_ice" : "minecraft:ice"));
+          clearPlant(x, g + 1, z);
+        } else {
+          es.set(x, g, z, permOf("minecraft:snow_block"));
+          if (h < 0.18) es.set(x, g + 1, z, permOf("minecraft:packed_ice"));
+          else clearPlant(x, g + 1, z);
+        }
+      }
+  });
+}
+
+/**
  * Flussdelta mit Schilfinseln entlang der Pfad-Punkte (vom ersten oben zum letzten unten): ein Fluss, der dem Boden
  * folgt und sich nach gut der Hälfte des Weges in mehrere Arme auffächert. Zwischen den Armen liegen flache Inseln
  * aus Gras, Schlamm und Sand mit Schilf am Wasser. Breite, Anzahl der Arme und Auffächerung einstellbar.

@@ -2626,6 +2626,76 @@ console.log("Kraterfeld");
   dim.blocks.clear();
 }
 
+console.log("Eisfall");
+{
+  const { icefall } = await import("../packs/AxiomBP/scripts/tools/terrain.js");
+  const { BlockPermutation: BP } = await import("@minecraft/server");
+  const id = (x, y, z) => dim._get(x, y, z).type.id;
+  dim.blocks.clear();
+  ses.pathPoints = [];
+  icefall(ses, { width: 3 });
+  check(player.messages.at(-1).includes("Pfad"), "Eisfall: ohne Punkte kommt ein Hinweis");
+  const stone = BP.resolve("minecraft:stone");
+  for (let x = -12; x <= 0; x++) for (let z = -12; z <= 12; z++) for (let y = 65; y <= 80; y++) dim._set(x, y, z, stone);
+  ses.pathPoints = [{ x: -2, y: 66, z: 0 }, { x: 6, y: 65, z: 0 }];
+  icefall(ses, { width: 3 });
+  check(player.messages.at(-1).includes("höher"), "Eisfall: erster Punkt muss oben liegen");
+  ses.pathPoints = [{ x: -2, y: 81, z: 0 }, { x: 6, y: 65, z: 0 }];
+  await roundTrip("Eisfall", () => icefall(ses, { width: 6 }));
+  icefall(ses, { width: 6 });
+  await drain();
+  const ice = (x, y, z) => /ice/.test(id(x, y, z));
+  let face = 0;
+  for (let y = 66; y <= 80; y++) if (ice(1, y, 0)) face++;
+  const wide = (y) => {
+    let c = 0;
+    for (let z = -12; z <= 12; z++) if (ice(1, y, z)) c++;
+    return c;
+  };
+  let icicles = 0;
+  for (let z = -12; z <= 12; z++) if (Math.abs(z) >= 5 && ice(1, 79, z)) icicles++;
+  let snow = 0;
+  for (const p of dim.blocks.values()) if (p.type.id === "minecraft:snow_block") snow++;
+  check(face >= 14 && wide(66) > wide(74), "Eisfall: Eisvorhang an der Wand, unten breiter (" + face + ", " + wide(74) + "→" + wide(66) + ")");
+  check(icicles >= 2 && ice(-4, 80, 0) && id(0, 80, 0) !== "minecraft:air", "Eisfall: Eiszapfen an der Kante, zugefrorener Bach oben (" + icicles + ")");
+  check(ice(7, 64, 0) && snow > 10, "Eisfall: zugefrorenes Becken mit Schnee am Fuß (" + snow + ")");
+  await undo();
+  ses.pathPoints = [];
+  dim.blocks.clear();
+}
+
+console.log("Sanddorn-Heide");
+{
+  const { BlockPermutation: BP } = await import("@minecraft/server");
+  dim.blocks.clear();
+  let seed = 211;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const water = BP.resolve("minecraft:water");
+  for (let x = 0; x <= 5; x++) for (let z = 0; z <= 29; z++) dim._set(x, 64, z, water);
+  ses.sel = boxSel(dim.id, { x: 0, y: 56, z: 0 }, { x: 5, y: 74, z: 5 });
+  ops.opCoastHeath(ses, { bushes: 12, paths: 2 }, rnd);
+  check(player.messages.at(-1).includes("klein"), "Sanddorn-Heide: zu kleine Auswahl wird abgelehnt");
+  ses.sel = boxSel(dim.id, { x: 0, y: 56, z: 0 }, { x: 29, y: 74, z: 29 });
+  await roundTrip("Sanddorn-Heide", () => ops.opCoastHeath(ses, { bushes: 12, paths: 2 }, rnd));
+  ops.opCoastHeath(ses, { bushes: 12, paths: 2 }, rnd);
+  await drain();
+  const m = {};
+  let outside = 0;
+  let shore = 0;
+  for (const [k, p] of dim.blocks) {
+    const [x, y, z] = k.split(",").map(Number);
+    m[p.type.id] = (m[p.type.id] ?? 0) + 1;
+    if (x < 0 || x > 29 || z < 0 || z > 29 || y < 56 || y > 74) outside++;
+  }
+  for (let z = 0; z <= 29; z++) if (["minecraft:sand", "minecraft:oak_planks"].includes(dim._get(6, 64, z).type.id)) shore++;
+  const L = (s) => m["minecraft:" + s] ?? 0;
+  check(shore === 30 && L("water") === 180 && L("short_grass") > 20, "Sanddorn-Heide: Sandstreifen mit Strandhafer am Wasser (" + shore + ")");
+  check(L("allium") > 10 && L("azalea_leaves") > 8 && L("dirt_path") + L("oak_planks") > 30 && outside === 0, "Sanddorn-Heide: Heidekraut, Büsche, Wanderwege, nur in der Auswahl (" + L("azalea_leaves") + "/" + (L("dirt_path") + L("oak_planks")) + ")");
+  await undo();
+  ses.sel = undefined;
+  dim.blocks.clear();
+}
+
 console.log("Eishöhle & Blumenfelder");
 {
   dim.blocks.clear();

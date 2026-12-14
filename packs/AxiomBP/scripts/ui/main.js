@@ -519,6 +519,20 @@ export async function selectionMenu(ses) {
       },
     },
     {
+      text: "Sanddorn-Heide an der Küste",
+      run: async () => {
+        const c = ses.s.coastHeath;
+        const r = await new Modal("Sanddorn-Heide")
+          .slider("bushes", "Büsche (Dichte in %)", 0, 40, 1, c.bushes)
+          .slider("paths", "Wanderwege", 0, 3, 1, c.paths)
+          .show(p);
+        if (!r) return;
+        Object.assign(c, r);
+        markDirty(ses);
+        ops.opCoastHeath(ses, c);
+      },
+    },
+    {
       text: "Lavafeld erzeugen",
       run: async () => {
         const c = ses.s.lavaField;

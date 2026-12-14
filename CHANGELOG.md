@@ -1,5 +1,15 @@
 # Änderungen
 
+## 0.149.0 – 14.12.2026 (nächtlicher Ausbau: Terraform)
+- **Eisfall:** neu im Pfad-Menü – ersten Punkt oben auf die Felskante setzen, letzten unten ein Stück vor die Wand.
+  Ein gefrorener Wasserfall aus Packeis, Eis und Streifen aus Blaueis legt sich an die Felswand und wird nach unten
+  breiter, mit Eiswülsten; oben führt ein zugefrorener Bach mit Schneerand zur Kante, seitlich hängen Eiszapfen, und
+  am Fuß liegt ein zugefrorenes Becken mit Schnee und Eisbrocken. Breite einstellbar
+- **Sanddorn-Heide an der Küste:** neu unter Auswahl bearbeiten – am Wasser entsteht ein Sandstreifen mit
+  Strandhafer, dahinter eine Küstenheide mit Heidekraut, Farn und Flecken aus grober Erde und Sand. Darauf wachsen
+  Sanddorn-Büsche mit Beerensträuchern, und Wanderwege schlängeln sich hindurch – über Sand als Bohlenweg aus Holz.
+  Buschdichte und Anzahl Wege einstellbar
+
 ## 0.148.0 – 14.12.2026 (nächtlicher Ausbau: Formen)
 - **Raketenstartplatz:** neue Form – auf den Boden zielen und benutzen. Auf einer Startplattform aus grauem Beton mit
   Flammenschacht steht eine weiße Rakete mit roten Ringen, vier roten Flossen, Triebwerk und roter Spitze; links

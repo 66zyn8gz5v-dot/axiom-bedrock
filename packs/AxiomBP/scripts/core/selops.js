@@ -3282,6 +3282,151 @@ export function opCraterField(ses, o, rand = Math.random) {
 }
 
 /**
+ * Sanddorn-Heide an der Küste in der Auswahl: am Wasser ein Streifen Sand mit Strandhafer, dahinter eine Küstenheide
+ * aus Gras mit Flecken aus grober Erde und Sand, Heidekraut (Zierlauch), Farnen und Gras. Darauf wachsen
+ * Sanddorn-Büsche aus Azaleenlaub mit Beerensträuchern, und schmale Wanderwege schlängeln sich durch die Heide – über
+ * Sand werden sie zu Bohlenwegen aus Holz. Ohne Wasser in der Auswahl entsteht nur die Heide mit Sandflecken.
+ * @param {import("./state.js").Session} ses
+ * @param {{bushes:number, paths:number}} o bushes = Dichte der Büsche in %, paths = Anzahl Wanderwege (0–3)
+ * @param {() => number} [rand]
+ */
+export function opCoastHeath(ses, o, rand = Math.random) {
+  const sel = need(ses);
+  if (!sel) return;
+  const { min, max } = sel;
+  const sx = max.x - min.x + 1;
+  const sz = max.z - min.z + 1;
+  if (Math.min(sx, sz) < 12) return err(ses.player, "Die Auswahl ist zu klein – mindestens 12 × 12 Blöcke.");
+  /** @type {Map<string, BlockPermutation>} */
+  const cache = new Map();
+  const P = (/** @type {string} */ id, /** @type {Record<string, any>} */ st = {}) => {
+    const k = id + JSON.stringify(st);
+    let p = cache.get(k);
+    if (!p) {
+      try {
+        p = BlockPermutation.resolve(id, st);
+      } catch {
+        p = BlockPermutation.resolve(id);
+      }
+      cache.set(k, p);
+    }
+    return p;
+  };
+  const A = air();
+  const seed = Math.floor(rand() * 100000);
+  const nPaths = Math.max(0, Math.min(3, Math.round(o.paths)));
+  const bushPct = Math.max(0, Math.min(40, o.bushes));
+  runEdit(ses.player, { label: "Sanddorn-Heide", region: { min, max } }, function* (es) {
+    /** @type {Map<string, number>} */
+    const G = new Map();
+    /** @type {Map<string, number>} Abstand zum Wasser (Schritte) */
+    const D = new Map();
+    /** @type {string[]} */
+    let front = [];
+    for (let x = min.x; x <= max.x; x++)
+      for (let z = min.z; z <= max.z; z++) {
+        const g = groundY(es, x, z, max.y, max.y - min.y);
+        if (g === null || g >= max.y - 3) continue;
+        const k = x + "," + z;
+        if (/water/.test(es.id(x, g + 1, z) ?? "")) {
+          D.set(k, 0);
+          front.push(k);
+        } else G.set(k, g);
+      }
+    if (!G.size) return;
+    // Abstand zum Wasser per Breitensuche (bis 6)
+    for (let step = 1; step <= 6 && front.length; step++) {
+      /** @type {string[]} */
+      const next = [];
+      for (const k of front) {
+        const [x, z] = k.split(",").map(Number);
+        for (const [ox, oz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+          const k2 = x + ox + "," + (z + oz);
+          if (G.has(k2) && !D.has(k2)) {
+            D.set(k2, step);
+            next.push(k2);
+          }
+        }
+      }
+      front = next;
+    }
+    yield;
+    /** @type {Set<string>} */
+    const sandy = new Set();
+    let n = 0;
+    for (const [k, g] of G) {
+      const [x, z] = k.split(",").map(Number);
+      const d = D.get(k) ?? 99;
+      const patch = fbm(x / 7 + seed, 0.4, z / 7, 1);
+      const h = hashCell(x, z, seed);
+      const sand = d <= 2 || (d <= 4 && h < 0.5) || patch > 0.3;
+      const above = es.id(x, g + 1, z);
+      if (above !== "minecraft:air" && !(above && isSolidId(above))) es.set(x, g + 1, z, A);
+      if (sand) {
+        sandy.add(k);
+        es.set(x, g, z, P("minecraft:sand"));
+        if (g > min.y) es.set(x, g - 1, z, P("minecraft:sandstone"));
+        if (rand() < (d <= 1 ? 0.2 : 0.4)) es.set(x, g + 1, z, P(rand() < 0.8 ? "minecraft:short_grass" : "minecraft:dead_bush")); // Strandhafer
+      } else {
+        es.set(x, g, z, P(patch < -0.35 ? "minecraft:coarse_dirt" : "minecraft:grass_block"));
+        const r = rand();
+        const heather = fbm(x / 4 + seed, 1.7, z / 4, 1) > 0.1;
+        if (heather && r < 0.35) es.set(x, g + 1, z, P("minecraft:allium"));
+        else if (r < 0.45) es.set(x, g + 1, z, P(r < 0.38 ? "minecraft:short_grass" : "minecraft:fern"));
+      }
+      if (++n % 256 === 0) yield;
+    }
+    yield;
+    // Sanddorn-Büsche: Laub-Klumpen, auf Gras mit Beerensträuchern
+    const leaf = P("minecraft:azalea_leaves", { persistent_bit: true });
+    const berry = P("minecraft:sweet_berry_bush", { growth: 3 });
+    for (const [k, g] of G) {
+      if ((D.get(k) ?? 99) <= 1) continue;
+      if (rand() * 100 >= bushPct / 6) continue;
+      const [x, z] = k.split(",").map(Number);
+      es.set(x, g + 1, z, leaf);
+      if (rand() < 0.5 && selContains(sel, x, g + 2, z)) es.set(x, g + 2, z, leaf);
+      for (const [ox, oz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const k2 = x + ox + "," + (z + oz);
+        const g2 = G.get(k2);
+        if (g2 === undefined || Math.abs(g2 - g) > 1 || rand() < 0.4) continue;
+        const onGrass = !sandy.has(k2);
+        es.set(x + ox, g2 + 1, z + oz, onGrass && rand() < 0.35 ? berry : leaf);
+      }
+    }
+    yield;
+    // Wanderwege: geschwungene Linien quer durch die Auswahl, über Sand als Bohlenweg
+    const plank = P("minecraft:oak_planks");
+    const pathB = P("minecraft:dirt_path");
+    for (let i = 0; i < nPaths; i++) {
+      const alongX = (i % 2 === 0) === sx >= sz;
+      const len = alongX ? sx : sz;
+      const cross = alongX ? sz : sx;
+      const base = (cross * (i + 1)) / (nPaths + 1);
+      const amp = Math.min(cross * 0.15, 6) * (0.5 + rand() * 0.5);
+      const ph = rand() * Math.PI * 2;
+      const fr = (Math.PI * 2 * (0.6 + rand() * 0.8)) / len;
+      /** @type {Set<string>} */
+      const done = new Set();
+      for (let u = 0; u < len; u += 0.5) {
+        const c = base + Math.sin(u * fr + ph) * amp;
+        for (let w = -0.6; w <= 0.6; w += 0.6) {
+          const x = alongX ? min.x + Math.round(u) : min.x + Math.round(c + w);
+          const z = alongX ? min.z + Math.round(c + w) : min.z + Math.round(u);
+          const k = x + "," + z;
+          if (done.has(k)) continue;
+          done.add(k);
+          const g = G.get(k);
+          if (g === undefined) continue;
+          es.set(x, g, z, sandy.has(k) ? plank : pathB);
+          for (let y = g + 1; y <= Math.min(g + 2, max.y); y++) if (es.id(x, y, z) !== "minecraft:air") es.set(x, y, z, A);
+        }
+      }
+    }
+  });
+}
+
+/**
  * Lavafeld in der Auswahl: ein erkaltetes, buckliges Lavafeld aus Basalt, Schwarzstein und glattem Basalt, durchzogen
  * von glühenden Rissen aus Magma in einem Vieleck-Muster, dazu kleine Lavatümpel. Die Auswahl wird neu gefüllt.
  * @param {import("./state.js").Session} ses

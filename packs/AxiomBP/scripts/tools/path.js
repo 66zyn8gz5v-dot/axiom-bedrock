@@ -996,6 +996,19 @@ export const pathTool = {
         },
       },
       {
+        text: "Eisfall an der Felswand (oben auf die Kante, unten davor)",
+        run: async () => {
+          if (ses.pathPoints.length < 2) return err(ses.player, "Mindestens 2 Punkte setzen.");
+          const c = ses.s.icefall;
+          const r = await new Modal("Eisfall").slider("width", "Halbe Breite unten", 1, 8, 1, c.width).show(ses.player);
+          if (!r) return;
+          Object.assign(c, r);
+          markDirty(ses);
+          const { icefall } = await import("./terrain.js");
+          icefall(ses, c);
+        },
+      },
+      {
         text: "Flussdelta mit Schilfinseln (Mündung zuletzt)",
         run: async () => {
           if (ses.pathPoints.length < 2) return err(ses.player, "Mindestens 2 Punkte setzen.");
