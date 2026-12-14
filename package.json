@@ -1,6 +1,6 @@
 {
   "name": "axiom-bedrock",
-  "version": "0.149.0",
+  "version": "0.150.0",
   "private": true,
   "type": "module",
   "description": "Axiom-ähnliche Bauwerkzeuge als Minecraft-Bedrock-Add-on",

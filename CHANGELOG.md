@@ -1,5 +1,16 @@
 # Änderungen
 
+## 0.150.0 – 15.12.2026 (nächtlicher Ausbau: Formen)
+- **Staudamm mit Stausee:** neue Form – auf den Boden zielen, in Blickrichtung entsteht der See. Eine gebogene
+  Bogenstaumauer aus hellgrauem Beton (unten dick, oben schmal) sperrt ein Tal zwischen zwei Felswänden ab; oben
+  verläuft eine Dammkrone mit Geländer und Laternen, in der Mitte läuft Wasser über einen Überlauf. Dahinter liegt der
+  gestaute See, davor ein Tosbecken, ein Abfluss und ein kleines Krafthaus. Radius X = halbe Mauerbreite, Radius Y × 2
+  = Höhe
+- **Hängende Gärten am Felshang:** neue Form – in Blickrichtung steigt ein Felshang in Terrassen an. Jede Terrasse ist
+  ein Garten mit Gras, Blumen und Azaleen hinter einer bemoosten Brüstung, an den Stufen hängen Ranken. Ein Bach
+  fließt von einer Quelle oben in Rinnen über alle Terrassen und fällt als kleiner Wasserfall von Stufe zu Stufe in ein
+  Becken; rechts führt eine Treppe bis nach oben. Radius X = halbe Breite, Radius Y × 2 = Höhe
+
 ## 0.149.0 – 14.12.2026 (nächtlicher Ausbau: Terraform)
 - **Eisfall:** neu im Pfad-Menü – ersten Punkt oben auf die Felskante setzen, letzten unten ein Stück vor die Wand.
   Ein gefrorener Wasserfall aus Packeis, Eis und Streifen aus Blaueis legt sich an die Felswand und wird nach unten

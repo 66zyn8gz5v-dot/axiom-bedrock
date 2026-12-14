@@ -304,8 +304,10 @@ Zwei Ausbau-Runden pro Nacht: 23 Uhr Terraform, 0 Uhr Formen. Die Punkte werden 
 - [x] **Unterwasser-Kuppel** (v0.146): Glaskuppel am Meeresgrund, trocken innen, Schacht mit Leiter
 - [x] **Raketenstartplatz** (v0.148): Rakete mit Ringen und Flossen, Startturm mit Leiter und Steg
 - [x] **Burg auf dem Felsen** (v0.148): steiler Fels mit Serpentinenweg, Ringmauer und Bergfried oben
-- [ ] **Staudamm mit Stausee**: Bogenstaumauer aus Beton quer über ein Tal mit Überlauf und gestautem See dahinter
-- [ ] **Hängende Gärten am Felshang**: Terrassen mit Ranken, kleinen Wasserfällen und Treppen an einer Felswand
+- [x] **Staudamm mit Stausee** (v0.150): Bogenmauer zwischen Felswänden, Krone mit Geländer, Überlauf, See, Krafthaus
+- [x] **Hängende Gärten am Felshang** (v0.150): Terrassengärten mit Ranken, Bach mit kleinen Wasserfällen und Treppe
+- [ ] **Bergkloster am Steilhang**: Klostergebäude mit Kirchturm auf einem Felsvorsprung, Mauern und ein Pfad mit Kreuzweg hinauf
+- [ ] **Hafen mit Kai und Kränen**: Kaimauer am Wasser mit Pollern, kleinem Hafenkran, Lagerhaus und vertäutem Boot
 - [x] **Treppenturm mit Außentreppe** (v0.86): runder Turm, um den außen eine Treppe nach oben läuft
 
 ### Sonstiges

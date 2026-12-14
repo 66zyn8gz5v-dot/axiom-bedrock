@@ -5947,6 +5947,63 @@ console.log("Raketenstartplatz & Burg auf dem Felsen");
   dim.blocks.clear();
 }
 
+console.log("Staudamm & Hängende Gärten");
+{
+  dim.blocks.clear();
+  const oldView = player.view;
+  player.view = { x: 0, y: 0, z: 1 };
+  const id = (x, y, z) => dim._get(x, y, z).type.id;
+  const leakOf = () => {
+    let leak = 0;
+    for (const [k, p] of dim.blocks) {
+      if (p.type.id !== "minecraft:water") continue;
+      const [x, y, z] = k.split(",").map(Number);
+      for (const [ox, oy, oz] of [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, -1, 0]]) if (id(x + ox, y + oy, z + oz) === "minecraft:air") leak++;
+    }
+    return leak;
+  };
+  // Staudamm: Blick nach +z, See bei z > 0; W = 10, H = 12 -> Krone bei y = 76
+  Object.assign(ses.s.shape, { type: "dam", rx: 10, ry: 4, rz: 4, anchor: "center" });
+  await roundTrip("Staudamm", () => use("axiom:shape", G));
+  await use("axiom:shape", G);
+  check(id(0, 66, 0) === "minecraft:light_gray_concrete" && id(0, 66, 2) === "minecraft:light_gray_concrete" && id(0, 74, 2) !== "minecraft:light_gray_concrete" && id(5, 76, 0) === "minecraft:smooth_stone", "Staudamm: Bogenmauer, unten dick, oben schmal, Krone");
+  check(id(5, 76, -1) === "minecraft:light_gray_concrete" || id(5, 77, -1) === "minecraft:iron_bars" || id(5, 77, -2) === "minecraft:iron_bars", "Staudamm: Geländer auf der Krone");
+  check(id(0, 75, 8) === "minecraft:water" && id(0, 66, 8) === "minecraft:water" && id(0, 76, 8) === "minecraft:air" && id(0, 76, 0) === "minecraft:water", "Staudamm: Stausee hinter der Mauer, Überlauf in der Krone");
+  check(id(11, 77, 8) !== "minecraft:air" && id(-11, 77, 8) !== "minecraft:air" && id(0, 64, -10) === "minecraft:water" && id(0, 65, -10) === "minecraft:air", "Staudamm: Felswände an den Seiten, Abfluss davor");
+  let leak = 0;
+  for (const [k, p] of dim.blocks) {
+    if (p.type.id !== "minecraft:water") continue;
+    const [x, y, z] = k.split(",").map(Number);
+    if (y >= 76) continue; // Überlauf darf überlaufen
+    for (const [ox, oz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (id(x + ox, y, z + oz) === "minecraft:air") leak++;
+    if (id(x, y - 1, z) === "minecraft:air") leak++;
+  }
+  check(leak === 0, "Staudamm: See und Abfluss dicht (" + leak + ")");
+  let house = 0;
+  for (const p of dim.blocks.values()) if (p.type.id === "minecraft:white_concrete") house++;
+  check(house > 30, "Staudamm: Krafthaus am Fuß (" + house + ")");
+  await undo();
+  dim.blocks.clear();
+  // Hängende Gärten: W = 6, n = 4 Terrassen (je 3 hoch, 4 tief), Felskante bei z = 0, unten z = -16
+  Object.assign(ses.s.shape, { type: "cliffgardens", rx: 6, ry: 4, rz: 4 });
+  await roundTrip("Hängende Gärten", () => use("axiom:shape", G));
+  await use("axiom:shape", G);
+  check(id(3, 64, -15) === "minecraft:grass_block" && id(3, 67, -11) === "minecraft:grass_block" && id(3, 70, -7) === "minecraft:grass_block" && id(3, 76, 2) === "minecraft:grass_block" && id(3, 65, -16) === "minecraft:mossy_stone_bricks", "Hängende Gärten: gestufte Terrassen mit Brüstung");
+  check(id(0, 76, 1) === "minecraft:water" && id(0, 73, -3) === "minecraft:water" && id(0, 64, -14) === "minecraft:water" && id(0, 64, -18) === "minecraft:water" && leakOf() <= 8, "Hängende Gärten: Bach in Rinnen über alle Stufen ins Becken (" + leakOf() + ")");
+  check(id(-6, 65, -15) === "minecraft:mossy_stone_brick_stairs" && id(-6, 67, -13) === "minecraft:mossy_stone_brick_stairs" && id(-6, 76, -1) === "minecraft:mossy_stone_brick_stairs", "Hängende Gärten: Treppe bis nach oben");
+  let vines = 0;
+  let plants = 0;
+  for (const p of dim.blocks.values()) {
+    if (p.type.id === "minecraft:vine") vines++;
+    if (/poppy|allium|daisy|cornflower|valley|azalea|short_grass/.test(p.type.id)) plants++;
+  }
+  check(vines > 8 && plants > 20, "Hängende Gärten: Ranken und Blumen (" + vines + "/" + plants + ")");
+  await undo();
+  player.view = oldView;
+  Object.assign(ses.s.shape, { type: "sphere", rx: 4, ry: 4, rz: 4 });
+  dim.blocks.clear();
+}
+
 console.log("Gespiegelte Kopie & Brücke");
 {
   dim.blocks.clear();
