@@ -195,8 +195,10 @@ Zwei Ausbau-Runden pro Nacht: 23 Uhr Terraform, 0 Uhr Formen. Die Punkte werden 
 - [x] **Kraterfeld** (v0.147): Meteoritenkrater mit Ringwall, dunklem Kern und Auswurf-Strahlen
 - [x] **Eisfall** (v0.149): gefrorener Wasserfall an der Felswand mit Eiszapfen, zugefrorenem Bach oben und Becken mit Schnee am Fuß
 - [x] **Sanddorn-Heide an der Küste** (v0.149): Sandstreifen mit Strandhafer, Heide mit Sanddorn-Büschen, Wanderwege und Bohlenwege
-- [ ] **Flussinsel-Labyrinth (Spreewald)**: Pfad-Punkte entlang eines Flusses, der sich in viele schmale Kanäle zwischen bewaldeten Inseln teilt, mit Holzstegen
-- [ ] **Vulkanische Schlammtöpfe**: Auswahl mit blubbernden Schlammbecken, Fumarolen-Rauch, gelben Schwefelrändern und kahlem, grauem Boden
+- [x] **Flussinsel-Labyrinth (Spreewald)** (v0.151): Kanäle mit Querkanälen, bewaldete Inseln, Holzstege mit Geländer
+- [x] **Vulkanische Schlammtöpfe** (v0.151): grauer Boden, Schlammtöpfe mit Wasser über Magma, Schwefelränder, Fumarolen
+- [ ] **Blockgletscher im Hochgebirge**: Pfad-Punkte, langsam fließender Schuttstrom aus Felsblöcken mit Eis darunter und Wülsten an der Stirn
+- [ ] **Flussterrassen im Tal**: Auswahl, in der ein Fluss von stufigen, grasbewachsenen Terrassen mit Kieskanten begleitet wird
 
 ### Formen (Figuren) vertiefen
 - [x] **Vorschau vor dem Setzen** (v0.20): Partikel-Umriss der Form am Blickziel, erst der nächste Klick setzt sie

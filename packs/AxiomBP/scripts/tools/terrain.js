@@ -1848,6 +1848,154 @@ export function riverIsland(ses, o) {
 }
 
 /**
+ * Flussinsel-Labyrinth wie im Spreewald entlang der Pfad-Punkte (vom ersten oben zum letzten unten): der Fluss teilt
+ * sich in mehrere schmale, leicht geschwungene Kanäle, die durch Querkanäle verbunden sind. Dazwischen liegen flache,
+ * mit Erlen und Birken bewaldete Inseln mit Farn und Gras. Über manche Kanäle führen Holzstege mit Geländer, unter
+ * denen ein Boot hindurchpasst. Die Ufer am Rand werden dicht gemacht. Breite und Kanalbreite einstellbar.
+ * @param {import("../core/state.js").Session} ses
+ * @param {{width:number, canal:number}} o width = halbe Breite des Labyrinths, canal = Breite der Kanäle
+ */
+export function spreewald(ses, o) {
+  if (ses.pathPoints.length < 2) return err(ses.player, "Erst mit dem Pfad-Werkzeug mindestens 2 Punkte setzen – oben anfangen, unten aufhören.");
+  const samples = samplePath(ses.pathPoints, true);
+  const B = Math.max(8, Math.min(30, o.width));
+  const w = Math.max(2, Math.min(4, o.canal));
+  const seed = Math.floor(Math.random() * 100000);
+  const cum = [0];
+  for (let i = 1; i < samples.length; i++) cum.push(cum[i - 1] + Math.hypot(samples[i].x - samples[i - 1].x, samples[i].z - samples[i - 1].z));
+  const total = cum[cum.length - 1] || 1;
+  if (total < 20) return err(ses.player, "Der Flusslauf ist zu kurz – mindestens 20 Blöcke von erstem bis letztem Punkt.");
+  // Längskanäle gleichmäßig über die Breite, der äußerste liegt am Rand
+  const lanes = Math.max(2, Math.round((2 * B) / (w + 6)));
+  const S = (2 * B) / lanes;
+  const C = 12; // Abstand der Querkanäle
+  /** seitliche Lage des Längskanals j an der Stelle s @param {number} j @param {number} s */
+  const laneU = (j, s) => -B + j * S + (j > 0 && j < lanes ? 1.5 * Math.sin(s / 9 + j * 2.1 + seed) : 0);
+  runEdit(ses.player, { label: "Spreewald", symmetry: true }, function* (es) {
+    /** @type {number[]} */
+    const lvl = [];
+    let last = Infinity;
+    for (const s of samples) {
+      const g = groundY(es, Math.round(s.x), Math.round(s.z), Math.round(s.y) + 12, 40);
+      last = Math.min(last, g ?? last);
+      lvl.push(last);
+    }
+    if (lvl[0] === Infinity) return;
+    yield;
+    /** @type {Map<string, {d:number, i:number}>} */
+    const cols = new Map();
+    const reach = B + w / 2 + 2;
+    for (let i = 0; i < samples.length; i++) {
+      const s = samples[i];
+      const Rb = Math.ceil(reach);
+      for (let dx = -Rb; dx <= Rb; dx++)
+        for (let dz = -Rb; dz <= Rb; dz++) {
+          const x = Math.round(s.x + dx);
+          const z = Math.round(s.z + dz);
+          const d = Math.hypot(x - s.x, z - s.z);
+          if (d > reach) continue;
+          const k = x + "," + z;
+          const old = cols.get(k);
+          if (!old || d < old.d) cols.set(k, { d, i });
+        }
+    }
+    yield;
+    /** Lage einer Spalte: s = entlang, u = seitlich (mit Vorzeichen) @param {number} x @param {number} z @param {number} i */
+    const su = (x, z, i) => {
+      const a = samples[Math.max(0, i - 1)];
+      const b = samples[Math.min(samples.length - 1, i + 1)];
+      const tl = Math.hypot(b.x - a.x, b.z - a.z) || 1;
+      const tx = (b.x - a.x) / tl;
+      const tz = (b.z - a.z) / tl;
+      const px = x - samples[i].x;
+      const pz = z - samples[i].z;
+      return { s: cum[i] + px * tx + pz * tz, u: px * -tz + pz * tx };
+    };
+    /** "water", "island", "bridge" oder "bank" @param {number} s @param {number} u */
+    const kind = (s, u) => {
+      if (s < 0 || s > total) return "bank";
+      if (u < -B - w / 2 || u > B + w / 2) return "bank";
+      for (let j = 0; j <= lanes; j++) {
+        if (Math.abs(u - laneU(j, s)) > w / 2) continue;
+        // Steg über diesen Längskanal (nicht an den Außenkanälen)
+        const k = Math.floor(s / C);
+        if (j > 0 && j < lanes && s > 4 && s < total - 4 && Math.abs(s - (k * C + C / 2)) < 1 && hash01(k, j, seed + 9) < 0.5) return "bridge";
+        return "water";
+      }
+      // Querkanäle zwischen zwei Längskanälen
+      const k = Math.round(s / C);
+      const j = Math.floor((u + B) / S);
+      if (s > 3 && s < total - 3 && Math.abs(s - k * C) <= w / 2 && hash01(k, j, seed + 3) < 0.6) return "water";
+      if (u < -B || u > B) return "bank";
+      return "island";
+    };
+    const A = air();
+    const Wt = permOf("minecraft:water");
+    /** @type {Map<string, string>} */
+    const kinds = new Map();
+    /** @type {[number, number, number][]} */
+    const trees = [];
+    /** @type {[number, number, number, boolean][]} Stegbretter: x, y, z, Rand */
+    const deck = [];
+    let n = 0;
+    for (const [k, c] of cols) {
+      const [x, z] = k.split(",").map(Number);
+      const p = su(x, z, c.i);
+      const t = kind(p.s, p.u);
+      kinds.set(k, t);
+      if (t === "bank") continue;
+      const y = lvl[c.i];
+      const g = groundY(es, x, z, y + 12, 24) ?? y;
+      for (let yy = Math.max(g, y + 2) + 1; yy > y + 1; yy--) es.set(x, yy, z, A);
+      if (t === "island") {
+        for (let yy = Math.min(g, y) + 1; yy <= y; yy++) es.set(x, yy, z, permOf("minecraft:dirt"));
+        es.set(x, y + 1, z, permOf(hash01(x, z, seed) < 0.1 ? "minecraft:podzol" : "minecraft:grass_block"));
+        const h = hash01(z, x, seed + 1);
+        if (h < 0.05) trees.push([x, y + 2, z]);
+        else if (h < 0.3) es.set(x, y + 2, z, permOf(h < 0.15 ? "minecraft:fern" : "minecraft:short_grass"));
+      } else {
+        es.set(x, y + 1, z, A);
+        es.set(x, y, z, Wt);
+        es.set(x, y - 1, z, Wt);
+        es.set(x, y - 2, z, permOf(hash01(x, z, seed + 2) < 0.5 ? "minecraft:mud" : "minecraft:clay"));
+        if (t === "bridge") deck.push([x, y + 2, z, false]);
+        else if (hash01(x, z, seed + 4) < 0.03) es.set(x, y + 1, z, permOf("minecraft:waterlily"));
+      }
+      if (++n % 64 === 0) yield;
+    }
+    yield;
+    // Stege: Bretter eins über der Insel, Geländer an den Stegrändern (dort, wo das Nachbarfeld kein Steg ist)
+    const isDeck = (/** @type {number} */ x, /** @type {number} */ z) => kinds.get(x + "," + z) === "bridge";
+    for (const [x, y, z] of deck) {
+      es.set(x, y, z, permOf("minecraft:oak_planks"));
+      const side = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([ox, oz]) => !isDeck(x + ox, z + oz) && kinds.get(x + ox + "," + (z + oz)) === "water");
+      if (side) es.set(x, y + 1, z, permOf("minecraft:oak_fence"));
+    }
+    yield;
+    // Ufer dicht bis zur höchsten benachbarten Wasserhöhe
+    for (const [k, c] of cols) {
+      if (kinds.get(k) !== "bank") continue;
+      const [x, z] = k.split(",").map(Number);
+      let need = -Infinity;
+      for (let dx = -1; dx <= 1; dx++)
+        for (let dz = -1; dz <= 1; dz++) {
+          const nk = x + dx + "," + (z + dz);
+          const nb = cols.get(nk);
+          if (nb && kinds.get(nk) !== "bank") need = Math.max(need, lvl[nb.i] + 1);
+        }
+      if (need === -Infinity) continue;
+      const g = groundY(es, x, z, need + 12, 24);
+      if (g === null || g >= need) continue;
+      for (let yy = g + 1; yy < need; yy++) es.set(x, yy, z, permOf("minecraft:dirt"));
+      es.set(x, need, z, permOf("minecraft:grass_block"));
+      if (++n % 64 === 0) yield;
+    }
+    // Erlen (Eichen) und Birken auf den Inseln
+    for (const [x, y, z] of trees) growTree(es, x, y, z, hash01(x, z, seed + 7) < 0.6 ? "oak" : "birch", hash01(z, x, seed + 8));
+  });
+}
+
+/**
  * Gletscherzunge entlang der Pfad-Punkte (vom ersten Punkt oben im Tal zum letzten unten): ein gewölbter Eisstrom aus
  * Packeis, oben mit Schnee, der zum Ende hin schmaler und dünner wird. Quer verlaufen Spalten mit Blaueis-Rändern,
  * an den Seiten liegen Moränen aus Kies und Geröll, und vor der Gletscherstirn liegt ein Schmelzwassersee mit

@@ -1,5 +1,14 @@
 # Änderungen
 
+## 0.151.0 – 15.12.2026 (nächtlicher Ausbau: Terraform)
+- **Flussinsel-Labyrinth (Spreewald):** neu im Pfad-Menü – Punkte entlang des Flusses setzen, oben anfangen. Der Fluss
+  teilt sich in mehrere schmale, geschwungene Kanäle, die durch Querkanäle verbunden sind; dazwischen liegen flache,
+  bewaldete Inseln mit Farn und Gras, auf dem Wasser Seerosen. Über manche Kanäle führen Holzstege mit Geländer, unter
+  denen ein Boot hindurchpasst. Breite des Labyrinths und der Kanäle einstellbar
+- **Vulkanische Schlammtöpfe:** neu unter Auswahl bearbeiten – der Boden wird kahl und grau, darin liegen runde
+  Schlammtöpfe mit Schlamm am Rand und brodelndem Wasser über Magma in der Mitte, umgeben von gelben und orangen
+  Schwefelrändern. Fumarolen aus Tuff stoßen Rauch aus. Anzahl Töpfe und Fumarolen einstellbar
+
 ## 0.150.0 – 15.12.2026 (nächtlicher Ausbau: Formen)
 - **Staudamm mit Stausee:** neue Form – auf den Boden zielen, in Blickrichtung entsteht der See. Eine gebogene
   Bogenstaumauer aus hellgrauem Beton (unten dick, oben schmal) sperrt ein Tal zwischen zwei Felswänden ab; oben

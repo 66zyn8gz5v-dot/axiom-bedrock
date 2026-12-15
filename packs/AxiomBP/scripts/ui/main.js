@@ -533,6 +533,20 @@ export async function selectionMenu(ses) {
       },
     },
     {
+      text: "Vulkanische Schlammtöpfe",
+      run: async () => {
+        const c = ses.s.mudPots;
+        const r = await new Modal("Schlammtöpfe")
+          .slider("pots", "Anzahl Schlammtöpfe", 1, 20, 1, c.pots)
+          .slider("vents", "Anzahl Fumarolen (Rauch)", 0, 12, 1, c.vents)
+          .show(p);
+        if (!r) return;
+        Object.assign(c, r);
+        markDirty(ses);
+        ops.opMudPots(ses, c);
+      },
+    },
+    {
       text: "Lavafeld erzeugen",
       run: async () => {
         const c = ses.s.lavaField;

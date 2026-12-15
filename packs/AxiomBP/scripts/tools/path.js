@@ -922,6 +922,22 @@ export const pathTool = {
         },
       },
       {
+        text: "Flussinsel-Labyrinth wie im Spreewald (oben anfangen)",
+        run: async () => {
+          if (ses.pathPoints.length < 2) return err(ses.player, "Mindestens 2 Punkte setzen.");
+          const c = ses.s.spreewald;
+          const r = await new Modal("Spreewald")
+            .slider("width", "Halbe Breite des Labyrinths", 8, 30, 1, c.width)
+            .slider("canal", "Breite der Kanäle", 2, 4, 1, c.canal)
+            .show(ses.player);
+          if (!r) return;
+          Object.assign(c, r);
+          markDirty(ses);
+          const { spreewald } = await import("./terrain.js");
+          spreewald(ses, c);
+        },
+      },
+      {
         text: "Gletscherzunge entlang der Punkte (oben im Tal anfangen)",
         run: async () => {
           if (ses.pathPoints.length < 2) return err(ses.player, "Mindestens 2 Punkte setzen.");

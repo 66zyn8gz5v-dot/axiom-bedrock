@@ -3427,6 +3427,128 @@ export function opCoastHeath(ses, o, rand = Math.random) {
 }
 
 /**
+ * Vulkanische Schlammtöpfe in der Auswahl: der Boden wird kahl und grau (Tuff, Kies, grobe Erde, Andesit, hellgraue
+ * Terrakotta). Darin liegen runde Schlammtöpfe – Mulden mit Schlamm am Rand und brodelndem Wasser über Magma in der
+ * Mitte (Blasenstrudel) – umgeben von gelben und orangen Schwefelrändern. Dazu kommen Fumarolen: kleine Kegel aus Tuff,
+ * aus denen Rauch (Lagerfeuer auf Heu) aufsteigt, und ein paar tote Büsche.
+ * @param {import("./state.js").Session} ses
+ * @param {{pots:number, vents:number}} o pots = Anzahl Schlammtöpfe, vents = Anzahl Fumarolen
+ * @param {() => number} [rand]
+ */
+export function opMudPots(ses, o, rand = Math.random) {
+  const sel = need(ses);
+  if (!sel) return;
+  const { min, max } = sel;
+  const sx = max.x - min.x + 1;
+  const sz = max.z - min.z + 1;
+  if (Math.min(sx, sz) < 12) return err(ses.player, "Die Auswahl ist zu klein – mindestens 12 × 12 Blöcke.");
+  /** @type {Map<string, BlockPermutation>} */
+  const cache = new Map();
+  const P = (/** @type {string} */ id) => {
+    let p = cache.get(id);
+    if (!p) cache.set(id, (p = BlockPermutation.resolve(id)));
+    return p;
+  };
+  const A = air();
+  const seed = Math.floor(rand() * 100000);
+  const nPots = Math.max(1, Math.min(20, Math.round(o.pots)));
+  const nVents = Math.max(0, Math.min(12, Math.round(o.vents)));
+  const GROUND = ["minecraft:tuff", "minecraft:gravel", "minecraft:coarse_dirt", "minecraft:andesite", "minecraft:light_gray_terracotta"];
+  runEdit(ses.player, { label: "Schlammtöpfe", region: { min, max } }, function* (es) {
+    /** @type {Map<string, number>} */
+    const G = new Map();
+    for (let x = min.x; x <= max.x; x++)
+      for (let z = min.z; z <= max.z; z++) {
+        const g = groundY(es, x, z, max.y, max.y - min.y);
+        if (g === null || g >= max.y - 4 || g <= min.y + 2) continue;
+        G.set(x + "," + z, g);
+      }
+    if (!G.size) return;
+    // Kahler, grauer Boden, Pflanzen weg
+    let n = 0;
+    for (const [k, g] of G) {
+      const [x, z] = k.split(",").map(Number);
+      const f = fbm(x / 6 + seed, 0.7, z / 6, 1);
+      const id = f > 0.3 ? GROUND[4] : f > 0.1 ? GROUND[0] : f < -0.3 ? GROUND[2] : GROUND[Math.floor(hashCell(x, z, seed) * 4)];
+      es.set(x, g, z, P(id));
+      for (let y = g + 1; y <= Math.min(g + 2, max.y); y++) {
+        const a = es.id(x, y, z);
+        if (a !== "minecraft:air" && !(a && isSolidId(a))) es.set(x, y, z, A);
+      }
+      if (rand() < 0.015) es.set(x, g + 1, z, P("minecraft:dead_bush"));
+      if (++n % 256 === 0) yield;
+    }
+    yield;
+    // Schlammtöpfe: nicht zu nah am Rand, nicht überlappend
+    /** @type {{x:number, z:number, r:number}[]} */
+    const pots = [];
+    for (let tries = 0; pots.length < nPots && tries < nPots * 30; tries++) {
+      const r = 1.5 + rand() * 2;
+      const m = Math.ceil(r) + 2;
+      if (sx <= 2 * m || sz <= 2 * m) break;
+      const x = min.x + m + Math.floor(rand() * (sx - 2 * m));
+      const z = min.z + m + Math.floor(rand() * (sz - 2 * m));
+      if (pots.some((p) => Math.hypot(p.x - x, p.z - z) < p.r + r + 2.5)) continue;
+      pots.push({ x, z, r });
+    }
+    for (const p of pots) {
+      const R = Math.ceil(p.r) + 2;
+      // Wasserspiegel: tiefster Boden am Rand des Topfes
+      let wl = Infinity;
+      for (let dx = -R; dx <= R; dx++)
+        for (let dz = -R; dz <= R; dz++) {
+          const g = G.get(p.x + dx + "," + (p.z + dz));
+          if (g !== undefined && Math.hypot(dx, dz) <= p.r + 1.5) wl = Math.min(wl, g);
+        }
+      if (wl === Infinity) continue;
+      for (let dx = -R; dx <= R; dx++)
+        for (let dz = -R; dz <= R; dz++) {
+          const x = p.x + dx;
+          const z = p.z + dz;
+          const g = G.get(x + "," + z);
+          if (g === undefined) continue;
+          const d = Math.hypot(dx, dz);
+          if (d <= p.r) {
+            // Mulde: Mitte 2 tief mit Wasser über Magma, außen Schlamm
+            for (let y = wl + 1; y <= g + 1; y++) es.set(x, y, z, A);
+            if (d <= p.r - 1) {
+              const deep = d <= p.r * 0.5;
+              es.set(x, wl, z, P("minecraft:water"));
+              es.set(x, wl - 1, z, deep ? P("minecraft:water") : P("minecraft:mud"));
+              if (deep) es.set(x, wl - 2, z, P(dx === 0 && dz === 0 ? "minecraft:magma" : "minecraft:mud"));
+            } else es.set(x, wl, z, P("minecraft:mud"));
+            G.set(x + "," + z, wl);
+          } else if (d <= p.r + 1.5) {
+            // Schwefelrand
+            const h = hashCell(x, z, seed + 3);
+            es.set(x, g, z, P(h < 0.55 ? "minecraft:yellow_terracotta" : h < 0.8 ? "minecraft:orange_terracotta" : "minecraft:mud"));
+            if (g < wl) for (let y = g; y <= wl; y++) es.set(x, y, z, P("minecraft:yellow_terracotta"));
+          }
+        }
+      yield;
+    }
+    // Fumarolen: kleiner Tuffkegel, oben Rauch
+    let made = 0;
+    for (let tries = 0; made < nVents && tries < nVents * 30; tries++) {
+      const x = min.x + 2 + Math.floor(rand() * (sx - 4));
+      const z = min.z + 2 + Math.floor(rand() * (sz - 4));
+      if (pots.some((p) => Math.hypot(p.x - x, p.z - z) < p.r + 3)) continue;
+      const g = G.get(x + "," + z);
+      if (g === undefined || g + 2 > max.y) continue;
+      for (let dx = -1; dx <= 1; dx++)
+        for (let dz = -1; dz <= 1; dz++) {
+          const gg = G.get(x + dx + "," + (z + dz));
+          if (gg === undefined || (dx === 0 && dz === 0)) continue;
+          es.set(x + dx, gg + 1, z + dz, P(hashCell(x + dx, z + dz, seed + 5) < 0.5 ? "minecraft:tuff" : "minecraft:yellow_terracotta"));
+        }
+      es.set(x, g, z, P("minecraft:hay_block"));
+      es.set(x, g + 1, z, P("minecraft:campfire"));
+      made++;
+    }
+  });
+}
+
+/**
  * Lavafeld in der Auswahl: ein erkaltetes, buckliges Lavafeld aus Basalt, Schwarzstein und glattem Basalt, durchzogen
  * von glühenden Rissen aus Magma in einem Vieleck-Muster, dazu kleine Lavatümpel. Die Auswahl wird neu gefüllt.
  * @param {import("./state.js").Session} ses

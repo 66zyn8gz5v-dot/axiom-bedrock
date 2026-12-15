@@ -2696,6 +2696,79 @@ console.log("Sanddorn-Heide");
   dim.blocks.clear();
 }
 
+console.log("Spreewald");
+{
+  const { spreewald } = await import("../packs/AxiomBP/scripts/tools/terrain.js");
+  const id = (x, y, z) => dim._get(x, y, z).type.id;
+  dim.blocks.clear();
+  ses.pathPoints = [];
+  spreewald(ses, { width: 14, canal: 3 });
+  check(player.messages.at(-1).includes("Pfad"), "Spreewald: ohne Punkte kommt ein Hinweis");
+  ses.pathPoints = [{ x: -30, y: 65, z: 0 }, { x: 30, y: 65, z: 0 }];
+  const oldRandom = Math.random;
+  let seed = 4242;
+  Math.random = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  await roundTrip("Spreewald", () => spreewald(ses, { width: 14, canal: 3 }));
+  spreewald(ses, { width: 14, canal: 3 });
+  await drain();
+  Math.random = oldRandom;
+  const m = {};
+  let leak = 0;
+  for (const [k, p] of dim.blocks) {
+    m[p.type.id] = (m[p.type.id] ?? 0) + 1;
+    const [x, y, z] = k.split(",").map(Number);
+    if (p.type.id === "minecraft:water") for (const [ox, oy, oz] of [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, -1, 0]]) if (id(x + ox, y + oy, z + oz) === "minecraft:air") leak++;
+  }
+  const L = (s) => m["minecraft:" + s] ?? 0;
+  // Querschnitt bei x = 5: mehrere getrennte Wasserstreifen
+  let strips = 0;
+  let prev = false;
+  for (let z = -20; z <= 20; z++) {
+    const w = id(5, 64, z) === "minecraft:water";
+    if (w && !prev) strips++;
+    prev = w;
+  }
+  check(L("water") > 400 && strips >= 3 && leak === 0, "Spreewald: mehrere Kanäle nebeneinander, dicht (" + strips + "/" + leak + ")");
+  check(L("oak_log") + L("birch_log") > 5 && L("grass_block") > 100 && L("mud") + L("clay") > 100, "Spreewald: bewaldete Inseln, Schlammgrund");
+  check(L("oak_planks") >= 4 && L("oak_fence") >= 2, "Spreewald: Holzstege mit Geländer (" + L("oak_planks") + "/" + L("oak_fence") + ")");
+  await undo();
+  ses.pathPoints = [];
+  dim.blocks.clear();
+}
+
+console.log("Schlammtöpfe");
+{
+  dim.blocks.clear();
+  let seed = 977;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  ses.sel = boxSel(dim.id, { x: 0, y: 56, z: 0 }, { x: 5, y: 74, z: 5 });
+  ops.opMudPots(ses, { pots: 8, vents: 4 }, rnd);
+  check(player.messages.at(-1).includes("klein"), "Schlammtöpfe: zu kleine Auswahl wird abgelehnt");
+  ses.sel = boxSel(dim.id, { x: 0, y: 56, z: 0 }, { x: 29, y: 74, z: 29 });
+  await roundTrip("Schlammtöpfe", () => ops.opMudPots(ses, { pots: 8, vents: 4 }, rnd));
+  ops.opMudPots(ses, { pots: 8, vents: 4 }, rnd);
+  await drain();
+  const id = (x, y, z) => dim._get(x, y, z).type.id;
+  const m = {};
+  let outside = 0;
+  let leak = 0;
+  let grass = 0;
+  for (const [k, p] of dim.blocks) {
+    const [x, y, z] = k.split(",").map(Number);
+    m[p.type.id] = (m[p.type.id] ?? 0) + 1;
+    if (x < 0 || x > 29 || z < 0 || z > 29 || y < 56 || y > 74) outside++;
+    if (p.type.id === "minecraft:water") for (const [ox, oy, oz] of [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, -1, 0]]) if (id(x + ox, y + oy, z + oz) === "minecraft:air") leak++;
+  }
+  for (let x = 0; x <= 29; x++) for (let z = 0; z <= 29; z++) if (id(x, 64, z) === "minecraft:grass_block") grass++;
+  const L = (s) => m["minecraft:" + s] ?? 0;
+  check(grass === 0 && L("tuff") + L("gravel") + L("coarse_dirt") + L("andesite") + L("light_gray_terracotta") > 400, "Schlammtöpfe: kahler, grauer Boden");
+  check(L("water") >= 8 && L("mud") > 20 && L("magma") >= 3 && L("yellow_terracotta") > 20 && leak === 0, "Schlammtöpfe: Töpfe mit Schlamm, Wasser über Magma und Schwefelrand, dicht (" + leak + ")");
+  check(L("campfire") === 4 && L("hay_block") === 4 && outside === 0, "Schlammtöpfe: Fumarolen mit Rauch, nur in der Auswahl");
+  await undo();
+  ses.sel = undefined;
+  dim.blocks.clear();
+}
+
 console.log("Eishöhle & Blumenfelder");
 {
   dim.blocks.clear();
