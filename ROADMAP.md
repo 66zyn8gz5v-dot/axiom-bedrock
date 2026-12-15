@@ -308,8 +308,10 @@ Zwei Ausbau-Runden pro Nacht: 23 Uhr Terraform, 0 Uhr Formen. Die Punkte werden 
 - [x] **Burg auf dem Felsen** (v0.148): steiler Fels mit Serpentinenweg, Ringmauer und Bergfried oben
 - [x] **Staudamm mit Stausee** (v0.150): Bogenmauer zwischen Felswänden, Krone mit Geländer, Überlauf, See, Krafthaus
 - [x] **Hängende Gärten am Felshang** (v0.150): Terrassengärten mit Ranken, Bach mit kleinen Wasserfällen und Treppe
-- [ ] **Bergkloster am Steilhang**: Klostergebäude mit Kirchturm auf einem Felsvorsprung, Mauern und ein Pfad mit Kreuzweg hinauf
-- [ ] **Hafen mit Kai und Kränen**: Kaimauer am Wasser mit Pollern, kleinem Hafenkran, Lagerhaus und vertäutem Boot
+- [x] **Bergkloster am Steilhang** (v0.152): Felsvorsprung, Serpentinenweg mit Kreuzweg, Kirche mit Turm, Klostergebäude
+- [x] **Hafen mit Kai und Kränen** (v0.152): Hafenbecken, Kaimauer mit Pollern, zwei Kräne, Lagerhaus, Segelboot
+- [ ] **Stelzendorf am See**: Pfahlbauten aus Holz über dem Wasser, verbunden durch Stege, mit Einbäumen
+- [ ] **Bergbahn mit Talstation**: Seilbahn mit Stützen, Tragseil, Gondel sowie Tal- und Bergstation
 - [x] **Treppenturm mit Außentreppe** (v0.86): runder Turm, um den außen eine Treppe nach oben läuft
 
 ### Sonstiges

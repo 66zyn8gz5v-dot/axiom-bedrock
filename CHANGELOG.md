@@ -1,5 +1,16 @@
 # Änderungen
 
+## 0.152.0 – 16.12.2026 (nächtlicher Ausbau: Formen)
+- **Bergkloster am Steilhang:** neue Form – auf den Boden zielen, in Blickrichtung erhebt sich ein steiler
+  Felsvorsprung. Ein Serpentinenweg mit Treppenstufen und Geländer führt in Kehren an der Wand hinauf, am Rand stehen
+  die Holzkreuze eines Kreuzwegs. Oben hinter einer Mauer mit Tor stehen eine Kirche aus Muster 1 mit Satteldach aus
+  Muster 2 und hohem Kirchturm mit Glocke, ein Klostergebäude und ein Klostergarten. Radius X = halbe Felsbreite,
+  Radius Y × 2 = Höhe
+- **Hafen mit Kai und Kränen:** neue Form – in Blickrichtung entsteht ein Hafenbecken mit Kaimauer aus Steinziegeln
+  und Pollern. Auf dem Kai stehen zwei gelbe Hafenkräne mit Führerhaus, Ausleger und Haken an einer Kette, dahinter
+  ein Lagerhaus aus Muster 1 mit Dach aus Muster 2 und Fässern vor dem Tor; am Kai liegt ein vertäutes Segelboot mit
+  Laufsteg. Radius X = halbe Breite, Radius Z = Länge des Beckens
+
 ## 0.151.0 – 15.12.2026 (nächtlicher Ausbau: Terraform)
 - **Flussinsel-Labyrinth (Spreewald):** neu im Pfad-Menü – Punkte entlang des Flusses setzen, oben anfangen. Der Fluss
   teilt sich in mehrere schmale, geschwungene Kanäle, die durch Querkanäle verbunden sind; dazwischen liegen flache,

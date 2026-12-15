@@ -6077,6 +6077,59 @@ console.log("Staudamm & Hängende Gärten");
   dim.blocks.clear();
 }
 
+console.log("Bergkloster & Hafen");
+{
+  dim.blocks.clear();
+  const oldView = player.view;
+  const oldP = ses.s.pattern;
+  const oldP2 = ses.s.pattern2;
+  player.view = { x: 0, y: 0, z: 1 };
+  ses.s.pattern = parsePattern("stone_bricks");
+  ses.s.pattern2 = parsePattern("dark_oak_planks");
+  const id = (x, y, z) => dim._get(x, y, z).type.id;
+  const count = () => {
+    const m = {};
+    for (const p of dim.blocks.values()) m[p.type.id] = (m[p.type.id] ?? 0) + 1;
+    return (s) => m["minecraft:" + s] ?? 0;
+  };
+  // Bergkloster: W = 8, H = 14 -> 2 Kehren, Felskante bei z = 5, Plateau bei y = 78
+  Object.assign(ses.s.shape, { type: "monastery", rx: 8, ry: 4, rz: 4, anchor: "center" });
+  await roundTrip("Bergkloster", () => use("axiom:shape", G));
+  await use("axiom:shape", G);
+  const rk = (b) => ["minecraft:stone", "minecraft:andesite", "minecraft:mossy_cobblestone"].includes(b);
+  const way = (b) => b === "minecraft:stone_bricks" || b === "minecraft:stone_brick_stairs";
+  check(rk(id(0, 70, 14)) && ["minecraft:grass_block", "minecraft:dirt_path"].includes(id(6, 78, 10)), "Bergkloster: steiler Felsen mit Plateau");
+  let L = count();
+  check(way(id(0, 68, 1)) && way(id(0, 75, 3)) && id(8, 78, 4) === "minecraft:stone_bricks" && L("stone_brick_stairs") > 12, "Bergkloster: Serpentinenweg mit Stufen und Kehren");
+  check(L("dark_oak_fence") > 30 && id(7, 79, 5) === "minecraft:air" && id(-7, 79, 5) === "minecraft:stone_bricks", "Bergkloster: Kreuzweg und Geländer, Mauer mit Tor");
+  check(id(0, 79, 7) === "minecraft:air" && id(2, 85, 7) === "minecraft:stone_bricks" && id(0, 91, 9) === "minecraft:bell" && id(0, 79, 18) === "minecraft:lectern" && id(4, 85, 15) === "minecraft:dark_oak_planks", "Bergkloster: Kirche mit Turm, Glocke und Satteldach");
+  await undo();
+  dim.blocks.clear();
+  // Hafen: W = 10, Becken z = 4..13, Kai bei y = 64, Wasser bis 63
+  Object.assign(ses.s.shape, { type: "harbor", rx: 10, ry: 4, rz: 10 });
+  await roundTrip("Hafen", () => use("axiom:shape", G));
+  await use("axiom:shape", G);
+  L = count();
+  check(id(0, 63, 10) === "minecraft:water" && id(0, 59, 10) === "minecraft:water" && id(0, 63, 14) === "minecraft:stone_bricks" && id(-11, 63, 8) === "minecraft:stone_bricks", "Hafen: Hafenbecken mit Einfassung");
+  check(id(0, 64, 3) === "minecraft:smooth_stone" && id(0, 60, 3) === "minecraft:stone_bricks" && id(-1, 65, 3) === "minecraft:polished_blackstone_wall" && L("polished_blackstone_wall") === 4, "Hafen: Kaimauer mit Pollern");
+  check(id(6, 70, 2) === "minecraft:yellow_concrete" && id(6, 76, 8) === "minecraft:yellow_concrete" && id(6, 72, 11) === "minecraft:chain" && id(6, 68, 11) === "minecraft:barrel" && id(-4, 70, 2) === "minecraft:yellow_concrete", "Hafen: zwei Kräne mit Ausleger und Haken");
+  check(id(-2, 66, -2) === "minecraft:air" && id(0, 66, -2) === "minecraft:stone_bricks" && L("dark_oak_planks") > 60, "Hafen: Lagerhaus mit Tor und Dach");
+  check(id(-3, 62, 6) === "minecraft:spruce_planks" && id(-3, 68, 6) === "minecraft:spruce_log" && L("white_wool") > 4 && id(0, 64, 4) === "minecraft:spruce_planks", "Hafen: vertäutes Segelboot mit Laufsteg");
+  let leak = 0;
+  for (const [k, p] of dim.blocks) {
+    if (p.type.id !== "minecraft:water") continue;
+    const [x, y, z] = k.split(",").map(Number);
+    for (const [ox, oy, oz] of [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, -1, 0]]) if (id(x + ox, y + oy, z + oz) === "minecraft:air") leak++;
+  }
+  check(leak === 0, "Hafen: Becken dicht (" + leak + ")");
+  await undo();
+  player.view = oldView;
+  ses.s.pattern = oldP;
+  ses.s.pattern2 = oldP2;
+  Object.assign(ses.s.shape, { type: "sphere", rx: 4, ry: 4, rz: 4 });
+  dim.blocks.clear();
+}
+
 console.log("Gespiegelte Kopie & Brücke");
 {
   dim.blocks.clear();
