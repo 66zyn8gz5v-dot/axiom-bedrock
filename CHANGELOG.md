@@ -1,5 +1,15 @@
 # Änderungen
 
+## 0.153.0 – 16.12.2026 (nächtlicher Ausbau: Terraform)
+- **Blockgletscher:** neu im Pfad-Menü – Punkte von oben im Kar nach unten setzen. Ein Schuttstrom aus Felsblöcken
+  (Stein, Andesit, Bruchstein, Tuff, etwas Moos) mit Kern aus Packeis legt sich gewölbt ins Tal, mit bogenförmigen
+  Wülsten, die zur steilen Stirn hin kräftiger werden; an der Stirn und in Spalten schaut Eis heraus, am Rand liegt
+  Kies. Breite und Dicke einstellbar
+- **Flussterrassen im Tal:** neu unter Auswahl bearbeiten – entlang der längeren Seite fließt ein geschwungener Fluss
+  auf Höhe des tiefsten Bodens. Beidseitig liegen eine Aue mit Kies- und Sandbänken und Schilf und darüber
+  grasbewachsene Terrassen in Stufen mit Kieskanten und vereinzelten Bäumen. Flussbreite und Anzahl Terrassen
+  einstellbar
+
 ## 0.152.0 – 16.12.2026 (nächtlicher Ausbau: Formen)
 - **Bergkloster am Steilhang:** neue Form – auf den Boden zielen, in Blickrichtung erhebt sich ein steiler
   Felsvorsprung. Ein Serpentinenweg mit Treppenstufen und Geländer führt in Kehren an der Wand hinauf, am Rand stehen

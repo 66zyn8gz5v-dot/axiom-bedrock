@@ -954,6 +954,22 @@ export const pathTool = {
         },
       },
       {
+        text: "Blockgletscher (Schuttstrom mit Eis, oben anfangen)",
+        run: async () => {
+          if (ses.pathPoints.length < 2) return err(ses.player, "Mindestens 2 Punkte setzen.");
+          const c = ses.s.rockGlacier;
+          const r = await new Modal("Blockgletscher")
+            .slider("width", "Halbe Breite", 3, 16, 1, c.width)
+            .slider("thick", "Dicke", 3, 14, 1, c.thick)
+            .show(ses.player);
+          if (!r) return;
+          Object.assign(c, r);
+          markDirty(ses);
+          const { rockGlacier } = await import("./terrain.js");
+          rockGlacier(ses, c);
+        },
+      },
+      {
         text: "Vulkaninsel-Kette (jeder Punkt wird eine Insel)",
         run: async () => {
           if (ses.pathPoints.length < 1) return err(ses.player, "Mindestens 1 Punkt aufs Meer setzen.");

@@ -3549,6 +3549,97 @@ export function opMudPots(ses, o, rand = Math.random) {
 }
 
 /**
+ * Flussterrassen im Tal in der Auswahl: entlang der längeren Seite der Auswahl fließt ein leicht geschwungener Fluss
+ * auf Höhe des tiefsten Bodens. Zu beiden Seiten steigt das Tal in Stufen an: unten eine flache Aue mit Kies- und
+ * Sandbänken und Schilf am Wasser, darüber grasbewachsene Terrassen, deren Stufenkanten aus Kies bestehen. Auf den
+ * oberen Terrassen stehen vereinzelt Bäume. Breite des Flusses und Anzahl der Terrassen einstellbar.
+ * @param {import("./state.js").Session} ses
+ * @param {{width:number, steps:number}} o width = halbe Flussbreite, steps = Anzahl Terrassen je Seite
+ * @param {() => number} [rand]
+ */
+export function opRiverTerraces(ses, o, rand = Math.random) {
+  const sel = need(ses);
+  if (!sel) return;
+  const { min, max } = sel;
+  const sx = max.x - min.x + 1;
+  const sz = max.z - min.z + 1;
+  if (Math.min(sx, sz) < 16) return err(ses.player, "Die Auswahl ist zu klein – mindestens 16 × 16 Blöcke.");
+  const rw = Math.max(1, Math.min(6, Math.round(o.width)));
+  const n = Math.max(1, Math.min(4, Math.round(o.steps)));
+  const P = (/** @type {string} */ id) => BlockPermutation.resolve(id);
+  const A = air();
+  const seed = Math.floor(rand() * 100000);
+  const alongX = sx >= sz;
+  const len = alongX ? sx : sz;
+  const cross = alongX ? sz : sx;
+  const hc = (cross - 1) / 2;
+  const amp = Math.min(hc * 0.2, 4);
+  const ph = rand() * Math.PI * 2;
+  const tw = Math.max(2, Math.floor((hc - rw - 1) / (n + 1))); // Breite von Aue und Terrassen
+  const hs = 3; // Stufenhöhe
+  runEdit(ses.player, { label: "Flussterrassen", region: { min, max } }, function* (es) {
+    // Flussniveau: tiefster Boden in der Auswahl
+    let low = Infinity;
+    /** @type {Map<string, number>} */
+    const G = new Map();
+    for (let x = min.x; x <= max.x; x++)
+      for (let z = min.z; z <= max.z; z++) {
+        const g = groundY(es, x, z, max.y, max.y - min.y);
+        if (g === null) continue;
+        G.set(x + "," + z, g);
+        low = Math.min(low, g);
+      }
+    if (low === Infinity) return;
+    const base = Math.max(min.y + 3, low); // Wasserspiegel
+    const cap = max.y - 2;
+    let cnt = 0;
+    /** @type {[number, number, number][]} */
+    const trees = [];
+    for (let x = min.x; x <= max.x; x++)
+      for (let z = min.z; z <= max.z; z++) {
+        const s = alongX ? x - min.x : z - min.z;
+        const v = alongX ? z - min.z : x - min.x;
+        const c = hc + amp * Math.sin((s / len) * Math.PI * 2 * 1.2 + ph);
+        const u = Math.abs(v - c);
+        const g = G.get(x + "," + z) ?? base;
+        const endRow = s === 0 || s === len - 1;
+        const isRiver = u <= rw && !endRow;
+        // Stufe k (0 = Aue), Kanten leicht wellig
+        const jit = fbm(s / 6 + seed, 0.3, (v < c ? 1 : 2) * 3.1, 1) * 1.5;
+        const k = Math.max(0, Math.min(n, Math.floor((u - rw - 0.5 + jit) / tw)));
+        let top = isRiver ? base - 2 : Math.min(cap, base + 1 + k * hs);
+        // Stufenkante: erste Reihe einer Terrasse (Nachbar zur Flussseite ist tiefer)
+        const kIn = Math.max(0, Math.min(n, Math.floor((u - 1 - rw - 0.5 + jit) / tw)));
+        const edge = !isRiver && k > 0 && kIn < k;
+        const lowTop = Math.min(cap, base + 1 + kIn * hs);
+        for (let y = Math.min(g, top) + 1; y <= top; y++) es.set(x, y, z, P("minecraft:dirt"));
+        for (let y = top + 1; y <= Math.min(max.y, Math.max(g, top) + 2); y++) es.set(x, y, z, A);
+        if (isRiver) {
+          es.set(x, base - 2, z, P(hashCell(x, z, seed) < 0.6 ? "minecraft:gravel" : "minecraft:sand"));
+          es.set(x, base - 1, z, P("minecraft:water"));
+          es.set(x, base, z, P("minecraft:water"));
+        } else if (edge) {
+          for (let y = lowTop + 1; y <= top; y++) es.set(x, y, z, P(hashCell(x, y, z + seed) < 0.8 ? "minecraft:gravel" : "minecraft:cobblestone"));
+        } else if (k === 0) {
+          const bar = u <= rw + 1.5 && fbm(x / 5 + seed, 0.9, z / 5, 1) > 0.15;
+          es.set(x, top, z, P(bar ? (hashCell(x, z, seed + 1) < 0.5 ? "minecraft:gravel" : "minecraft:sand") : "minecraft:grass_block"));
+          if (!bar && u <= rw + 1.5 && hashCell(x, z, seed + 2) < 0.2 && top + 2 <= max.y) {
+            es.set(x, top + 1, z, P("minecraft:sugar_cane"));
+            es.set(x, top + 2, z, P("minecraft:sugar_cane"));
+          } else if (!bar && rand() < 0.3) es.set(x, top + 1, z, P("minecraft:short_grass"));
+        } else {
+          es.set(x, top, z, P("minecraft:grass_block"));
+          const r = rand();
+          if (k >= 2 && r < 0.012) trees.push([x, top, z]);
+          else if (r < 0.25) es.set(x, top + 1, z, P(r < 0.03 ? "minecraft:dandelion" : "minecraft:short_grass"));
+        }
+        if (++cnt % 256 === 0) yield;
+      }
+    for (const [x, y, z] of trees) smallTree(es, sel, x, y, z, rand() < 0.6 ? "oak" : "birch", 4);
+  });
+}
+
+/**
  * Lavafeld in der Auswahl: ein erkaltetes, buckliges Lavafeld aus Basalt, Schwarzstein und glattem Basalt, durchzogen
  * von glühenden Rissen aus Magma in einem Vieleck-Muster, dazu kleine Lavatümpel. Die Auswahl wird neu gefüllt.
  * @param {import("./state.js").Session} ses

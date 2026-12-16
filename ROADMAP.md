@@ -197,8 +197,10 @@ Zwei Ausbau-Runden pro Nacht: 23 Uhr Terraform, 0 Uhr Formen. Die Punkte werden 
 - [x] **Sanddorn-Heide an der Küste** (v0.149): Sandstreifen mit Strandhafer, Heide mit Sanddorn-Büschen, Wanderwege und Bohlenwege
 - [x] **Flussinsel-Labyrinth (Spreewald)** (v0.151): Kanäle mit Querkanälen, bewaldete Inseln, Holzstege mit Geländer
 - [x] **Vulkanische Schlammtöpfe** (v0.151): grauer Boden, Schlammtöpfe mit Wasser über Magma, Schwefelränder, Fumarolen
-- [ ] **Blockgletscher im Hochgebirge**: Pfad-Punkte, langsam fließender Schuttstrom aus Felsblöcken mit Eis darunter und Wülsten an der Stirn
-- [ ] **Flussterrassen im Tal**: Auswahl, in der ein Fluss von stufigen, grasbewachsenen Terrassen mit Kieskanten begleitet wird
+- [x] **Blockgletscher im Hochgebirge** (v0.153): Schuttstrom mit Eiskern, Wülsten, steiler Stirn und Kiesrand
+- [x] **Flussterrassen im Tal** (v0.153): Fluss mit Aue, Kiesbänken, Schilf und Terrassenstufen mit Kieskanten
+- [ ] **Moorauge im Hochmoor**: Pfad-Punkt oder Auswahl mit kreisrundem, dunklem Moorsee, Torfmoos-Rand, Wollgras und Bohlenweg
+- [ ] **Kalksteinpflaster (Karren)**: Auswahl mit flachen, zerklüfteten Kalkplatten, tiefen Rissen mit Farn und einzelnen Krüppelbäumen
 
 ### Formen (Figuren) vertiefen
 - [x] **Vorschau vor dem Setzen** (v0.20): Partikel-Umriss der Form am Blickziel, erst der nächste Klick setzt sie

@@ -2769,6 +2769,68 @@ console.log("Schlammtöpfe");
   dim.blocks.clear();
 }
 
+console.log("Blockgletscher");
+{
+  const { rockGlacier } = await import("../packs/AxiomBP/scripts/tools/terrain.js");
+  const id = (x, y, z) => dim._get(x, y, z).type.id;
+  dim.blocks.clear();
+  ses.pathPoints = [];
+  rockGlacier(ses, { width: 6, thick: 6 });
+  check(player.messages.at(-1).includes("Pfad"), "Blockgletscher: ohne Punkte kommt ein Hinweis");
+  ses.pathPoints = [{ x: -20, y: 65, z: 0 }, { x: 20, y: 65, z: 0 }];
+  await roundTrip("Blockgletscher", () => rockGlacier(ses, { width: 6, thick: 6 }));
+  rockGlacier(ses, { width: 6, thick: 6 });
+  await drain();
+  const m = {};
+  for (const p of dim.blocks.values()) m[p.type.id] = (m[p.type.id] ?? 0) + 1;
+  const L = (s) => m["minecraft:" + s] ?? 0;
+  const thick = (x, z) => {
+    let c = 0;
+    for (let y = 65; y < 85; y++) if (id(x, y, z) !== "minecraft:air") c++;
+    return c;
+  };
+  const midSum = [-2, -1, 0, 1, 2].reduce((a, x) => a + thick(x, 0), 0);
+  const edgeSum = [-2, -1, 0, 1, 2].reduce((a, x) => a + thick(x, 5), 0);
+  check(L("stone") + L("andesite") + L("cobblestone") + L("tuff") + L("mossy_cobblestone") > 300 && L("packed_ice") > 60, "Blockgletscher: Schutt aus Felsblöcken mit Eiskern (" + L("packed_ice") + ")");
+  check(midSum > edgeSum && thick(19, 0) < thick(14, 0) && L("gravel") > 10, "Blockgletscher: gewölbt, steile Stirn, Kiesrand (" + midSum + "/" + edgeSum + ", " + thick(14, 0) + "→" + thick(19, 0) + ")");
+  await undo();
+  ses.pathPoints = [];
+  dim.blocks.clear();
+}
+
+console.log("Flussterrassen");
+{
+  dim.blocks.clear();
+  let seed = 3131;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const id = (x, y, z) => dim._get(x, y, z).type.id;
+  ses.sel = boxSel(dim.id, { x: 0, y: 56, z: 0 }, { x: 10, y: 80, z: 10 });
+  ops.opRiverTerraces(ses, { width: 3, steps: 3 }, rnd);
+  check(player.messages.at(-1).includes("klein"), "Flussterrassen: zu kleine Auswahl wird abgelehnt");
+  ses.sel = boxSel(dim.id, { x: 0, y: 56, z: 0 }, { x: 47, y: 80, z: 39 });
+  await roundTrip("Flussterrassen", () => ops.opRiverTerraces(ses, { width: 3, steps: 3 }, rnd));
+  ops.opRiverTerraces(ses, { width: 3, steps: 3 }, rnd);
+  await drain();
+  const m = {};
+  let outside = 0;
+  let leak = 0;
+  const levels = new Set();
+  for (const [k, p] of dim.blocks) {
+    const [x, y, z] = k.split(",").map(Number);
+    m[p.type.id] = (m[p.type.id] ?? 0) + 1;
+    if (x < 0 || x > 47 || z < 0 || z > 39 || y < 56 || y > 80) outside++;
+    if (p.type.id === "minecraft:grass_block") levels.add(y);
+    if (p.type.id === "minecraft:water") for (const [ox, oy, oz] of [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, -1, 0]]) if (id(x + ox, y + oy, z + oz) === "minecraft:air") leak++;
+  }
+  const L = (s) => m["minecraft:" + s] ?? 0;
+  check(L("water") > 300 && leak === 0 && outside === 0, "Flussterrassen: Fluss durch die Auswahl, dicht, nur in der Auswahl (" + leak + ")");
+  check([65, 68, 71, 74].every((y) => levels.has(y)) && L("gravel") > 60, "Flussterrassen: Aue und Terrassen in Stufen mit Kieskanten (" + [...levels].sort().join(",") + ")");
+  check(L("sugar_cane") > 4 && L("short_grass") > 50, "Flussterrassen: Schilf am Wasser, Gras auf den Terrassen");
+  await undo();
+  ses.sel = undefined;
+  dim.blocks.clear();
+}
+
 console.log("Eishöhle & Blumenfelder");
 {
   dim.blocks.clear();

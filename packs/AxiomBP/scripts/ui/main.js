@@ -547,6 +547,20 @@ export async function selectionMenu(ses) {
       },
     },
     {
+      text: "Flussterrassen im Tal",
+      run: async () => {
+        const c = ses.s.riverTerraces;
+        const r = await new Modal("Flussterrassen")
+          .slider("width", "Halbe Flussbreite", 1, 6, 1, c.width)
+          .slider("steps", "Terrassen je Seite", 1, 4, 1, c.steps)
+          .show(p);
+        if (!r) return;
+        Object.assign(c, r);
+        markDirty(ses);
+        ops.opRiverTerraces(ses, c);
+      },
+    },
+    {
       text: "Lavafeld erzeugen",
       run: async () => {
         const c = ses.s.lavaField;

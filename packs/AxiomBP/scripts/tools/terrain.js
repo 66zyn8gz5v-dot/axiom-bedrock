@@ -1996,6 +1996,91 @@ export function spreewald(ses, o) {
 }
 
 /**
+ * Blockgletscher entlang der Pfad-Punkte (vom ersten oben im Kar zum letzten unten): ein langsam fließender
+ * Schuttstrom aus Felsblöcken (Stein, Andesit, Bruchstein, Tuff, etwas Moos) mit einem Kern aus Packeis darunter. Die
+ * Oberfläche ist buckelig, quer liegen bogenförmige Wülste, die zur Stirn hin kräftiger werden; die Stirn ist steil,
+ * und dort sowie in einzelnen Spalten schaut das Eis heraus. An den Rändern liegt Kies. Breite und Dicke einstellbar.
+ * @param {import("../core/state.js").Session} ses
+ * @param {{width:number, thick:number}} o width = halbe Breite, thick = Dicke
+ */
+export function rockGlacier(ses, o) {
+  if (ses.pathPoints.length < 2) return err(ses.player, "Erst mit dem Pfad-Werkzeug mindestens 2 Punkte setzen – oben im Kar anfangen, unten aufhören.");
+  const samples = samplePath(ses.pathPoints, true);
+  const W = Math.max(3, Math.min(16, o.width));
+  const T = Math.max(3, Math.min(14, o.thick));
+  const cum = [0];
+  for (let i = 1; i < samples.length; i++) cum.push(cum[i - 1] + Math.hypot(samples[i].x - samples[i - 1].x, samples[i].z - samples[i - 1].z));
+  const total = cum[cum.length - 1] || 1;
+  if (total < 12) return err(ses.player, "Der Blockgletscher ist zu kurz – mindestens 12 Blöcke von erstem bis letztem Punkt.");
+  const seed = Math.floor(Math.random() * 100000);
+  const hw = (/** @type {number} */ t) => W * (0.8 + 0.3 * t); // unten etwas breiter (Zunge)
+  const ROCKS = ["minecraft:stone", "minecraft:andesite", "minecraft:cobblestone", "minecraft:tuff", "minecraft:andesite", "minecraft:mossy_cobblestone"];
+  runEdit(ses.player, { label: "Blockgletscher", symmetry: true }, function* (es) {
+    /** @type {Map<string, {d:number, i:number}>} */
+    const cols = new Map();
+    for (let i = 0; i < samples.length; i++) {
+      const s = samples[i];
+      const R = Math.ceil(W * 1.1 + 2);
+      for (let dx = -R; dx <= R; dx++)
+        for (let dz = -R; dz <= R; dz++) {
+          const x = Math.round(s.x + dx);
+          const z = Math.round(s.z + dz);
+          const d = Math.hypot(x - s.x, z - s.z);
+          if (d > hw(cum[i] / total) + 1.5) continue;
+          const k = x + "," + z;
+          const old = cols.get(k);
+          if (!old || d < old.d) cols.set(k, { d, i });
+        }
+    }
+    yield;
+    const A = air();
+    let n = 0;
+    for (const [k, c] of cols) {
+      const [x, z] = k.split(",").map(Number);
+      const along = cum[c.i];
+      const t = along / total;
+      const w = hw(t);
+      const s = samples[c.i];
+      const g = groundY(es, x, z, Math.round(s.y) + 20, 50);
+      if (g === null) continue;
+      if (c.d > w) {
+        // Kiesrand
+        if (NATURAL.test(es.id(x, g, z) ?? "") || hash01(x, z, seed) < 0.5) es.set(x, g, z, permOf(hash01(z, x, seed) < 0.7 ? "minecraft:gravel" : "minecraft:cobblestone"));
+        continue;
+      }
+      // Querschnitt gewölbt, Stirn steil, oben flacher Anlauf
+      const prof = Math.sqrt(Math.max(0, 1 - (c.d / (w + 0.5)) ** 2));
+      const front = Math.min(1, (total - along) / 2.5);
+      const back = Math.min(1, along / 6 + 0.3);
+      // Wülste: Bögen quer zur Fließrichtung, zur Stirn hin höher
+      const ridge = Math.max(0, Math.sin((along + (c.d * c.d) / (w * 1.5)) / 2.2)) * (0.8 + 1.6 * t);
+      const bump = hash01(x, z, seed + 1) < 0.25 ? 1 : 0;
+      const th = Math.max(1, Math.round((T * prof + ridge) * front * back) + bump);
+      const top = g + th;
+      const crack = t > 0.15 && t < 0.85 && c.d < w * 0.6 && hash01(x, z, seed + 2) < 0.025;
+      const iceFront = front < 1 && hash01(z, x, seed + 3) < 0.5;
+      for (let y = g + 1; y <= top; y++) {
+        const fromTop = top - y;
+        const core = fromTop >= 2 && c.d < w * 0.75;
+        let b = core ? "minecraft:packed_ice" : ROCKS[Math.floor(hash01(x + y, z, seed + 4) * ROCKS.length)];
+        if (iceFront && fromTop <= 1 && y > g + 1) b = "minecraft:packed_ice";
+        if (crack && fromTop < 2) {
+          es.set(x, y, z, A);
+          continue;
+        }
+        es.set(x, y, z, permOf(b));
+      }
+      // Pflanzen über dem Schutt entfernen
+      for (let y = top + 1; y <= top + 2; y++) {
+        const id = es.id(x, y, z);
+        if (id && id !== "minecraft:air" && !isSolidId(id)) es.set(x, y, z, A);
+      }
+      if (++n % 64 === 0) yield;
+    }
+  });
+}
+
+/**
  * Gletscherzunge entlang der Pfad-Punkte (vom ersten Punkt oben im Tal zum letzten unten): ein gewölbter Eisstrom aus
  * Packeis, oben mit Schnee, der zum Ende hin schmaler und dünner wird. Quer verlaufen Spalten mit Blaueis-Rändern,
  * an den Seiten liegen Moränen aus Kies und Geröll, und vor der Gletscherstirn liegt ein Schmelzwassersee mit
