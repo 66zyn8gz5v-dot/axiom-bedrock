@@ -1,5 +1,15 @@
 # Änderungen
 
+## 0.154.0 – 17.12.2026 (nächtlicher Ausbau: Formen)
+- **Stelzendorf am See:** neue Form – am Ufer auf den Boden zielen, in Blickrichtung entsteht ein flacher See. Ein
+  breiter Hauptsteg auf Pfählen führt hinaus, links und rechts stehen Pfahlbauten: Hütten aus Fichtenholz mit
+  Strohdach aus Heuballen auf Plattformen mit Geländer, durch kurze Stege verbunden. Am Stegende liegen zwei Einbäume,
+  dazu Seerosen. Radius X = halbe Seebreite, Radius Z × 2 = Länge
+- **Bergbahn mit Tal- und Bergstation:** neue Form – in Blickrichtung entsteht ein Berg mit Schneegipfel. Zwei
+  Tragseile spannen sich von der Talstation über Stützen aus Eisen mit Querträger zur Bergstation auf dem Gipfel, in
+  der Mitte hängt eine rote Gondel mit Fenstern. Die Stationen haben Wände aus Muster 1, ein Dach aus Muster 2 und
+  eine große Öffnung für Seil und Gondel. Radius Y × 2 = Berghöhe, Radius Z × 2 = Entfernung zum Berg
+
 ## 0.153.0 – 16.12.2026 (nächtlicher Ausbau: Terraform)
 - **Blockgletscher:** neu im Pfad-Menü – Punkte von oben im Kar nach unten setzen. Ein Schuttstrom aus Felsblöcken
   (Stein, Andesit, Bruchstein, Tuff, etwas Moos) mit Kern aus Packeis legt sich gewölbt ins Tal, mit bogenförmigen

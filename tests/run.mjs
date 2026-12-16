@@ -6192,6 +6192,57 @@ console.log("Bergkloster & Hafen");
   dim.blocks.clear();
 }
 
+console.log("Stelzendorf & Bergbahn");
+{
+  dim.blocks.clear();
+  const oldView = player.view;
+  const oldP = ses.s.pattern;
+  const oldP2 = ses.s.pattern2;
+  player.view = { x: 0, y: 0, z: 1 };
+  ses.s.pattern = parsePattern("white_concrete");
+  ses.s.pattern2 = parsePattern("gray_concrete");
+  const id = (x, y, z) => dim._get(x, y, z).type.id;
+  const count = () => {
+    const m = {};
+    for (const p of dim.blocks.values()) m[p.type.id] = (m[p.type.id] ?? 0) + 1;
+    return (s) => m["minecraft:" + s] ?? 0;
+  };
+  // Stelzendorf: W = 10, See z = 2..28, Wasser bis y = 64, Stege bei y = 65
+  Object.assign(ses.s.shape, { type: "stilts", rx: 10, ry: 4, rz: 10, anchor: "center" });
+  await roundTrip("Stelzendorf", () => use("axiom:shape", G));
+  await use("axiom:shape", G);
+  let L = count();
+  check(id(0, 64, 10) === "minecraft:water" && id(5, 62, 10) === "minecraft:water" && id(0, 64, 29) === "minecraft:grass_block" && id(-11, 64, 10) === "minecraft:grass_block", "Stelzendorf: See mit Ufer ringsum");
+  check(id(0, 65, 5) === "minecraft:spruce_planks" && id(-1, 63, 5) === "minecraft:spruce_log" && id(0, 65, 1) === "minecraft:spruce_planks", "Stelzendorf: Hauptsteg auf Pfählen vom Ufer aus");
+  check(id(-4, 66, 8) === "minecraft:air" && id(-4, 66, 9) === "minecraft:spruce_planks" && id(4, 66, 8) === "minecraft:air" && id(-6, 69, 8) === "minecraft:hay_block" && id(-6, 72, 8) === "minecraft:hay_block" && L("spruce_fence") > 20, "Stelzendorf: Pfahlbauten mit Tür zum Steg, Strohdach und Geländer");
+  check(id(3, 64, 21) === "minecraft:stripped_oak_log" && id(3, 64, 22) === "minecraft:oak_slab" && id(-3, 64, 25) === "minecraft:stripped_oak_log", "Stelzendorf: zwei Einbäume im Wasser");
+  let leak = 0;
+  for (const [k, p] of dim.blocks) {
+    if (p.type.id !== "minecraft:water") continue;
+    const [x, y, z] = k.split(",").map(Number);
+    for (const [ox, oy, oz] of [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, -1, 0]]) if (id(x + ox, y + oy, z + oz) === "minecraft:air") leak++;
+  }
+  check(leak === 0, "Stelzendorf: See dicht (" + leak + ")");
+  await undo();
+  dim.blocks.clear();
+  // Bergbahn: H = 22, Gipfel bei z = 44 (Plateau y = 86), Seil von y = 71 bis 93
+  Object.assign(ses.s.shape, { type: "cablecar", rx: 4, ry: 6, rz: 12 });
+  await roundTrip("Bergbahn", () => use("axiom:shape", G));
+  await use("axiom:shape", G);
+  L = count();
+  check(id(0, 70, 4) === "minecraft:air" && id(3, 70, 4) === "minecraft:white_concrete" && id(0, 65, -4) === "minecraft:air" && id(0, 74, 0) === "minecraft:gray_concrete", "Bergbahn: Talstation mit Öffnung, Tür und Dach");
+  check(id(0, 86, 44) === "minecraft:polished_andesite" && id(0, 87, 44) === "minecraft:air" && id(0, 90, 40) === "minecraft:air" && L("snow_block") > 50, "Bergbahn: Berg mit Schneegipfel und Bergstation");
+  check(id(1, 77, 10) === "minecraft:iron_bars" && id(-1, 77, 10) === "minecraft:iron_bars" && id(1, 93, 44) === "minecraft:iron_bars", "Bergbahn: zwei Tragseile von Station zu Station");
+  check(id(2, 79, 16) === "minecraft:iron_block" && id(0, 70, 16) === "minecraft:iron_block" && id(0, 66, 16) === "minecraft:iron_block", "Bergbahn: Stütze mit Querträger bis zum Boden");
+  check(id(0, 82, 21) === "minecraft:iron_block" && id(0, 81, 21) === "minecraft:chain" && id(0, 76, 21) === "minecraft:red_concrete" && id(1, 78, 21) === "minecraft:glass", "Bergbahn: Gondel mit Laufwerk und Fenstern");
+  await undo();
+  player.view = oldView;
+  ses.s.pattern = oldP;
+  ses.s.pattern2 = oldP2;
+  Object.assign(ses.s.shape, { type: "sphere", rx: 4, ry: 4, rz: 4 });
+  dim.blocks.clear();
+}
+
 console.log("Gespiegelte Kopie & Brücke");
 {
   dim.blocks.clear();

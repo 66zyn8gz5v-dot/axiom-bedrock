@@ -312,8 +312,10 @@ Zwei Ausbau-Runden pro Nacht: 23 Uhr Terraform, 0 Uhr Formen. Die Punkte werden 
 - [x] **Hängende Gärten am Felshang** (v0.150): Terrassengärten mit Ranken, Bach mit kleinen Wasserfällen und Treppe
 - [x] **Bergkloster am Steilhang** (v0.152): Felsvorsprung, Serpentinenweg mit Kreuzweg, Kirche mit Turm, Klostergebäude
 - [x] **Hafen mit Kai und Kränen** (v0.152): Hafenbecken, Kaimauer mit Pollern, zwei Kräne, Lagerhaus, Segelboot
-- [ ] **Stelzendorf am See**: Pfahlbauten aus Holz über dem Wasser, verbunden durch Stege, mit Einbäumen
-- [ ] **Bergbahn mit Talstation**: Seilbahn mit Stützen, Tragseil, Gondel sowie Tal- und Bergstation
+- [x] **Stelzendorf am See** (v0.154): See mit Hauptsteg, Pfahlbauten mit Strohdach, Einbäume
+- [x] **Bergbahn mit Talstation** (v0.154): Berg mit Schneegipfel, Tragseile, Stützen, Gondel, Tal- und Bergstation
+- [ ] **Windmühlenhügel**: runder Hügel mit drei kleinen Bockwindmühlen, Feldwegen und Getreidefeldern ringsum
+- [ ] **Felsentempel (Petra)**: in eine rote Sandsteinwand gehauene Tempelfassade mit Säulen, Giebel und dunklem Eingang
 - [x] **Treppenturm mit Außentreppe** (v0.86): runder Turm, um den außen eine Treppe nach oben läuft
 
 ### Sonstiges
