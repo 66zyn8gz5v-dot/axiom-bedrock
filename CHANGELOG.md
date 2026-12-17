@@ -1,5 +1,14 @@
 # Änderungen
 
+## 0.155.0 – 17.12.2026 (nächtlicher Ausbau: Terraform)
+- **Moorauge im Hochmoor:** neu unter Auswahl bearbeiten – in der Mitte der Auswahl entsteht ein kreisrunder, tiefer,
+  dunkler Moorsee über Schlamm, ringsum ein Gürtel aus Torfmoos und dahinter Moorboden aus Podsol, Schlamm und grober
+  Erde mit Wollgras, Farn und Krüppelbirken. Auf Wunsch führt ein Bohlenweg zu einer Plattform am Ufer. Radius
+  einstellbar
+- **Kalksteinpflaster (Karren):** neu unter Auswahl bearbeiten – der Boden wird zu flachen Kalkplatten aus Kalzit,
+  Diorit und glattem Stein, getrennt durch schmale, tiefe Risse mit Moos und Farn. Auf den Platten stehen kleine
+  Regenwasser-Pfützen, aus den Rissen wachsen Krüppelbäume. Risstiefe und Anzahl Bäume einstellbar
+
 ## 0.154.0 – 17.12.2026 (nächtlicher Ausbau: Formen)
 - **Stelzendorf am See:** neue Form – am Ufer auf den Boden zielen, in Blickrichtung entsteht ein flacher See. Ein
   breiter Hauptsteg auf Pfählen führt hinaus, links und rechts stehen Pfahlbauten: Hütten aus Fichtenholz mit

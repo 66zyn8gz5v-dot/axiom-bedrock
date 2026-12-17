@@ -561,6 +561,34 @@ export async function selectionMenu(ses) {
       },
     },
     {
+      text: "Moorauge im Hochmoor",
+      run: async () => {
+        const c = ses.s.bogEye;
+        const r = await new Modal("Moorauge")
+          .slider("radius", "Radius des Moorauges", 2, 16, 1, c.radius)
+          .toggle("walk", "Bohlenweg anlegen", c.walk)
+          .show(p);
+        if (!r) return;
+        Object.assign(c, r);
+        markDirty(ses);
+        ops.opBogEye(ses, c);
+      },
+    },
+    {
+      text: "Kalksteinpflaster (Karren)",
+      run: async () => {
+        const c = ses.s.limePavement;
+        const r = await new Modal("Kalksteinpflaster")
+          .slider("depth", "Tiefe der Risse", 2, 6, 1, c.depth)
+          .slider("trees", "Krüppelbäume", 0, 12, 1, c.trees)
+          .show(p);
+        if (!r) return;
+        Object.assign(c, r);
+        markDirty(ses);
+        ops.opLimestonePavement(ses, c);
+      },
+    },
+    {
       text: "Lavafeld erzeugen",
       run: async () => {
         const c = ses.s.lavaField;

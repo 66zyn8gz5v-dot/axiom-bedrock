@@ -3640,6 +3640,177 @@ export function opRiverTerraces(ses, o, rand = Math.random) {
 }
 
 /**
+ * Moorauge im Hochmoor in der Auswahl: in der Mitte ein kreisrunder, dunkler Moorsee (tief, über Schlamm), ringsum
+ * ein Gürtel aus Torfmoos (Moos mit Moosteppich), dahinter nasser Moorboden aus Podsol, Schlamm, grober und
+ * durchwurzelter Erde mit Wollgras (Porzellansternchen), Gras, Farn und ein paar Krüppelbirken. Ein Bohlenweg aus
+ * Fichtenstufen führt vom Rand der Auswahl zu einer kleinen Aussichtsplattform am Ufer.
+ * @param {import("./state.js").Session} ses
+ * @param {{radius:number, walk:boolean}} o radius = Radius des Moorauges, walk = Bohlenweg anlegen
+ * @param {() => number} [rand]
+ */
+export function opBogEye(ses, o, rand = Math.random) {
+  const sel = need(ses);
+  if (!sel) return;
+  const { min, max } = sel;
+  const sx = max.x - min.x + 1;
+  const sz = max.z - min.z + 1;
+  if (Math.min(sx, sz) < 12) return err(ses.player, "Die Auswahl ist zu klein – mindestens 12 × 12 Blöcke.");
+  const R = Math.max(2, Math.min(Math.round(o.radius), Math.floor(Math.min(sx, sz) / 2) - 4));
+  /** @type {Map<string, BlockPermutation>} */
+  const cache = new Map();
+  const P = (/** @type {string} */ id) => {
+    let p = cache.get(id);
+    if (!p) cache.set(id, (p = BlockPermutation.resolve(id)));
+    return p;
+  };
+  const A = air();
+  const seed = Math.floor(rand() * 100000);
+  const cx = Math.round((min.x + max.x) / 2);
+  const cz = Math.round((min.z + max.z) / 2);
+  const PEAT = ["minecraft:podzol", "minecraft:mud", "minecraft:coarse_dirt", "minecraft:rooted_dirt", "minecraft:podzol"];
+  runEdit(ses.player, { label: "Moorauge", region: { min, max } }, function* (es) {
+    /** @type {Map<string, number>} */
+    const G = new Map();
+    let wl = Infinity;
+    for (let x = min.x; x <= max.x; x++)
+      for (let z = min.z; z <= max.z; z++) {
+        const g = groundY(es, x, z, max.y, max.y - min.y);
+        if (g === null || g >= max.y - 3 || g <= min.y + 4) continue;
+        G.set(x + "," + z, g);
+        if (Math.hypot(x - cx, z - cz) <= R + 2) wl = Math.min(wl, g);
+      }
+    if (wl === Infinity) return;
+    let n = 0;
+    /** @type {[number, number, number][]} */
+    const birches = [];
+    for (const [k, g0] of G) {
+      const [x, z] = k.split(",").map(Number);
+      const dd = Math.hypot(x - cx, z - cz) + (hashCell(x, z, seed) - 0.5) * 0.8;
+      for (let y = g0 + 1; y <= Math.min(max.y, g0 + 2); y++) {
+        const a = es.id(x, y, z);
+        if (a !== "minecraft:air" && !(a && isSolidId(a))) es.set(x, y, z, A);
+      }
+      if (dd <= R) {
+        // Moorauge: steile Wände, dunkler Schlammgrund
+        const depth = dd < R * 0.6 ? 4 : dd < R - 1 ? 3 : 2;
+        for (let y = wl + 1; y <= g0; y++) es.set(x, y, z, A);
+        for (let y = wl - depth + 1; y <= wl; y++) es.set(x, y, z, P("minecraft:water"));
+        es.set(x, wl - depth, z, P("minecraft:mud"));
+        G.set(k, wl - depth);
+      } else if (dd <= R + 2) {
+        // Torfmoos-Gürtel, auf Wasserhöhe abgesenkt bzw. aufgefüllt
+        for (let y = wl + 1; y <= g0; y++) es.set(x, y, z, A);
+        for (let y = g0 + 1; y < wl; y++) es.set(x, y, z, P("minecraft:mud"));
+        es.set(x, wl, z, P("minecraft:moss_block"));
+        if (hashCell(z, x, seed + 1) < 0.45) es.set(x, wl + 1, z, P("minecraft:moss_carpet"));
+        G.set(k, wl);
+      } else {
+        const f = fbm(x / 5 + seed, 0.5, z / 5, 1);
+        es.set(x, g0, z, P(f > 0.3 ? "minecraft:moss_block" : PEAT[Math.floor(hashCell(x, z, seed + 2) * PEAT.length)]));
+        const r = rand();
+        if (r < 0.18) es.set(x, g0 + 1, z, P("minecraft:azure_bluet")); // Wollgras
+        else if (r < 0.4) es.set(x, g0 + 1, z, P(r < 0.3 ? "minecraft:short_grass" : "minecraft:fern"));
+        else if (r < 0.408 && dd > R + 4) birches.push([x, g0, z]);
+      }
+      if (++n % 256 === 0) yield;
+    }
+    yield;
+    // Bohlenweg vom Rand (Seite mit kleinstem z) zur Plattform am Ufer
+    if (o.walk !== false) {
+      const slab = P("minecraft:spruce_slab");
+      const plank = P("minecraft:spruce_planks");
+      const lay = (/** @type {number} */ x, /** @type {number} */ z, /** @type {BlockPermutation} */ b) => {
+        const g = G.get(x + "," + z);
+        if (g === undefined || g + 1 > max.y) return;
+        es.set(x, g + 1, z, b);
+        if (g + 2 <= max.y && es.id(x, g + 2, z) !== "minecraft:air") es.set(x, g + 2, z, A);
+      };
+      const endZ = cz - R - 1;
+      for (let z = min.z; z < endZ - 1; z++) for (const x of [cx, cx + 1]) lay(x, z, slab);
+      for (let x = cx - 1; x <= cx + 2; x++) for (let z = endZ - 1; z <= endZ; z++) lay(x, z, plank);
+      for (const [x, z] of [[cx - 1, endZ - 1], [cx + 2, endZ - 1], [cx - 1, endZ], [cx + 2, endZ]]) {
+        const g = G.get(x + "," + z);
+        if (g !== undefined && g + 2 <= max.y) es.set(x, g + 2, z, P("minecraft:spruce_fence"));
+      }
+    }
+    for (const [x, y, z] of birches) smallTree(es, sel, x, y, z, "birch", 2 + Math.floor(rand() * 2));
+  });
+}
+
+/**
+ * Kalksteinpflaster (Karren) in der Auswahl: der Boden wird zu flachen Kalkplatten aus Kalzit, Diorit und glattem
+ * Stein, getrennt durch schmale, tiefe Risse in einem unregelmäßigen Gitter. Unten in den Rissen liegt Erde mit Moos
+ * und Farn, auf den Platten stehen einzelne kleine Regenwasser-Pfützen, und aus den Rissen wachsen ein paar niedrige
+ * Krüppelbäume.
+ * @param {import("./state.js").Session} ses
+ * @param {{depth:number, trees:number}} o depth = Tiefe der Risse, trees = Anzahl Krüppelbäume
+ * @param {() => number} [rand]
+ */
+export function opLimestonePavement(ses, o, rand = Math.random) {
+  const sel = need(ses);
+  if (!sel) return;
+  const { min, max } = sel;
+  const sx = max.x - min.x + 1;
+  const sz = max.z - min.z + 1;
+  if (Math.min(sx, sz) < 10) return err(ses.player, "Die Auswahl ist zu klein – mindestens 10 × 10 Blöcke.");
+  const D = Math.max(2, Math.min(6, Math.round(o.depth)));
+  const nTrees = Math.max(0, Math.min(12, Math.round(o.trees)));
+  /** @type {Map<string, BlockPermutation>} */
+  const cache = new Map();
+  const P = (/** @type {string} */ id) => {
+    let p = cache.get(id);
+    if (!p) cache.set(id, (p = BlockPermutation.resolve(id)));
+    return p;
+  };
+  const A = air();
+  const seed = Math.floor(rand() * 100000);
+  const STONE = ["minecraft:calcite", "minecraft:calcite", "minecraft:diorite", "minecraft:smooth_stone", "minecraft:stone"];
+  // Unregelmäßiges Gitter: Längsrisse alle 4–6 Blöcke, je Band versetzt; Querrisse ebenso
+  const off = (/** @type {number} */ band, /** @type {number} */ salt) => Math.floor(hashCell(band, salt, seed) * 5);
+  const grike = (/** @type {number} */ x, /** @type {number} */ z) => {
+    const lx = x - min.x;
+    const lz = z - min.z;
+    const bz = Math.floor(lz / 5);
+    const bx = Math.floor(lx / 6);
+    return (lx + off(bz, 1)) % 5 === 0 || (lz + off(bx, 2)) % 6 === 0;
+  };
+  runEdit(ses.player, { label: "Kalksteinpflaster", region: { min, max } }, function* (es) {
+    /** @type {[number, number, number][]} */
+    const cracks = [];
+    let n = 0;
+    for (let x = min.x; x <= max.x; x++)
+      for (let z = min.z; z <= max.z; z++) {
+        const g = groundY(es, x, z, max.y, max.y - min.y);
+        if (g === null || g >= max.y - 2 || g - D - 1 < min.y) continue;
+        for (let y = g + 1; y <= Math.min(max.y, g + 2); y++) {
+          const a = es.id(x, y, z);
+          if (a !== "minecraft:air" && !(a && isSolidId(a))) es.set(x, y, z, A);
+        }
+        const edge = x === min.x || x === max.x || z === min.z || z === max.z;
+        if (grike(x, z) && !edge) {
+          for (let y = g - D + 2; y <= g; y++) es.set(x, y, z, A);
+          es.set(x, g - D + 1, z, P(hashCell(x, z, seed + 3) < 0.5 ? "minecraft:moss_block" : "minecraft:dirt"));
+          const r = rand();
+          if (r < 0.35) es.set(x, g - D + 2, z, P(r < 0.25 ? "minecraft:fern" : "minecraft:short_grass"));
+          cracks.push([x, g - D + 1, z]);
+        } else {
+          for (let y = g - D + 1; y <= g; y++) es.set(x, y, z, P(STONE[Math.floor(hashCell(x, y, z + seed) * STONE.length)]));
+          // Lösungspfanne mit Regenwasser
+          const dry = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([ox, oz]) => grike(x + ox, z + oz) || groundY(es, x + ox, z + oz, g + 2, 3) !== g);
+          if (!edge && !dry && hashCell(z, x, seed + 4) < 0.03) es.set(x, g, z, P("minecraft:water"));
+        }
+        if (++n % 256 === 0) yield;
+      }
+    yield;
+    // Krüppelbäume aus den Rissen
+    for (let i = 0; i < nTrees && cracks.length; i++) {
+      const [x, y, z] = cracks[Math.floor(rand() * cracks.length)];
+      smallTree(es, sel, x, y, z, rand() < 0.5 ? "oak" : "birch", D);
+    }
+  });
+}
+
+/**
  * Lavafeld in der Auswahl: ein erkaltetes, buckliges Lavafeld aus Basalt, Schwarzstein und glattem Basalt, durchzogen
  * von glühenden Rissen aus Magma in einem Vieleck-Muster, dazu kleine Lavatümpel. Die Auswahl wird neu gefüllt.
  * @param {import("./state.js").Session} ses

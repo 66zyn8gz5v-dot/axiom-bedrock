@@ -2831,6 +2831,59 @@ console.log("Flussterrassen");
   dim.blocks.clear();
 }
 
+console.log("Moorauge & Kalksteinpflaster");
+{
+  dim.blocks.clear();
+  let seed = 515;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const id = (x, y, z) => dim._get(x, y, z).type.id;
+  const scan = (box) => {
+    const m = {};
+    let outside = 0;
+    let leak = 0;
+    for (const [k, p] of dim.blocks) {
+      const [x, y, z] = k.split(",").map(Number);
+      m[p.type.id] = (m[p.type.id] ?? 0) + 1;
+      if (x < box[0] || x > box[1] || z < box[2] || z > box[3] || y < 56 || y > 74) outside++;
+      if (p.type.id === "minecraft:water") for (const [ox, oy, oz] of [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, -1, 0]]) if (id(x + ox, y + oy, z + oz) === "minecraft:air") leak++;
+    }
+    return { L: (s) => m["minecraft:" + s] ?? 0, outside, leak };
+  };
+  ses.sel = boxSel(dim.id, { x: 0, y: 56, z: 0 }, { x: 5, y: 74, z: 5 });
+  ops.opBogEye(ses, { radius: 5, walk: true }, rnd);
+  check(player.messages.at(-1).includes("klein"), "Moorauge: zu kleine Auswahl wird abgelehnt");
+  ses.sel = boxSel(dim.id, { x: 0, y: 56, z: 0 }, { x: 29, y: 74, z: 29 });
+  await roundTrip("Moorauge", () => ops.opBogEye(ses, { radius: 6, walk: true }, rnd));
+  ops.opBogEye(ses, { radius: 6, walk: true }, rnd);
+  await drain();
+  let r = scan([0, 29, 0, 29]);
+  check(id(15, 64, 15) === "minecraft:water" && id(15, 61, 15) === "minecraft:water" && id(15, 60, 15) === "minecraft:mud" && r.leak === 0, "Moorauge: tiefer, runder Moorsee über Schlamm, dicht (" + r.leak + ")");
+  check(r.L("moss_block") > 30 && r.L("azure_bluet") > 20 && r.L("podzol") + r.L("mud") + r.L("coarse_dirt") + r.L("rooted_dirt") > 200, "Moorauge: Torfmoos-Gürtel, Moorboden mit Wollgras");
+  check(id(15, 65, 2) === "minecraft:spruce_slab" && id(16, 65, 2) === "minecraft:spruce_slab" && id(14, 65, 7) === "minecraft:spruce_planks" && id(14, 66, 7) === "minecraft:spruce_fence" && r.outside === 0, "Moorauge: Bohlenweg mit Plattform am Ufer, nur in der Auswahl");
+  await undo();
+  dim.blocks.clear();
+  ses.sel = boxSel(dim.id, { x: 0, y: 56, z: 0 }, { x: 4, y: 74, z: 4 });
+  ops.opLimestonePavement(ses, { depth: 3, trees: 4 }, rnd);
+  check(player.messages.at(-1).includes("klein"), "Kalksteinpflaster: zu kleine Auswahl wird abgelehnt");
+  ses.sel = boxSel(dim.id, { x: 0, y: 56, z: 0 }, { x: 29, y: 74, z: 29 });
+  await roundTrip("Kalksteinpflaster", () => ops.opLimestonePavement(ses, { depth: 3, trees: 4 }, rnd));
+  ops.opLimestonePavement(ses, { depth: 3, trees: 4 }, rnd);
+  await drain();
+  r = scan([0, 29, 0, 29]);
+  let cracks = 0;
+  let plates = 0;
+  for (let x = 1; x < 29; x++)
+    for (let z = 1; z < 29; z++) {
+      if (id(x, 64, z) === "minecraft:air" && id(x, 63, z) === "minecraft:air") cracks++;
+      if (/calcite|diorite|smooth_stone|stone/.test(id(x, 64, z))) plates++;
+    }
+  check(cracks > 100 && plates > 300 && r.L("calcite") > 300, "Kalksteinpflaster: Kalkplatten mit tiefen Rissen (" + cracks + "/" + plates + ")");
+  check(r.L("fern") > 10 && r.L("moss_block") > 20 && r.L("oak_log") + r.L("birch_log") >= 4 && r.leak === 0 && r.outside === 0, "Kalksteinpflaster: Farn und Moos in den Rissen, Krüppelbäume, nur in der Auswahl");
+  await undo();
+  ses.sel = undefined;
+  dim.blocks.clear();
+}
+
 console.log("Eishöhle & Blumenfelder");
 {
   dim.blocks.clear();

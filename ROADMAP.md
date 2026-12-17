@@ -199,8 +199,10 @@ Zwei Ausbau-Runden pro Nacht: 23 Uhr Terraform, 0 Uhr Formen. Die Punkte werden 
 - [x] **Vulkanische Schlammtöpfe** (v0.151): grauer Boden, Schlammtöpfe mit Wasser über Magma, Schwefelränder, Fumarolen
 - [x] **Blockgletscher im Hochgebirge** (v0.153): Schuttstrom mit Eiskern, Wülsten, steiler Stirn und Kiesrand
 - [x] **Flussterrassen im Tal** (v0.153): Fluss mit Aue, Kiesbänken, Schilf und Terrassenstufen mit Kieskanten
-- [ ] **Moorauge im Hochmoor**: Pfad-Punkt oder Auswahl mit kreisrundem, dunklem Moorsee, Torfmoos-Rand, Wollgras und Bohlenweg
-- [ ] **Kalksteinpflaster (Karren)**: Auswahl mit flachen, zerklüfteten Kalkplatten, tiefen Rissen mit Farn und einzelnen Krüppelbäumen
+- [x] **Moorauge im Hochmoor** (v0.155): runder Moorsee, Torfmoos-Gürtel, Wollgras, Krüppelbirken, Bohlenweg
+- [x] **Kalksteinpflaster (Karren)** (v0.155): Kalkplatten mit tiefen Rissen, Farn, Pfützen und Krüppelbäumen
+- [ ] **Sanddünen mit Oasensee am Pfad**: Pfad-Punkte als Karawanenweg durch Dünen, an den Punkten kleine Oasen mit Palmen
+- [ ] **Vulkanischer Kratersee mit Inselkegel**: Auswahl mit Calderasee, in der Mitte ein kleiner Aschekegel als Insel
 
 ### Formen (Figuren) vertiefen
 - [x] **Vorschau vor dem Setzen** (v0.20): Partikel-Umriss der Form am Blickziel, erst der nächste Klick setzt sie
