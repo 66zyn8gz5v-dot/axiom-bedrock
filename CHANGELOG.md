@@ -1,5 +1,15 @@
 # Änderungen
 
+## 0.156.0 – 18.12.2026 (nächtlicher Ausbau: Formen)
+- **Windmühlenhügel:** neue Form – auf den Boden zielen. Ein runder Grashügel mit drei Bockwindmühlen oben (Holzhaus
+  auf Steinbock und Mittelpfosten, Satteldach, vier Flügel mit Segeltuch nach außen, Steert), von jeder Mühle führt
+  ein Feldweg hinab durch einen Ring aus Getreide-, Karotten- und Kartoffelfeldern mit Bewässerungsgräben. Radius X =
+  Hügelradius, Radius Y = Hügelhöhe
+- **Felsentempel (Petra):** neue Form – in Blickrichtung entsteht eine gebänderte rote Sandsteinwand mit einer
+  zweistöckigen Tempelfassade in einer Nische: unten Säulen mit Basis und Kapitell, Gebälk und Dreiecksgiebel über dem
+  dunklen Eingang, oben ein Rundtempel mit Säulen, Kegeldach und Urne und Seitenpavillons mit halben Giebeln. Hinter
+  dem Eingang liegt eine dunkle Kammer. Radius X = halbe Fassadenbreite, Radius Y × 2 = Höhe
+
 ## 0.155.0 – 17.12.2026 (nächtlicher Ausbau: Terraform)
 - **Moorauge im Hochmoor:** neu unter Auswahl bearbeiten – in der Mitte der Auswahl entsteht ein kreisrunder, tiefer,
   dunkler Moorsee über Schlamm, ringsum ein Gürtel aus Torfmoos und dahinter Moorboden aus Podsol, Schlamm und grober

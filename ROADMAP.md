@@ -316,8 +316,10 @@ Zwei Ausbau-Runden pro Nacht: 23 Uhr Terraform, 0 Uhr Formen. Die Punkte werden 
 - [x] **Hafen mit Kai und Kränen** (v0.152): Hafenbecken, Kaimauer mit Pollern, zwei Kräne, Lagerhaus, Segelboot
 - [x] **Stelzendorf am See** (v0.154): See mit Hauptsteg, Pfahlbauten mit Strohdach, Einbäume
 - [x] **Bergbahn mit Talstation** (v0.154): Berg mit Schneegipfel, Tragseile, Stützen, Gondel, Tal- und Bergstation
-- [ ] **Windmühlenhügel**: runder Hügel mit drei kleinen Bockwindmühlen, Feldwegen und Getreidefeldern ringsum
-- [ ] **Felsentempel (Petra)**: in eine rote Sandsteinwand gehauene Tempelfassade mit Säulen, Giebel und dunklem Eingang
+- [x] **Windmühlenhügel** (v0.156): Grashügel mit drei Bockwindmühlen, Feldwegen und Felderring mit Gräben
+- [x] **Felsentempel (Petra)** (v0.156): zweistöckige Fassade mit Säulen, Giebel, Tholos und dunkler Kammer
+- [ ] **Wasserburg**: quadratische Burg mit Ecktürmen mitten in einem Teich, Zugang über eine Holzbrücke
+- [ ] **Sternwarte auf dem Berggipfel**: kleiner Berg mit Serpentine, oben Kuppelbau mit Teleskopspalt und Aussichtsterrasse
 - [x] **Treppenturm mit Außentreppe** (v0.86): runder Turm, um den außen eine Treppe nach oben läuft
 
 ### Sonstiges

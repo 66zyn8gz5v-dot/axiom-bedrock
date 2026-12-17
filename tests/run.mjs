@@ -6296,6 +6296,50 @@ console.log("Stelzendorf & Bergbahn");
   dim.blocks.clear();
 }
 
+console.log("Windmühlenhügel & Felsentempel");
+{
+  dim.blocks.clear();
+  const oldView = player.view;
+  player.view = { x: 0, y: 0, z: 1 };
+  const id = (x, y, z) => dim._get(x, y, z).type.id;
+  const count = () => {
+    const m = {};
+    for (const p of dim.blocks.values()) m[p.type.id] = (m[p.type.id] ?? 0) + 1;
+    return (s) => m["minecraft:" + s] ?? 0;
+  };
+  // Windmühlenhügel: R = 12, Höhe 6, Mühle 1 bei (0, 7) auf y = 68, Flügel nach +z
+  Object.assign(ses.s.shape, { type: "millhill", rx: 12, ry: 6, rz: 4, anchor: "center" });
+  await roundTrip("Windmühlenhügel", () => use("axiom:shape", G));
+  await use("axiom:shape", G);
+  let L = count();
+  check(id(0, 70, 0) === "minecraft:grass_block" && id(0, 71, 0) !== "minecraft:grass_block" && id(11, 65, 0) === "minecraft:grass_block", "Windmühlenhügel: runder Grashügel");
+  check(id(0, 70, 7) === "minecraft:oak_log" && id(1, 73, 6) === "minecraft:spruce_planks" && id(1, 74, 7) === "minecraft:glass_pane" && id(0, 78, 6) === "minecraft:dark_oak_planks", "Windmühlenhügel: Bockwindmühle mit Haus und Satteldach");
+  check(id(0, 75, 9) === "minecraft:oak_log" && id(0, 78, 9) === "minecraft:oak_fence" && id(-1, 76, 9) === "minecraft:white_wool" && id(-5, 75, 9) === "minecraft:oak_fence" && L("white_wool") >= 50 && L("oak_log") >= 12, "Windmühlenhügel: drei Mühlen mit Flügeln und Segeltuch");
+  check(id(0, 64, 16) === "minecraft:dirt_path" && L("wheat") + L("carrots") + L("potatoes") > 300 && L("farmland") > 300 && L("water") > 40, "Windmühlenhügel: Feldwege und Felderring mit Gräben");
+  let leak = 0;
+  for (const [k, p] of dim.blocks) {
+    if (p.type.id !== "minecraft:water") continue;
+    const [x, y, z] = k.split(",").map(Number);
+    for (const [ox, oy, oz] of [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, -1, 0]]) if (id(x + ox, y + oy, z + oz) === "minecraft:air") leak++;
+  }
+  check(leak === 0, "Windmühlenhügel: Gräben dicht (" + leak + ")");
+  await undo();
+  dim.blocks.clear();
+  // Felsentempel: W = 8, Höhe 24, Felswand ab z = 3, Gebälk y = 75, Tholos-Säulen 81–84
+  Object.assign(ses.s.shape, { type: "rocktemple", rx: 8, ry: 4, rz: 4 });
+  await roundTrip("Felsentempel", () => use("axiom:shape", G));
+  await use("axiom:shape", G);
+  L = count();
+  check(id(6, 70, 10) !== "minecraft:air" && id(-6, 70, 3) === "minecraft:air" && id(-6, 70, 4) === "minecraft:air" && id(-6, 70, 5) !== "minecraft:air" && L("red_sandstone") > 500, "Felsentempel: Sandsteinwand mit zurückgesetzter Nische");
+  check(id(-2, 65, 4) === "minecraft:smooth_red_sandstone" && id(-2, 70, 4) === "minecraft:cut_red_sandstone" && id(-2, 74, 4) === "minecraft:chiseled_red_sandstone" && id(0, 75, 4) === "minecraft:cut_red_sandstone" && id(0, 76, 3) === "minecraft:smooth_red_sandstone" && id(0, 80, 4) === "minecraft:smooth_red_sandstone", "Felsentempel: Säulen mit Basis und Kapitell, Gebälk, Giebel");
+  check(id(0, 82, 4) === "minecraft:cut_red_sandstone" && id(0, 85, 4) === "minecraft:cut_red_sandstone" && id(0, 88, 6) === "minecraft:chiseled_red_sandstone" && id(0, 89, 6) === "minecraft:decorated_pot" && id(7, 80, 4) === "minecraft:cut_red_sandstone", "Felsentempel: Tholos mit Dach und Urne, Seitenpavillons");
+  check(id(0, 66, 5) === "minecraft:air" && id(2, 66, 5) === "minecraft:cut_red_sandstone" && id(0, 70, 5) === "minecraft:chiseled_red_sandstone" && id(0, 66, 10) === "minecraft:air" && id(0, 64, 10) === "minecraft:smooth_red_sandstone", "Felsentempel: Eingang mit Rahmen und dunkler Kammer");
+  await undo();
+  player.view = oldView;
+  Object.assign(ses.s.shape, { type: "sphere", rx: 4, ry: 4, rz: 4 });
+  dim.blocks.clear();
+}
+
 console.log("Gespiegelte Kopie & Brücke");
 {
   dim.blocks.clear();
