@@ -6404,6 +6404,58 @@ console.log("Windmühlenhügel & Felsentempel");
   dim.blocks.clear();
 }
 
+console.log("Wasserburg & Sternwarte am Gipfel");
+{
+  dim.blocks.clear();
+  const oldView = player.view;
+  const oldP = ses.s.pattern;
+  const oldP2 = ses.s.pattern2;
+  player.view = { x: 0, y: 0, z: 1 };
+  ses.s.pattern = parsePattern("stone_bricks");
+  ses.s.pattern2 = parsePattern("dark_oak_planks");
+  const id = (x, y, z) => dim._get(x, y, z).type.id;
+  const count = () => {
+    const m = {};
+    let leak = 0;
+    for (const [k, p] of dim.blocks) {
+      m[p.type.id] = (m[p.type.id] ?? 0) + 1;
+      if (p.type.id !== "minecraft:water") continue;
+      const [x, y, z] = k.split(",").map(Number);
+      for (const [ox, oy, oz] of [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, -1, 0]]) if (id(x + ox, y + oy, z + oz) === "minecraft:air") leak++;
+    }
+    return { L: (s) => m["minecraft:" + s] ?? 0, leak };
+  };
+  const S = "minecraft:stone_bricks";
+  const D = "minecraft:dark_oak_planks";
+  // Wasserburg: S = 6, Wasser 4 breit, Burgmitte bei z = 12
+  Object.assign(ses.s.shape, { type: "watercastle", rx: 6, ry: 4, rz: 4, anchor: "center" });
+  await roundTrip("Wasserburg", () => use("axiom:shape", G));
+  await use("axiom:shape", G);
+  let r = count();
+  check(id(0, 64, 4) === "minecraft:water" && id(3, 62, 3) === "minecraft:water" && ["minecraft:stone_bricks", "minecraft:cobblestone"].includes(id(0, 64, 12)) && r.leak === 0, "Wasserburg: Teich um die Burginsel, dicht (" + r.leak + ")");
+  check(id(3, 66, 6) === S && id(0, 66, 6) === "minecraft:air" && id(0, 69, 6) === S, "Wasserburg: Ringmauer mit Tor");
+  check(id(-8, 70, 18) === S && id(-6, 70, 18) === "minecraft:air" && id(-6, 80, 18) === D && id(-8, 62, 18) === S, "Wasserburg: Ecktürme bis ins Wasser mit Kegeldach");
+  check(id(0, 65, 3) === "minecraft:spruce_planks" && id(1, 66, 3) === "minecraft:spruce_fence" && id(1, 63, 3) === "minecraft:spruce_log", "Wasserburg: Holzbrücke auf Pfählen mit Geländer");
+  check(id(0, 65, 13) === "minecraft:air" && id(2, 65, 13) === S && id(0, 72, 12) === D, "Wasserburg: Palas mit Tür und Satteldach");
+  await undo();
+  dim.blocks.clear();
+  // Sternwarte: H = 16, Gipfelmitte bei z = 24, Terrasse auf y = 80
+  Object.assign(ses.s.shape, { type: "summitobs", rx: 4, ry: 5, rz: 4 });
+  await roundTrip("Sternwarte am Gipfel", () => use("axiom:shape", G));
+  await use("axiom:shape", G);
+  r = count();
+  check(r.L("snow_block") > 20 && r.L("dirt_path") > 100 && id(0, 64, 2) === "minecraft:dirt_path", "Sternwarte am Gipfel: Berg mit Schnee, Serpentine ab dem Fuß");
+  check(id(0, 80, 24) === "minecraft:stone_bricks" && r.L("spruce_fence") > 20 && r.L("spruce_stairs") === 2, "Sternwarte am Gipfel: Aussichtsterrasse mit Geländer und Bänken");
+  check(id(3, 82, 24) === S && id(0, 81, 27) === "minecraft:air" && id(0, 82, 21) === S && id(3, 85, 24) === D && id(0, 87, 22) === "minecraft:air" && id(0, 87, 26) === D, "Sternwarte am Gipfel: Rundbau mit Tür, Kuppel mit Spalt");
+  check(id(0, 81, 24) === "minecraft:iron_block" && id(0, 87, 21) === "minecraft:glass", "Sternwarte am Gipfel: Teleskop durch den Spalt");
+  await undo();
+  player.view = oldView;
+  ses.s.pattern = oldP;
+  ses.s.pattern2 = oldP2;
+  Object.assign(ses.s.shape, { type: "sphere", rx: 4, ry: 4, rz: 4 });
+  dim.blocks.clear();
+}
+
 console.log("Gespiegelte Kopie & Brücke");
 {
   dim.blocks.clear();

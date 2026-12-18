@@ -320,8 +320,10 @@ Zwei Ausbau-Runden pro Nacht: 23 Uhr Terraform, 0 Uhr Formen. Die Punkte werden 
 - [x] **Bergbahn mit Talstation** (v0.154): Berg mit Schneegipfel, Tragseile, Stützen, Gondel, Tal- und Bergstation
 - [x] **Windmühlenhügel** (v0.156): Grashügel mit drei Bockwindmühlen, Feldwegen und Felderring mit Gräben
 - [x] **Felsentempel (Petra)** (v0.156): zweistöckige Fassade mit Säulen, Giebel, Tholos und dunkler Kammer
-- [ ] **Wasserburg**: quadratische Burg mit Ecktürmen mitten in einem Teich, Zugang über eine Holzbrücke
-- [ ] **Sternwarte auf dem Berggipfel**: kleiner Berg mit Serpentine, oben Kuppelbau mit Teleskopspalt und Aussichtsterrasse
+- [x] **Wasserburg** (v0.158): Burg auf einer Insel im Teich, Ecktürme bis ins Wasser, Holzbrücke, Palas
+- [x] **Sternwarte auf dem Berggipfel** (v0.158): Kegelberg mit Serpentine, Aussichtsterrasse, Kuppel mit Teleskop
+- [ ] **Leuchtturm-Klippe mit Wärterhaus**: Felsklippe am Meer, rot-weißer Turm mit Galerie und Laterne, kleines Haus und Treppe zum Strand
+- [ ] **Baumhaus-Siedlung**: mehrere große Bäume mit Plattformen und Hütten, verbunden durch Hängebrücken und Leitern
 - [x] **Treppenturm mit Außentreppe** (v0.86): runder Turm, um den außen eine Treppe nach oben läuft
 
 ### Sonstiges

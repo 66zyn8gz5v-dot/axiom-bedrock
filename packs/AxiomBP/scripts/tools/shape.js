@@ -49,6 +49,8 @@ export const SHAPES = /** @type {[string,string][]} */ ([
   ["cablecar", "Bergbahn mit Tal- und Bergstation (Seile, Stützen, Gondel)"],
   ["millhill", "Windmühlenhügel (drei Bockwindmühlen, Feldwege, Felder)"],
   ["rocktemple", "Felsentempel wie Petra (Fassade in der Sandsteinwand)"],
+  ["watercastle", "Wasserburg (Burg mit Ecktürmen im Teich, Holzbrücke)"],
+  ["summitobs", "Sternwarte auf dem Berggipfel (Serpentine, Terrasse, Kuppel)"],
   ["ramptemple", "Zikkurat mit Rampe (drei Terrassen, gerade Freitreppe zu dir, Schrein oben)"],
   ["uwdome", "Unterwasser-Kuppel (aufs Wasser zielen: Glaskuppel am Grund, trocken innen, Schacht nach oben)"],
   ["dutchmill", "Holländische Windmühle (achteckig, Galerie, Kappe, Gitterflügel mit Segeln – zu dir)"],
@@ -830,7 +832,7 @@ export function shapeBetween(c, A, B) {
 }
 
 /** Formen, die sich nicht zwischen zwei Punkte legen lassen. */
-const NO_AB = ["pillar", "disk", "spiral", "torus", "winding", "tower", "lighthouse", "well", "windmill", "straight", "pavilion", "temple", "lanterndome", "maya", "gate", "pagoda", "aqueduct", "cloister", "portal", "chandelier", "fountain", "outstair", "pantheon", "tunnel", "keep", "waterwheel", "campanile", "triumph", "amphitheater", "colonnade", "observatory", "stepwell", "greenhouse", "adcolumn", "drawbridge", "wellhouse", "ruin", "boathouse", "henge", "gardens", "stonebridge", "plaza", "market", "moat", "gardenlantern", "torii", "jpbridge", "tsukubai", "teahouse", "zengarden", "cherryalley", "lanternpath", "windturbine", "shipwreck", "balloon", "sundial", "ferris", "maze", "carousel", "lhisland", "castleruin", "watermill", "statuefountain", "cabin", "treehouse", "chapel", "station", "farm", "crane", "clockgate", "arcadecourt", "bigobservatory", "watergate", "winecellar", "dutchmill", "floatisland", "ramptemple", "uwdome", "rocket", "rockcastle", "dam", "cliffgardens", "monastery", "harbor", "stilts", "cablecar", "millhill", "rocktemple"];
+const NO_AB = ["pillar", "disk", "spiral", "torus", "winding", "tower", "lighthouse", "well", "windmill", "straight", "pavilion", "temple", "lanterndome", "maya", "gate", "pagoda", "aqueduct", "cloister", "portal", "chandelier", "fountain", "outstair", "pantheon", "tunnel", "keep", "waterwheel", "campanile", "triumph", "amphitheater", "colonnade", "observatory", "stepwell", "greenhouse", "adcolumn", "drawbridge", "wellhouse", "ruin", "boathouse", "henge", "gardens", "stonebridge", "plaza", "market", "moat", "gardenlantern", "torii", "jpbridge", "tsukubai", "teahouse", "zengarden", "cherryalley", "lanternpath", "windturbine", "shipwreck", "balloon", "sundial", "ferris", "maze", "carousel", "lhisland", "castleruin", "watermill", "statuefountain", "cabin", "treehouse", "chapel", "station", "farm", "crane", "clockgate", "arcadecourt", "bigobservatory", "watergate", "winecellar", "dutchmill", "floatisland", "ramptemple", "uwdome", "rocket", "rockcastle", "dam", "cliffgardens", "monastery", "harbor", "stilts", "cablecar", "millhill", "rocktemple", "watercastle", "summitobs"];
 
 /**
  * Zwei-Punkte-Modus: 1. Benutzen = Punkt A, 2. Benutzen = Punkt B und bauen.
@@ -2509,6 +2511,235 @@ function buildRockTemple(ses, c) {
     for (let l = -3; l <= 3; l++) for (let a = A0 + 2; a <= A0 + 9; a++) put(l, a, g0, smooth);
     for (let y = g0 + 1; y <= g0 + 6; y++) for (const l of [-2, 2]) put(l, A0 + 2, y, y === g0 + 6 ? chis : cut); // Türrahmen
     for (let l = -2; l <= 2; l++) put(l, A0 + 2, g0 + 6, chis);
+  });
+}
+
+/**
+ * Wasserburg: auf den Boden am Ufer zielen, in Blickrichtung liegt ein Teich mit einer quadratischen Burg auf einer
+ * Insel. Ringmauer aus Muster 1 mit Zinnen und Wehrgang, an den Ecken runde Türme bis ins Wasser mit Kegeldach aus
+ * Muster 2, auf deiner Seite ein Tor, zu dem eine Holzbrücke auf Pfählen mit Geländer führt. Im Hof steht an der
+ * hinteren Mauer ein Palas mit Satteldach, Tür und Fenstern. Radius X = halbe Burgbreite, Radius Z = Breite des Wassers.
+ * @param {import("../core/state.js").Session} ses
+ * @param {import("../core/state.js").Settings["shape"]} c
+ */
+function buildWaterCastle(ses, c) {
+  const t = targetOrAir(ses.player, ses.s);
+  const base = t.hit ? t.adjacent : t.pos;
+  const d = cardinal(ses.player.getViewDirection(), true);
+  const S = Math.max(5, Math.min(12, c.rx));
+  const Ww = Math.max(3, Math.min(8, c.rz));
+  const RP = S + Ww; // Teichrand
+  const wallP = picker(ses.s.pattern);
+  const roofP = picker(ses.s.pattern2);
+  const P = (/** @type {string} */ id, /** @type {Record<string, any>} */ st = {}) => {
+    try {
+      return BlockPermutation.resolve(id, st);
+    } catch {
+      return BlockPermutation.resolve(id);
+    }
+  };
+  const A = air();
+  const water = P("minecraft:water");
+  const sx = -d.z;
+  const sz = d.x;
+  const cA = RP + 2; // Burgmitte in Blickrichtung
+  // l = seitlich, a = relativ zur Burgmitte (negativ = zu dir)
+  const at = (/** @type {number} */ l, /** @type {number} */ a) => [base.x + sx * l + d.x * (a + cA), base.z + sz * l + d.z * (a + cA)];
+  const g0 = base.y - 1;
+  const Hw = 6;
+  const Ht = 10;
+  const pond = (/** @type {number} */ l, /** @type {number} */ a) => (Math.abs(l) ** 4 + Math.abs(a) ** 4) ** 0.25;
+  runEdit(ses.player, { label: "Wasserburg", symmetry: true }, function* (es) {
+    const put = (/** @type {number} */ l, /** @type {number} */ a, /** @type {number} */ y, /** @type {BlockPermutation} */ b) => {
+      const [x, z] = at(l, a);
+      es.set(x, y, z, b);
+    };
+    // Teich, Ufer und Insel
+    for (let l = -RP - 2; l <= RP + 2; l++) {
+      for (let a = -RP - 2; a <= RP + 2; a++) {
+        const pd = pond(l, a);
+        if (pd > RP + 1.5) continue;
+        const island = Math.max(Math.abs(l), Math.abs(a)) <= S + 1;
+        const wet = pd <= RP && !island;
+        for (let y = g0 - 3; y <= g0 + Ht + 6; y++) {
+          let b = A;
+          if (y === g0 - 3) b = P(hashAt(l, a, 1) < 0.5 ? "minecraft:clay" : "minecraft:gravel");
+          else if (wet) b = y <= g0 ? water : A;
+          else if (y < g0) b = P("minecraft:dirt");
+          else if (y === g0) b = island ? P(hashAt(l, a, 2) < 0.6 ? "minecraft:cobblestone" : "minecraft:stone_bricks") : P("minecraft:grass_block");
+          put(l, a, y, b);
+        }
+        if (wet && hashAt(a, l, 3) < 0.03) put(l, a, g0 + 1, P("minecraft:waterlily"));
+      }
+      yield;
+    }
+    // Ringmauer mit Wehrgang und Zinnen, Tor zu dir
+    for (let l = -S; l <= S; l++)
+      for (let a = -S; a <= S; a++) {
+        if (Math.max(Math.abs(l), Math.abs(a)) !== S) continue;
+        const gate = a === -S && Math.abs(l) <= 1;
+        for (let y = 1; y <= Hw; y++) put(l, a, g0 + y, gate && y <= 4 ? A : wallP());
+        if ((l + a) % 2 === 0) put(l, a, g0 + Hw + 1, wallP());
+      }
+    // Wehrgang innen
+    for (let l = -S + 1; l <= S - 1; l++)
+      for (let a = -S + 1; a <= S - 1; a++) if (Math.max(Math.abs(l), Math.abs(a)) === S - 1) put(l, a, g0 + Hw - 1, P("minecraft:spruce_slab"));
+    yield;
+    // Ecktürme bis zum Grund, mit Kegeldach
+    for (const tl of [-S, S])
+      for (const ta of [-S, S]) {
+        for (let l = -3; l <= 3; l++)
+          for (let a = -3; a <= 3; a++) {
+            const r = Math.hypot(l, a);
+            if (r > 2.6) continue;
+            const shell = r > 1.5;
+            for (let y = g0 - 2; y <= g0 + Ht; y++) {
+              let b = y <= g0 || shell ? wallP() : A;
+              if (shell && y === g0 + 4 && (l === 0 || a === 0)) b = P("minecraft:glass_pane");
+              put(tl + l, ta + a, y, b);
+            }
+            if (shell && (l + a) % 2 === 0) put(tl + l, ta + a, g0 + Ht + 1, wallP());
+          }
+        for (let k = 0; k <= 4; k++)
+          for (let l = -3; l <= 3; l++)
+            for (let a = -3; a <= 3; a++) if (Math.hypot(l, a) <= 2.6 - k * 0.6) put(tl + l, ta + a, g0 + Ht + 2 + k, roofP());
+      }
+    yield;
+    // Holzbrücke vom Ufer zum Tor
+    for (let a = -RP - 1; a <= -S - 1; a++)
+      for (let l = -1; l <= 1; l++) {
+        put(l, a, g0 + 1, P("minecraft:spruce_planks"));
+        if (Math.abs(l) === 1) {
+          put(l, a, g0 + 2, P("minecraft:spruce_fence"));
+          if ((a + S) % 3 === 0) for (let y = g0 - 2; y <= g0; y++) put(l, a, y, P("minecraft:spruce_log"));
+        }
+      }
+    for (let l = -1; l <= 1; l++) put(l, -S, g0 + 1, P("minecraft:spruce_planks")); // Schwelle im Tor
+    // Palas an der hinteren Mauer
+    const p0 = S - 5;
+    for (let l = -S + 1; l <= S - 1; l++)
+      for (let a = p0; a <= S - 1; a++) {
+        const edge = Math.abs(l) === S - 1 || a === p0 || a === S - 1;
+        for (let y = 1; y <= 7; y++) {
+          let b = edge ? wallP() : A;
+          if (a === p0 && l === 0 && y <= 2) b = A; // Tür zum Hof
+          if (a === p0 && y === 5 && Math.abs(l) % 3 === 2) b = P("minecraft:glass_pane");
+          put(l, a, g0 + y, b);
+        }
+      }
+    const half = Math.ceil((S - p0 + 1) / 2);
+    for (let k = 0; k <= half; k++)
+      for (let l = -S + 1; l <= S - 1; l++)
+        for (let a = p0 - 1 + k; a <= S - k; a++) {
+          const y = g0 + 8 + k;
+          if (a === p0 - 1 + k || a === S - k || a + 1 >= S - k) put(l, a, y, roofP());
+          else if (Math.abs(l) === S - 1) put(l, a, y, wallP());
+        }
+    put(0, -2, g0 + 1, P("minecraft:lantern"));
+  });
+}
+
+/**
+ * Sternwarte auf dem Berggipfel: auf den Boden zielen, in Blickrichtung steht ein kegelförmiger Berg mit Gras unten,
+ * Fels und Schnee oben. Eine Serpentine aus Erdweg windet sich vom Fuß auf deiner Seite um den Berg bis zum Gipfel.
+ * Oben liegt eine runde Aussichtsterrasse aus Steinziegeln mit Geländer und Bänken, in der Mitte eine kleine
+ * Sternwarte aus Muster 1 mit Kuppel aus Muster 2, Teleskopspalt und Teleskop. Radius Y = Berghöhe (× 2).
+ * @param {import("../core/state.js").Session} ses
+ * @param {import("../core/state.js").Settings["shape"]} c
+ */
+function buildSummitObservatory(ses, c) {
+  const t = targetOrAir(ses.player, ses.s);
+  const base = t.hit ? t.adjacent : t.pos;
+  const d = cardinal(ses.player.getViewDirection(), true);
+  const H = Math.max(10, Math.min(32, 2 * c.ry + 6));
+  const Rt = 7; // Gipfelplateau
+  const Rm = Rt + H; // Fußradius (45°-Hänge)
+  const wallP = picker(ses.s.pattern);
+  const domeP = picker(ses.s.pattern2);
+  const P = (/** @type {string} */ id) => BlockPermutation.resolve(id);
+  const A = air();
+  const sx = -d.z;
+  const sz = d.x;
+  const mA = Rm + 1; // Bergmitte in Blickrichtung
+  // l = seitlich, a = relativ zur Bergmitte (negativ = zu dir)
+  const at = (/** @type {number} */ l, /** @type {number} */ a) => [base.x + sx * l + d.x * (a + mA), base.z + sz * l + d.z * (a + mA)];
+  const g0 = base.y - 1;
+  const top = g0 + H;
+  const rAt = (/** @type {number} */ h) => Rt + (H - h);
+  runEdit(ses.player, { label: "Sternwarte am Gipfel", symmetry: true }, function* (es) {
+    const put = (/** @type {number} */ l, /** @type {number} */ a, /** @type {number} */ y, /** @type {BlockPermutation} */ b) => {
+      const [x, z] = at(l, a);
+      es.set(x, y, z, b);
+    };
+    // Berg
+    for (let l = -Rm - 1; l <= Rm + 1; l++) {
+      for (let a = -Rm - 1; a <= Rm + 1; a++) {
+        const r = Math.hypot(l, a) + (hashAt(l, a, 1) - 0.5) * 1.2;
+        const h = r <= Rt ? H : Math.round(H - (r - Rt));
+        if (h < 0) continue;
+        for (let y = g0; y <= g0 + h; y++) {
+          const surf = y === g0 + h;
+          const id = surf ? (h > H * 0.75 ? "minecraft:snow_block" : h > H * 0.45 ? (hashAt(l, a, 2) < 0.5 ? "minecraft:stone" : "minecraft:andesite") : "minecraft:grass_block") : hashAt(l, y, a) < 0.3 ? "minecraft:andesite" : "minecraft:stone";
+          put(l, a, y, P(id));
+        }
+        for (let y = g0 + h + 1; y <= top + 14; y++) put(l, a, y, A);
+      }
+      yield;
+    }
+    // Serpentine: 1,5 Umläufe vom Fuß (auf deiner Seite) bis zum Plateau
+    const turns = 1.5;
+    const a0 = -Math.PI / 2; // Richtung zu dir (a negativ)
+    let endAng = a0;
+    const steps = Math.ceil(H * 14);
+    for (let i = 0; i <= steps; i++) {
+      const tt = i / steps;
+      const h = Math.min(H, Math.round(tt * H));
+      const ang = a0 + tt * turns * Math.PI * 2;
+      endAng = ang;
+      const r = rAt(h) - 1.2;
+      for (const w of [-0.6, 0, 0.6]) {
+        const l = Math.round(Math.cos(ang) * (r + w));
+        const a = Math.round(Math.sin(ang) * (r + w));
+        put(l, a, g0 + h, P("minecraft:dirt_path"));
+        for (let y = g0 + h + 1; y <= g0 + h + 3; y++) put(l, a, y, A);
+      }
+    }
+    yield;
+    // Aussichtsterrasse mit Geländer (Lücke am Wegende) und Bänken
+    const el = Math.cos(endAng);
+    const ea = Math.sin(endAng);
+    for (let l = -Rt; l <= Rt; l++)
+      for (let a = -Rt; a <= Rt; a++) {
+        const r = Math.hypot(l, a);
+        if (r > Rt - 0.5) continue;
+        put(l, a, top, P(r > Rt - 1.5 ? "minecraft:polished_andesite" : "minecraft:stone_bricks"));
+        const gap = (l * el + a * ea) / (r || 1) > 0.85;
+        if (r > Rt - 1.5 && !gap) put(l, a, top + 1, P("minecraft:spruce_fence"));
+      }
+    // Sternwarte: rund (Radius 3), Tür zum Wegende, Kuppel mit Spalt auf der Gegenseite
+    for (let l = -3; l <= 3; l++)
+      for (let a = -3; a <= 3; a++) {
+        const r = Math.hypot(l, a);
+        if (r > 3.5) continue;
+        const toDoor = (l * el + a * ea) / (r || 1);
+        for (let y = 1; y <= 4; y++) {
+          let b = r > 2.5 ? wallP() : A;
+          if (r > 2.5 && toDoor > 0.9 && y <= 2) b = A;
+          put(l, a, top + y, b);
+        }
+        for (let y = 0; y <= 3; y++) {
+          const r3 = Math.hypot(l, a, y);
+          const shell = r3 <= 3.5 && r3 > 2.5;
+          const slit = Math.abs(l * ea - a * el) <= 0.6 && toDoor < 0.2;
+          put(l, a, top + 5 + y, shell && !slit ? domeP() : A);
+        }
+      }
+    // Teleskop: Säule und Rohr schräg durch den Spalt
+    put(0, 0, top + 1, P("minecraft:iron_block"));
+    put(0, 0, top + 2, P("minecraft:iron_block"));
+    for (let k = 1; k <= 5; k++) put(Math.round(-el * k * 0.6), Math.round(-ea * k * 0.6), top + 2 + k, k === 5 ? P("minecraft:glass") : P("minecraft:iron_block"));
+    // Bänke auf der Terrasse
+    for (const s of [-1, 1]) put(Math.round(-ea * s * 5), Math.round(el * s * 5), top + 1, P("minecraft:spruce_stairs"));
   });
 }
 
@@ -7069,6 +7300,8 @@ export const shapeTool = {
     if (c.type === "cablecar") return buildCableCar(ses, c);
     if (c.type === "millhill") return buildMillHill(ses, c);
     if (c.type === "rocktemple") return buildRockTemple(ses, c);
+    if (c.type === "watercastle") return buildWaterCastle(ses, c);
+    if (c.type === "summitobs") return buildSummitObservatory(ses, c);
     if (c.type === "lanterndome") return buildLanternDome(ses, c);
     if (c.type === "maya") return buildMaya(ses, c);
     if (c.type === "gate") return buildGate(ses, c);
@@ -7126,7 +7359,7 @@ export const shapeTool = {
     const c = ses.s.shape;
     if (["straight", "aqueduct", "tunnel", "colonnade", "stonebridge", "jpbridge", "cherryalley", "lanternpath"].includes(c.type) && ses.shapeA) markBlock(ses.player, "axiom:pos1", ses.shapeA);
     if (["temple", "cloister", "amphitheater", "greenhouse", "moat", "zengarden", "maze", "arcadecourt"].includes(c.type)) return; // die Auswahl ist schon sichtbar
-    if (["pillar", "winding", "tower", "lighthouse", "well", "windmill", "straight", "pavilion", "lanterndome", "maya", "gate", "pagoda", "aqueduct", "portal", "chandelier", "fountain", "outstair", "pantheon", "tunnel", "keep", "waterwheel", "campanile", "triumph", "colonnade", "observatory", "stepwell", "adcolumn", "drawbridge", "wellhouse", "ruin", "boathouse", "henge", "gardens", "stonebridge", "plaza", "market", "gardenlantern", "torii", "jpbridge", "tsukubai", "teahouse", "cherryalley", "lanternpath", "windturbine", "shipwreck", "balloon", "sundial", "ferris", "carousel", "lhisland", "castleruin", "watermill", "statuefountain", "cabin", "treehouse", "chapel", "station", "farm", "crane", "clockgate", "bigobservatory", "watergate", "winecellar", "dutchmill", "floatisland", "ramptemple", "uwdome", "rocket", "rockcastle", "dam", "cliffgardens", "monastery", "harbor", "stilts", "cablecar", "millhill", "rocktemple"].includes(c.type)) return markBlock(ses.player, "axiom:marker", center(ses));
+    if (["pillar", "winding", "tower", "lighthouse", "well", "windmill", "straight", "pavilion", "lanterndome", "maya", "gate", "pagoda", "aqueduct", "portal", "chandelier", "fountain", "outstair", "pantheon", "tunnel", "keep", "waterwheel", "campanile", "triumph", "colonnade", "observatory", "stepwell", "adcolumn", "drawbridge", "wellhouse", "ruin", "boathouse", "henge", "gardens", "stonebridge", "plaza", "market", "gardenlantern", "torii", "jpbridge", "tsukubai", "teahouse", "cherryalley", "lanternpath", "windturbine", "shipwreck", "balloon", "sundial", "ferris", "carousel", "lhisland", "castleruin", "watermill", "statuefountain", "cabin", "treehouse", "chapel", "station", "farm", "crane", "clockgate", "bigobservatory", "watergate", "winecellar", "dutchmill", "floatisland", "ramptemple", "uwdome", "rocket", "rockcastle", "dam", "cliffgardens", "monastery", "harbor", "stilts", "cablecar", "millhill", "rocktemple", "watercastle", "summitobs"].includes(c.type)) return markBlock(ses.player, "axiom:marker", center(ses));
     if (c.anchor === "sel") return; // die Auswahl ist schon sichtbar
     if (c.anchor === "ab") {
       // Punkt A und Linie zum Blickziel

@@ -1,5 +1,14 @@
 # Änderungen
 
+## 0.158.0 – 19.12.2026 (nächtlicher Ausbau: Formen)
+- **Wasserburg:** neue Form – am Ufer auf den Boden zielen, in Blickrichtung entsteht ein Teich mit einer quadratischen
+  Burg auf einer Insel: Ringmauer aus Muster 1 mit Zinnen und Wehrgang, runde Ecktürme bis ins Wasser mit Kegeldach aus
+  Muster 2, ein Tor auf deiner Seite mit Holzbrücke auf Pfählen und im Hof ein Palas mit Satteldach. Radius X = halbe
+  Burgbreite, Radius Z = Breite des Wassers
+- **Sternwarte auf dem Berggipfel:** neue Form – in Blickrichtung ein Kegelberg mit Gras, Fels und Schnee, um den sich
+  eine Serpentine vom Fuß bis zum Gipfel windet. Oben liegt eine runde Aussichtsterrasse mit Geländer und Bänken und
+  in der Mitte eine Sternwarte aus Muster 1 mit Kuppel aus Muster 2, Spalt und Teleskop. Radius Y × 2 = Berghöhe
+
 ## 0.157.0 – 18.12.2026 (nächtlicher Ausbau: Terraform)
 - **Karawanenweg durch Dünen:** neu im Pfad-Menü – an jedem Pfad-Punkt entsteht eine Oase. Ein breiter Wüstenstreifen
   mit schräg verlaufenden Sanddünen, durch die ein flacher, festgetretener Sandweg mit Sandsteinplatten führt; neben dem
