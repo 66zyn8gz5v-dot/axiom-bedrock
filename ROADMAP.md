@@ -201,8 +201,10 @@ Zwei Ausbau-Runden pro Nacht: 23 Uhr Terraform, 0 Uhr Formen. Die Punkte werden 
 - [x] **Flussterrassen im Tal** (v0.153): Fluss mit Aue, Kiesbänken, Schilf und Terrassenstufen mit Kieskanten
 - [x] **Moorauge im Hochmoor** (v0.155): runder Moorsee, Torfmoos-Gürtel, Wollgras, Krüppelbirken, Bohlenweg
 - [x] **Kalksteinpflaster (Karren)** (v0.155): Kalkplatten mit tiefen Rissen, Farn, Pfützen und Krüppelbäumen
-- [ ] **Sanddünen mit Oasensee am Pfad**: Pfad-Punkte als Karawanenweg durch Dünen, an den Punkten kleine Oasen mit Palmen
-- [ ] **Vulkanischer Kratersee mit Inselkegel**: Auswahl mit Calderasee, in der Mitte ein kleiner Aschekegel als Insel
+- [x] **Sanddünen mit Oasensee am Pfad** (v0.157): Karawanenweg durch schräge Dünen, Oasen mit Palmen an den Punkten
+- [x] **Vulkanischer Kratersee mit Inselkegel** (v0.157): Kraterwall, tiefer See, Aschekegel mit rauchendem Krater
+- [ ] **Wasserfall-Schlucht mit Hängebrücke**: Pfad-Punkte, enge Schlucht mit mehreren Wasserfällen über Felsstufen und einer Seilbrücke darüber
+- [ ] **Blumenwiese am Hang mit Bienenstöcken**: Auswahl mit bunten Blumenstreifen nach Höhenlage, Bienennestern an einzelnen Bäumen und Trockenmauern
 
 ### Formen (Figuren) vertiefen
 - [x] **Vorschau vor dem Setzen** (v0.20): Partikel-Umriss der Form am Blickziel, erst der nächste Klick setzt sie

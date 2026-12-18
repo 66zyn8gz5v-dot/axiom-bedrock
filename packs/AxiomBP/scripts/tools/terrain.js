@@ -2081,6 +2081,143 @@ export function rockGlacier(ses, o) {
 }
 
 /**
+ * Karawanenweg durch die Dünen entlang der Pfad-Punkte: ein breiter Streifen Wüste mit schräg verlaufenden Sanddünen,
+ * durch die ein flacher, festgetretener Weg aus Sand mit Sandsteinplatten führt. An jedem Pfad-Punkt liegt neben dem
+ * Weg eine kleine Oase – Wasserloch mit Grasrand, Schilf und Palmen –, um die herum die Dünen auslaufen. Auf den Dünen
+ * stehen vereinzelt tote Büsche und Kakteen. Breite, Dünenhöhe und Größe der Oasen einstellbar.
+ * @param {import("../core/state.js").Session} ses
+ * @param {{width:number, dune:number, oasis:number}} o width = halbe Breite, dune = Dünenhöhe, oasis = Radius der Oasen
+ */
+export function caravanDunes(ses, o) {
+  if (ses.pathPoints.length < 2) return err(ses.player, "Erst mit dem Pfad-Werkzeug mindestens 2 Punkte setzen – an jedem Punkt entsteht eine Oase.");
+  const samples = samplePath(ses.pathPoints, true);
+  const B = Math.max(8, Math.min(30, o.width));
+  const Hd = Math.max(2, Math.min(10, o.dune));
+  const Ro = Math.max(2, Math.min(6, o.oasis));
+  const seed = Math.floor(Math.random() * 100000);
+  const cum = [0];
+  for (let i = 1; i < samples.length; i++) cum.push(cum[i - 1] + Math.hypot(samples[i].x - samples[i - 1].x, samples[i].z - samples[i - 1].z));
+  const total = cum[cum.length - 1] || 1;
+  if (total < 12) return err(ses.player, "Der Weg ist zu kurz – mindestens 12 Blöcke von erstem bis letztem Punkt.");
+  /** Tangente an der Stelle i @param {number} i */
+  const tan = (i) => {
+    const a = samples[Math.max(0, i - 1)];
+    const b = samples[Math.min(samples.length - 1, i + 1)];
+    const l = Math.hypot(b.x - a.x, b.z - a.z) || 1;
+    return { x: (b.x - a.x) / l, z: (b.z - a.z) / l };
+  };
+  // Oasen neben dem Weg, abwechselnd links und rechts
+  const oases = ses.pathPoints.map((p, j) => {
+    let bi = 0;
+    let bd = Infinity;
+    for (let i = 0; i < samples.length; i++) {
+      const dd = Math.hypot(samples[i].x - p.x, samples[i].z - p.z);
+      if (dd < bd) {
+        bd = dd;
+        bi = i;
+      }
+    }
+    const tg = tan(bi);
+    const side = j % 2 === 0 ? 1 : -1;
+    return { x: Math.round(p.x - tg.z * side * (Ro + 4)), z: Math.round(p.z + tg.x * side * (Ro + 4)), y: Math.round(p.y) };
+  });
+  runEdit(ses.player, { label: "Karawanenweg", symmetry: true }, function* (es) {
+    /** @type {Map<string, {d:number, i:number}>} */
+    const cols = new Map();
+    for (let i = 0; i < samples.length; i++) {
+      const s = samples[i];
+      const R = Math.ceil(B);
+      for (let dx = -R; dx <= R; dx++)
+        for (let dz = -R; dz <= R; dz++) {
+          const x = Math.round(s.x + dx);
+          const z = Math.round(s.z + dz);
+          const d = Math.hypot(x - s.x, z - s.z);
+          if (d > B) continue;
+          const k = x + "," + z;
+          const old = cols.get(k);
+          if (!old || d < old.d) cols.set(k, { d, i });
+        }
+    }
+    // Bodenhöhe je Stützpunkt
+    /** @type {number[]} */
+    const lvl = samples.map((s) => groundY(es, Math.round(s.x), Math.round(s.z), Math.round(s.y) + 12, 40) ?? Math.round(s.y) - 1);
+    yield;
+    const A = air();
+    const SAND = permOf("minecraft:sand");
+    let n = 0;
+    for (const [k, c] of cols) {
+      const [x, z] = k.split(",").map(Number);
+      const s = samples[c.i];
+      const tg = tan(c.i);
+      const u = (x - s.x) * -tg.z + (z - s.z) * tg.x;
+      const along = cum[c.i] + (x - s.x) * tg.x + (z - s.z) * tg.z;
+      const base = lvl[c.i];
+      const g = groundY(es, x, z, base + Hd + 12, 40) ?? base;
+      const au = Math.abs(u);
+      // Dünen: schräge Kämme, zur Wegmitte und zum Rand hin flach, um Oasen herum auslaufend
+      const ridge = Math.max(0, Math.sin((along + u * 0.8) / 4.5 + fbm(x / 9 + seed, 0.2, z / 9, 1) * 2));
+      const inner = Math.min(1, Math.max(0, (au - 2.5) / 4));
+      const outer = Math.min(1, Math.max(0, (B - au) / 4));
+      const dO = Math.min(...oases.map((q) => Math.hypot(x - q.x, z - q.z)));
+      const nearO = Math.min(1, Math.max(0, (dO - Ro - 3) / 4));
+      const h = Math.round(Hd * ridge * ridge * inner * outer * nearO);
+      const top = base + h;
+      for (let y = Math.max(g, top) + 2; y > top; y--) es.set(x, y, z, A);
+      for (let y = Math.min(g, top - 3); y <= top; y++) es.set(x, y, z, y < top - 2 ? permOf("minecraft:sandstone") : SAND);
+      if (au <= 1.5) {
+        if (hash01(x, z, seed) < 0.18) es.set(x, top, z, permOf("minecraft:smooth_sandstone")); // Wegplatten
+      } else {
+        const r = hash01(z, x, seed + 1);
+        if (r < 0.012) es.set(x, top + 1, z, permOf("minecraft:deadbush"));
+        else if (r < 0.016 && h <= 1) for (let y = 1; y <= 2; y++) es.set(x, top + y, z, permOf("minecraft:cactus"));
+      }
+      if (++n % 64 === 0) yield;
+    }
+    yield;
+    // Oasen
+    for (const q of oases) {
+      const og = groundY(es, q.x, q.z, q.y + Hd + 12, 40);
+      if (og === null) continue;
+      const R = Ro + 2;
+      /** @type {[number, number][]} */
+      const ring = [];
+      for (let dx = -R - 1; dx <= R + 1; dx++)
+        for (let dz = -R - 1; dz <= R + 1; dz++) {
+          const dd = Math.hypot(dx, dz) + (hash01(q.x + dx, q.z + dz, seed + 2) - 0.5) * 0.6;
+          if (dd > R + 0.5) continue;
+          const x = q.x + dx;
+          const z = q.z + dz;
+          for (let y = og + 1; y <= og + Hd + 4; y++) es.set(x, y, z, A);
+          if (dd <= Ro) {
+            es.set(x, og - 2, z, SAND);
+            es.set(x, og - 1, z, permOf("minecraft:water"));
+            es.set(x, og, z, permOf("minecraft:water"));
+            if (hash01(x, z, seed + 3) < 0.08) es.set(x, og + 1, z, permOf("minecraft:waterlily"));
+          } else {
+            for (let y = og - 3; y < og; y++) es.set(x, y, z, permOf("minecraft:dirt"));
+            es.set(x, og, z, permOf("minecraft:grass_block"));
+            const r = hash01(x, z, seed + 4);
+            if (dd <= Ro + 1.2 && r < 0.35) for (let y = 1; y <= 2; y++) es.set(x, og + y, z, permOf("minecraft:reeds"));
+            else if (r < 0.4) es.set(x, og + 1, z, permOf(r < 0.25 ? "minecraft:short_grass" : "minecraft:fern"));
+            else if (dd > Ro + 1.2) ring.push([x, z]);
+          }
+        }
+      // 2–3 Palmen am Rand
+      ring.sort((a, b) => hash01(a[0], a[1], seed + 5) - hash01(b[0], b[1], seed + 5));
+      /** @type {[number, number][]} */
+      const placed = [];
+      for (const [x, z] of ring) {
+        if (placed.length >= 3) break;
+        if (!placed.every(([px, pz]) => Math.abs(px - x) + Math.abs(pz - z) >= 4)) continue;
+        growPalm(es, x, og + 1, z, hash01(z, x, seed + 6));
+        placed.push([x, z]);
+      }
+      yield;
+    }
+  });
+}
+
+/**
  * Gletscherzunge entlang der Pfad-Punkte (vom ersten Punkt oben im Tal zum letzten unten): ein gewölbter Eisstrom aus
  * Packeis, oben mit Schnee, der zum Ende hin schmaler und dünner wird. Quer verlaufen Spalten mit Blaueis-Rändern,
  * an den Seiten liegen Moränen aus Kies und Geröll, und vor der Gletscherstirn liegt ein Schmelzwassersee mit

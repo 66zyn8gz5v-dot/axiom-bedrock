@@ -589,6 +589,20 @@ export async function selectionMenu(ses) {
       },
     },
     {
+      text: "Kratersee mit Inselkegel",
+      run: async () => {
+        const c = ses.s.calderaLake;
+        const r = await new Modal("Kratersee")
+          .slider("rim", "Höhe des Kraterwalls", 2, 16, 1, c.rim)
+          .slider("cone", "Höhe des Inselkegels", 2, 14, 1, c.cone)
+          .show(p);
+        if (!r) return;
+        Object.assign(c, r);
+        markDirty(ses);
+        ops.opCalderaLake(ses, c);
+      },
+    },
+    {
       text: "Lavafeld erzeugen",
       run: async () => {
         const c = ses.s.lavaField;

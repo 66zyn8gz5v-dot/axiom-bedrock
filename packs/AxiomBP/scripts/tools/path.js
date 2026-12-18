@@ -954,6 +954,23 @@ export const pathTool = {
         },
       },
       {
+        text: "Karawanenweg durch Dünen mit Oasen (Oase an jedem Punkt)",
+        run: async () => {
+          if (ses.pathPoints.length < 2) return err(ses.player, "Mindestens 2 Punkte setzen.");
+          const c = ses.s.caravan;
+          const r = await new Modal("Karawanenweg")
+            .slider("width", "Halbe Breite der Wüste", 8, 30, 1, c.width)
+            .slider("dune", "Dünenhöhe", 2, 10, 1, c.dune)
+            .slider("oasis", "Radius der Oasen", 2, 6, 1, c.oasis)
+            .show(ses.player);
+          if (!r) return;
+          Object.assign(c, r);
+          markDirty(ses);
+          const { caravanDunes } = await import("./terrain.js");
+          caravanDunes(ses, c);
+        },
+      },
+      {
         text: "Blockgletscher (Schuttstrom mit Eis, oben anfangen)",
         run: async () => {
           if (ses.pathPoints.length < 2) return err(ses.player, "Mindestens 2 Punkte setzen.");

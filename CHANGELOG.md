@@ -1,5 +1,14 @@
 # Änderungen
 
+## 0.157.0 – 18.12.2026 (nächtlicher Ausbau: Terraform)
+- **Karawanenweg durch Dünen:** neu im Pfad-Menü – an jedem Pfad-Punkt entsteht eine Oase. Ein breiter Wüstenstreifen
+  mit schräg verlaufenden Sanddünen, durch die ein flacher, festgetretener Sandweg mit Sandsteinplatten führt; neben dem
+  Weg liegen kleine Oasen mit Wasserloch, Grasrand, Schilf und Palmen, um die die Dünen auslaufen. Breite, Dünenhöhe und
+  Oasengröße einstellbar
+- **Kratersee mit Inselkegel:** neu unter Auswahl bearbeiten – ein runder Kraterwall aus Stein, Andesit, Basalt und
+  Tuff (innen steil, außen flacher, oben Gras) umschließt einen tiefen Calderasee; in der Mitte ragt ein Aschekegel als
+  Insel heraus, aus dessen kleinem Krater Rauch aufsteigt. Wallhöhe und Kegelhöhe einstellbar
+
 ## 0.156.0 – 18.12.2026 (nächtlicher Ausbau: Formen)
 - **Windmühlenhügel:** neue Form – auf den Boden zielen. Ein runder Grashügel mit drei Bockwindmühlen oben (Holzhaus
   auf Steinbock und Mittelpfosten, Satteldach, vier Flügel mit Segeltuch nach außen, Steert), von jeder Mühle führt

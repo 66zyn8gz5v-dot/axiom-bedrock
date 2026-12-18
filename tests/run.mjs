@@ -2884,6 +2884,70 @@ console.log("Moorauge & Kalksteinpflaster");
   dim.blocks.clear();
 }
 
+console.log("Karawanenweg & Kratersee");
+{
+  const { caravanDunes } = await import("../packs/AxiomBP/scripts/tools/terrain.js");
+  const id = (x, y, z) => dim._get(x, y, z).type.id;
+  const scan = (box) => {
+    const m = {};
+    let outside = 0;
+    let leak = 0;
+    for (const [k, p] of dim.blocks) {
+      const [x, y, z] = k.split(",").map(Number);
+      m[p.type.id] = (m[p.type.id] ?? 0) + 1;
+      if (box && (x < box[0] || x > box[1] || z < box[2] || z > box[3] || y < box[4] || y > box[5])) outside++;
+      if (p.type.id === "minecraft:water") for (const [ox, oy, oz] of [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, -1, 0]]) if (id(x + ox, y + oy, z + oz) === "minecraft:air") leak++;
+    }
+    return { L: (s) => m["minecraft:" + s] ?? 0, outside, leak };
+  };
+  dim.blocks.clear();
+  ses.pathPoints = [];
+  caravanDunes(ses, { width: 14, dune: 5, oasis: 3 });
+  check(player.messages.at(-1).includes("Pfad"), "Karawanenweg: ohne Punkte kommt ein Hinweis");
+  // Weg entlang x, Oase am ersten Punkt links (z +7), am zweiten rechts (z -7)
+  ses.pathPoints = [{ x: -20, y: 65, z: 0 }, { x: 20, y: 65, z: 0 }];
+  await roundTrip("Karawanenweg", () => caravanDunes(ses, { width: 14, dune: 5, oasis: 3 }));
+  caravanDunes(ses, { width: 14, dune: 5, oasis: 3 });
+  await drain();
+  let r = scan();
+  let dunes = 0;
+  for (let x = -12; x <= 12; x++) for (let z = -12; z <= 12; z++) if (Math.abs(z) >= 4 && id(x, 66, z) === "minecraft:sand") dunes++;
+  let track = 0;
+  for (let x = -10; x <= 10; x++) if (["minecraft:sand", "minecraft:smooth_sandstone"].includes(id(x, 64, 0)) && id(x, 65, 0) === "minecraft:air") track++;
+  check(dunes > 60 && track === 21 && r.L("sand") > 500, "Karawanenweg: Dünen beiderseits, flacher Weg in der Mitte (" + dunes + "/" + track + ")");
+  check(id(-20, 64, 7) === "minecraft:water" && id(-20, 63, 7) === "minecraft:water" && id(20, 64, -7) === "minecraft:water" && r.L("reeds") > 0 && r.L("jungle_log") >= 8 && r.leak === 0, "Karawanenweg: Oasen mit Wasserloch, Grasrand und Palmen an den Punkten, dicht (" + r.leak + ")");
+  await undo();
+  ses.pathPoints = [];
+  dim.blocks.clear();
+  let seed = 919;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  ses.sel = boxSel(dim.id, { x: 0, y: 50, z: 0 }, { x: 10, y: 80, z: 10 });
+  ops.opCalderaLake(ses, { rim: 6, cone: 6 }, rnd);
+  check(player.messages.at(-1).includes("klein"), "Kratersee: zu kleine Auswahl wird abgelehnt");
+  ses.sel = boxSel(dim.id, { x: 0, y: 50, z: 0 }, { x: 39, y: 80, z: 39 });
+  await roundTrip("Kratersee", () => ops.opCalderaLake(ses, { rim: 6, cone: 6 }, rnd));
+  ops.opCalderaLake(ses, { rim: 6, cone: 6 }, rnd);
+  await drain();
+  r = scan([0, 39, 0, 39, 50, 80]);
+  let rimHigh = 0;
+  for (let a = 0; a < 16; a++) {
+    const th = (a / 16) * Math.PI * 2;
+    for (let d = 13; d <= 18; d++) {
+      const x = Math.round(19.5 + Math.cos(th) * d);
+      const z = Math.round(19.5 + Math.sin(th) * d);
+      if (id(x, 69, z) !== "minecraft:air") {
+        rimHigh++;
+        break;
+      }
+    }
+  }
+  check(rimHigh >= 14 && r.L("water") > 400 && r.leak === 0 && r.outside === 0, "Kratersee: geschlossener Kraterwall um einen tiefen See, dicht, nur in der Auswahl (" + rimHigh + "/" + r.leak + ")");
+  check(id(19, 66, 19) !== "minecraft:water" && /tuff|blackstone|gravel/.test(id(17, 66, 19)) && id(20, 69, 20) === "minecraft:campfire" && id(20, 68, 20) === "minecraft:hay_block" && id(20, 70, 20) === "minecraft:air" && id(10, 64, 19) === "minecraft:water", "Kratersee: Aschekegel als Insel mit rauchendem Krater");
+  await undo();
+  ses.sel = undefined;
+  dim.blocks.clear();
+}
+
 console.log("Eishöhle & Blumenfelder");
 {
   dim.blocks.clear();
@@ -6598,3 +6662,4 @@ for (const name of ["axiom:tools", "axiom:undo", "axiom:menu"]) {
 console.log(`\n${passed} bestanden, ${failures} fehlgeschlagen`);
 console.log(`Verlaufseinträge: ${getHistory(player.id).undo.length}`);
 process.exit(failures ? 1 : 0);
+

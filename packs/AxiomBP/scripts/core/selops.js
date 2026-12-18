@@ -3811,6 +3811,105 @@ export function opLimestonePavement(ses, o, rand = Math.random) {
 }
 
 /**
+ * Vulkanischer Kratersee mit Inselkegel in der Auswahl: ein runder Kraterwall aus Stein, Andesit, Basalt und Tuff,
+ * innen steil, außen flacher, oben mit Gras und grober Erde, umschließt einen tiefen Calderasee. In der Mitte ragt ein
+ * kleiner Aschekegel aus Tuff, Kies und Schwarzstein als Insel heraus, mit einem eigenen kleinen Krater, aus dem Rauch
+ * aufsteigt. Höhe des Kraterwalls und des Inselkegels einstellbar.
+ * @param {import("./state.js").Session} ses
+ * @param {{rim:number, cone:number}} o rim = Höhe des Walls über dem See, cone = Höhe des Kegels über dem See
+ * @param {() => number} [rand]
+ */
+export function opCalderaLake(ses, o, rand = Math.random) {
+  const sel = need(ses);
+  if (!sel) return;
+  const { min, max } = sel;
+  const sx = max.x - min.x + 1;
+  const sz = max.z - min.z + 1;
+  if (Math.min(sx, sz) < 20) return err(ses.player, "Die Auswahl ist zu klein – mindestens 20 × 20 Blöcke.");
+  /** @type {Map<string, BlockPermutation>} */
+  const cache = new Map();
+  const P = (/** @type {string} */ id) => {
+    let p = cache.get(id);
+    if (!p) cache.set(id, (p = BlockPermutation.resolve(id)));
+    return p;
+  };
+  const A = air();
+  const seed = Math.floor(rand() * 100000);
+  const cx = (min.x + max.x) / 2;
+  const cz = (min.z + max.z) / 2;
+  const Rmax = Math.min(sx, sz) / 2 - 0.5; // Außenfuß des Walls
+  const Rl = Rmax - Math.max(4, Math.round(Rmax * 0.3)); // Seeufer
+  const Ri = Math.max(2.5, Rl * 0.28); // Inselkegel
+  const ROCK = ["minecraft:stone", "minecraft:andesite", "minecraft:basalt", "minecraft:tuff", "minecraft:stone"];
+  runEdit(ses.player, { label: "Kratersee", region: { min, max } }, function* (es) {
+    /** @type {Map<string, number>} */
+    const G = new Map();
+    let sum = 0;
+    for (let x = min.x; x <= max.x; x++)
+      for (let z = min.z; z <= max.z; z++) {
+        const g = groundY(es, x, z, max.y, max.y - min.y);
+        if (g === null) continue;
+        G.set(x + "," + z, g);
+        sum += g;
+      }
+    if (!G.size) return;
+    const wl = Math.max(min.y + 8, Math.min(max.y - 4, Math.round(sum / G.size)));
+    const Hr = Math.max(2, Math.min(max.y - wl - 1, Math.round(o.rim)));
+    const Hi = Math.max(2, Math.min(max.y - wl - 2, Math.round(o.cone)));
+    const crest = Rl + Math.max(1.5, (Rmax - Rl) * 0.35);
+    let n = 0;
+    for (const [k, g] of G) {
+      const [x, z] = k.split(",").map(Number);
+      const dd = Math.hypot(x - cx, z - cz) + (hashCell(x, z, seed) - 0.5) * 1.2;
+      if (dd > Rmax) continue;
+      if (dd >= Rl) {
+        // Kraterwall: innen steil bis zum Grat, außen flacher bis zum alten Boden
+        const tIn = Math.min(1, (dd - Rl) / (crest - Rl));
+        const tOut = Math.max(0, (Rmax - dd) / (Rmax - crest));
+        const hAbove = dd <= crest ? wl + 1 + Math.round((Hr - 1) * Math.sqrt(tIn)) : Math.round(g + (wl + Hr - g) * Math.min(1, tOut) ** 1.5);
+        const top = Math.max(dd <= crest ? wl + 1 : g, Math.min(max.y - 1, hAbove));
+        for (let y = Math.min(g, wl - 8) + 1; y <= top; y++) {
+          const surf = y === top;
+          const b = surf ? (top > wl + Hr * 0.6 ? (hashCell(x, z, seed + 1) < 0.5 ? "minecraft:coarse_dirt" : "minecraft:grass_block") : "minecraft:grass_block") : ROCK[Math.floor(hashCell(x, y, z + seed) * ROCK.length)];
+          es.set(x, y, z, P(b));
+        }
+        for (let y = top + 1; y <= Math.min(max.y, Math.max(g, top) + 2); y++) es.set(x, y, z, A);
+      } else {
+        // See bzw. Inselkegel
+        const depth = Math.round(3 + 4 * (1 - dd / Rl));
+        const floor = wl - depth;
+        for (let y = Math.min(g, floor - 3) + 1; y <= floor; y++) es.set(x, y, z, P(y === floor ? (hashCell(x, z, seed + 2) < 0.5 ? "minecraft:gravel" : "minecraft:tuff") : "minecraft:stone"));
+        let coneTop = -Infinity;
+        if (dd <= Ri + 2) coneTop = wl + Math.round(Hi * Math.max(0, 1 - dd / (Ri + 2)) ** 0.8);
+        for (let y = floor + 1; y <= Math.max(g, wl + Hi + 2); y++) {
+          if (y > max.y) break;
+          let b = y <= wl ? P("minecraft:water") : A;
+          if (y <= coneTop) {
+            const r = hashCell(x, y, z + seed + 3);
+            b = P(y === coneTop ? (r < 0.5 ? "minecraft:gravel" : "minecraft:tuff") : r < 0.45 ? "minecraft:tuff" : r < 0.75 ? "minecraft:blackstone" : "minecraft:gravel");
+          }
+          es.set(x, y, z, b);
+        }
+      }
+      if (++n % 256 === 0) yield;
+    }
+    yield;
+    // Kleiner Krater oben auf dem Kegel mit Rauch
+    const kx = Math.round(cx);
+    const kz = Math.round(cz);
+    const kTop = wl + Hi;
+    for (let dx = -1; dx <= 1; dx++)
+      for (let dz = -1; dz <= 1; dz++) {
+        if (Math.abs(dx) + Math.abs(dz) > 1) continue;
+        es.set(kx + dx, kTop, kz + dz, A);
+        es.set(kx + dx, kTop - 1, kz + dz, P("minecraft:blackstone"));
+      }
+    es.set(kx, kTop - 2, kz, P("minecraft:hay_block"));
+    es.set(kx, kTop - 1, kz, P("minecraft:campfire"));
+  });
+}
+
+/**
  * Lavafeld in der Auswahl: ein erkaltetes, buckliges Lavafeld aus Basalt, Schwarzstein und glattem Basalt, durchzogen
  * von glühenden Rissen aus Magma in einem Vieleck-Muster, dazu kleine Lavatümpel. Die Auswahl wird neu gefüllt.
  * @param {import("./state.js").Session} ses
