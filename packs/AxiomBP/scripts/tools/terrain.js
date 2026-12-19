@@ -1467,6 +1467,119 @@ export function gorge(ses, o) {
   });
 }
 
+/**
+ * Wasserfall-Schlucht mit Hängebrücke entlang der Pfad-Punkte (vom ersten oben zum letzten unten): eine enge, tiefe
+ * Schlucht, deren Grund in mehreren Felsstufen abfällt. Auf jeder Stufe liegt ein Bach mit Kiesgrund und einem
+ * tieferen Becken am Fuß, über jede Stufenkante stürzt ein Wasserfall. Die Wände sind bemoost, oben wachsen Farn und
+ * Gras, und in der Mitte spannt sich eine durchhängende Hängebrücke aus Brettern mit Seilgeländer und Pfosten quer
+ * über die Schlucht. Breite, Tiefe, Anzahl und Höhe der Stufen einstellbar.
+ * @param {import("../core/state.js").Session} ses
+ * @param {{width:number, depth:number, falls:number, step:number}} o
+ */
+export function waterfallGorge(ses, o) {
+  if (ses.pathPoints.length < 2) return err(ses.player, "Erst mit dem Pfad-Werkzeug mindestens 2 Punkte setzen – oben anfangen, unten aufhören.");
+  const samples = samplePath(ses.pathPoints, true);
+  const w = Math.max(1, Math.min(4, o.width));
+  const D = Math.max(6, Math.min(30, o.depth));
+  const nF = Math.max(1, Math.min(6, Math.round(o.falls)));
+  const st = Math.max(2, Math.min(6, o.step));
+  const cum = [0];
+  for (let i = 1; i < samples.length; i++) cum.push(cum[i - 1] + Math.hypot(samples[i].x - samples[i - 1].x, samples[i].z - samples[i - 1].z));
+  const total = cum[cum.length - 1] || 1;
+  if (total < (nF + 1) * 5) return err(ses.player, "Die Schlucht ist zu kurz für so viele Stufen – mindestens " + (nF + 1) * 5 + " Blöcke.");
+  const seed = Math.floor(Math.random() * 100000);
+  const segLen = total / (nF + 1);
+  const rimW = w + 2;
+  runEdit(ses.player, { label: "Wasserfall-Schlucht", symmetry: true }, function* (es) {
+    const rim0 = groundY(es, Math.round(samples[0].x), Math.round(samples[0].z), Math.round(samples[0].y) + 16, 48) ?? Math.round(samples[0].y) - 1;
+    /** @type {Map<string, {d:number, i:number}>} */
+    const cols = new Map();
+    for (let i = 0; i < samples.length; i++) {
+      const s = samples[i];
+      const R = Math.ceil(rimW + 1);
+      for (let dx = -R; dx <= R; dx++)
+        for (let dz = -R; dz <= R; dz++) {
+          const x = Math.round(s.x + dx);
+          const z = Math.round(s.z + dz);
+          const d = Math.hypot(x - s.x, z - s.z);
+          if (d > rimW + 0.5) continue;
+          const k = x + "," + z;
+          const old = cols.get(k);
+          if (!old || d < old.d) cols.set(k, { d, i });
+        }
+    }
+    yield;
+    const A = air();
+    const Wt = permOf("minecraft:water");
+    const wallB = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) => permOf(hash01(x, y, z) < 0.3 ? "minecraft:moss_block" : hash01(z, y, x) < 0.2 ? "minecraft:mossy_cobblestone" : rockId(x, y, z));
+    let n = 0;
+    for (const [k, c] of cols) {
+      const [x, z] = k.split(",").map(Number);
+      const along = cum[c.i];
+      const seg = Math.min(nF, Math.floor(along / segLen));
+      const fl = rim0 - D - seg * st; // Wasserspiegel dieser Stufe
+      const g = groundY(es, x, z, rim0 + 16, 64) ?? rim0;
+      const inSeg = along - seg * segLen;
+      if (c.d <= w + 0.5) {
+        const plunge = seg > 0 && inSeg < 3; // Becken am Fuß des Falls
+        for (let y = Math.max(g, fl) + 2; y > fl; y--) es.set(x, y, z, A);
+        es.set(x, fl, z, Wt);
+        if (plunge) es.set(x, fl - 1, z, Wt);
+        es.set(x, plunge ? fl - 2 : fl - 1, z, permOf(hash01(x, z, seed) < 0.6 ? "minecraft:gravel" : "minecraft:cobblestone"));
+        if (!plunge && hash01(z, x, seed + 1) < 0.06) es.set(x, fl + 1, z, permOf("minecraft:mossy_cobblestone")); // Felsbrocken
+      } else {
+        // bemooste Wand bis unter die tiefste Stelle der Nachbarschaft
+        for (let y = fl - st - 3; y <= g; y++) es.set(x, y, z, wallB(x, y, z));
+        es.set(x, g, z, permOf("minecraft:grass_block"));
+        const h = hash01(x, z, seed + 2);
+        if (h < 0.3) es.set(x, g + 1, z, permOf(h < 0.15 ? "minecraft:fern" : "minecraft:short_grass"));
+      }
+      if (++n % 64 === 0) yield;
+    }
+    yield;
+    // Hängebrücke in der Mitte, quer zur Schlucht
+    // mitten in einer Stufe, nicht an einem Fall
+    const target = (Math.floor((nF + 1) / 2) + 0.5) * segLen;
+    const bi = cum.findIndex((cv) => cv >= target);
+    const bIdx = Math.max(1, Math.min(samples.length - 2, bi < 0 ? samples.length >> 1 : bi));
+    const b = samples[bIdx];
+    const pa = samples[bIdx - 1];
+    const pb = samples[bIdx + 1];
+    const tl = Math.hypot(pb.x - pa.x, pb.z - pa.z) || 1;
+    const tx = (pb.x - pa.x) / tl;
+    const tz = (pb.z - pa.z) / tl;
+    const nx = -tz;
+    const nz = tx;
+    const span = rimW;
+    const gl = groundY(es, Math.round(b.x + nx * span), Math.round(b.z + nz * span), rim0 + 16, 64) ?? rim0;
+    const gr = groundY(es, Math.round(b.x - nx * span), Math.round(b.z - nz * span), rim0 + 16, 64) ?? rim0;
+    const deck0 = Math.min(gl, gr);
+    for (let u = -span; u <= span; u++) {
+      const sag = Math.round(1.5 * (1 - (u / span) ** 2));
+      const y = deck0 + 1 - sag;
+      for (const s of [0, 1]) {
+        const x = Math.round(b.x + nx * u + tx * s);
+        const z = Math.round(b.z + nz * u + tz * s);
+        es.set(x, y, z, permOf(hash01(u, s, seed) < 0.15 ? "minecraft:oak_slab" : "minecraft:spruce_slab"));
+        for (let yy = y + 1; yy <= y + 3; yy++) es.set(x, yy, z, A);
+      }
+      for (const s of [-1, 2]) {
+        const x = Math.round(b.x + nx * u + tx * s);
+        const z = Math.round(b.z + nz * u + tz * s);
+        es.set(x, y + 1, z, permOf("minecraft:spruce_fence"));
+      }
+    }
+    // Pfosten an den Enden
+    for (const u of [-span - 1, span + 1])
+      for (const s of [-1, 2]) {
+        const x = Math.round(b.x + nx * u + tx * s);
+        const z = Math.round(b.z + nz * u + tz * s);
+        const g = groundY(es, x, z, rim0 + 16, 64) ?? deck0;
+        for (let y = g + 1; y <= g + 2; y++) es.set(x, y, z, permOf("minecraft:spruce_log"));
+      }
+  });
+}
+
 const TRAILS = /** @type {Record<string, [string, number][]>} */ ({
   dirt: [
     ["minecraft:grass_path", 0.7],

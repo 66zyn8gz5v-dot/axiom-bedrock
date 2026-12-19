@@ -3910,6 +3910,106 @@ export function opCalderaLake(ses, o, rand = Math.random) {
 }
 
 /**
+ * Blumenwiese am Hang mit Bienenstöcken in der Auswahl: die Wiese wird nach Höhenlage in bunte Streifen geteilt –
+ * unten Mohn, Tulpen und Löwenzahn, in der Mitte Margeriten und Zierlauch, oben Kornblumen und Porzellansternchen.
+ * Entlang der Höhenlinien zwischen den Streifen ziehen sich Trockenmauern aus Bruchstein mit Lücken, und an einzelnen
+ * Bäumen hängen Bienennester. Auf ebenem Boden verlaufen die Streifen entlang der längeren Seite.
+ * @param {import("./state.js").Session} ses
+ * @param {{bands:number, trees:number, walls:boolean}} o bands = Anzahl Streifen, trees = Bäume mit Bienennest, walls = Trockenmauern
+ * @param {() => number} [rand]
+ */
+export function opBeeMeadow(ses, o, rand = Math.random) {
+  const sel = need(ses);
+  if (!sel) return;
+  const { min, max } = sel;
+  const sx = max.x - min.x + 1;
+  const sz = max.z - min.z + 1;
+  if (Math.min(sx, sz) < 12) return err(ses.player, "Die Auswahl ist zu klein – mindestens 12 × 12 Blöcke.");
+  const nB = Math.max(2, Math.min(6, Math.round(o.bands)));
+  const nT = Math.max(0, Math.min(12, Math.round(o.trees)));
+  /** @type {Map<string, BlockPermutation>} */
+  const cache = new Map();
+  const P = (/** @type {string} */ id, /** @type {Record<string, any>} */ st = {}) => {
+    const k = id + JSON.stringify(st);
+    let p = cache.get(k);
+    if (!p) {
+      try {
+        p = BlockPermutation.resolve(id, st);
+      } catch {
+        p = BlockPermutation.resolve(id);
+      }
+      cache.set(k, p);
+    }
+    return p;
+  };
+  const A = air();
+  const seed = Math.floor(rand() * 100000);
+  const SETS = [FLOWER_SETS.low, ["minecraft:red_tulip", "minecraft:orange_tulip", "minecraft:poppy"], FLOWER_SETS.mid, ["minecraft:allium", "minecraft:oxeye_daisy"], FLOWER_SETS.high, ["minecraft:cornflower", "minecraft:azure_bluet"]];
+  runEdit(ses.player, { label: "Blumenwiese", region: { min, max } }, function* (es) {
+    /** @type {Map<string, number>} */
+    const G = new Map();
+    let lo = Infinity;
+    let hi = -Infinity;
+    for (let x = min.x; x <= max.x; x++)
+      for (let z = min.z; z <= max.z; z++) {
+        const g = groundY(es, x, z, max.y, max.y - min.y);
+        if (g === null || g >= max.y - 3) continue;
+        G.set(x + "," + z, g);
+        lo = Math.min(lo, g);
+        hi = Math.max(hi, g);
+      }
+    if (!G.size) return;
+    const flat = hi - lo < nB;
+    // Streifen-Nummer je Spalte: nach Höhe, auf ebenem Boden entlang der längeren Seite; leicht wellige Grenzen
+    const bandOf = (/** @type {number} */ x, /** @type {number} */ z) => {
+      const g = G.get(x + "," + z);
+      if (g === undefined) return -1;
+      const t = flat ? (sx >= sz ? (x - min.x) / sx : (z - min.z) / sz) : (g - lo) / (hi - lo + 1);
+      const wob = flat ? fbm(x / 7 + seed, 0.3, z / 7, 1) * 0.08 : 0;
+      return Math.max(0, Math.min(nB - 1, Math.floor((t + wob) * nB)));
+    };
+    let n = 0;
+    for (const [k, g] of G) {
+      const [x, z] = k.split(",").map(Number);
+      const b = bandOf(x, z);
+      es.set(x, g, z, P("minecraft:grass_block"));
+      for (let y = g + 1; y <= Math.min(max.y, g + 2); y++) {
+        const a = es.id(x, y, z);
+        if (a !== "minecraft:air" && !(a && isSolidId(a))) es.set(x, y, z, A);
+      }
+      // Trockenmauer an der Grenze zum höheren Streifen
+      const border = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([ox, oz]) => bandOf(x + ox, z + oz) > b);
+      if (o.walls !== false && border && hashCell(Math.floor(x / 3), Math.floor(z / 3), seed + 4) > 0.15) {
+        es.set(x, g + 1, z, P(hashCell(x, z, seed + 1) < 0.35 ? "minecraft:mossy_cobblestone" : "minecraft:cobblestone"));
+        continue;
+      }
+      const set = SETS[Math.round((b / Math.max(1, nB - 1)) * (SETS.length - 1))];
+      const r = rand();
+      if (r < 0.55) es.set(x, g + 1, z, P(set[Math.floor(hashCell(x, z, seed + 2) * set.length)]));
+      else if (r < 0.75) es.set(x, g + 1, z, P("minecraft:short_grass"));
+      if (++n % 256 === 0) yield;
+    }
+    yield;
+    // Bäume mit Bienennestern
+    const keys = [...G.keys()];
+    /** @type {[number, number][]} */
+    const placed = [];
+    for (let tries = 0; placed.length < nT && tries < nT * 40; tries++) {
+      const [x, z] = keys[Math.floor(rand() * keys.length)].split(",").map(Number);
+      if (x < min.x + 3 || x > max.x - 3 || z < min.z + 3 || z > max.z - 3) continue;
+      if (placed.some(([px, pz]) => Math.abs(px - x) + Math.abs(pz - z) < 6)) continue;
+      const g = G.get(x + "," + z) ?? 0;
+      if (g + 7 > max.y) continue;
+      const h = 4 + Math.floor(rand() * 2);
+      for (let y = g + 1; y <= g + 2; y++) for (const [ox, oz] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) if (es.id(x + ox, y, z + oz) !== "minecraft:air") es.set(x + ox, y, z + oz, A);
+      smallTree(es, sel, x, g, z, rand() < 0.6 ? "oak" : "birch", h);
+      es.set(x + 1, g + h - 1, z, P("minecraft:bee_nest", { direction: 3 }));
+      placed.push([x, z]);
+    }
+  });
+}
+
+/**
  * Lavafeld in der Auswahl: ein erkaltetes, buckliges Lavafeld aus Basalt, Schwarzstein und glattem Basalt, durchzogen
  * von glühenden Rissen aus Magma in einem Vieleck-Muster, dazu kleine Lavatümpel. Die Auswahl wird neu gefüllt.
  * @param {import("./state.js").Session} ses

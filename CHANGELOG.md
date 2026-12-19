@@ -1,5 +1,15 @@
 # Änderungen
 
+## 0.159.0 – 19.12.2026 (nächtlicher Ausbau: Terraform)
+- **Wasserfall-Schlucht mit Hängebrücke:** neu im Pfad-Menü – Punkte von oben nach unten setzen. Eine enge, tiefe
+  Schlucht, deren Grund in Felsstufen abfällt: auf jeder Stufe ein Bach mit Kiesgrund und einem tieferen Becken am
+  Fuß, über jede Kante stürzt ein Wasserfall. Die Wände sind bemoost, in der Mitte spannt sich eine durchhängende
+  Hängebrücke mit Seilgeländer und Pfosten. Breite, Tiefe, Anzahl und Höhe der Stufen einstellbar
+- **Blumenwiese am Hang mit Bienenstöcken:** neu unter Auswahl bearbeiten – die Wiese wird nach Höhenlage in bunte
+  Blumenstreifen geteilt (unten Mohn und Tulpen, in der Mitte Margeriten und Zierlauch, oben Kornblumen und
+  Porzellansternchen), entlang der Höhenlinien ziehen sich Trockenmauern, und an einzelnen Bäumen hängen Bienennester.
+  Anzahl Streifen und Bäume sowie Mauern einstellbar
+
 ## 0.158.0 – 19.12.2026 (nächtlicher Ausbau: Formen)
 - **Wasserburg:** neue Form – am Ufer auf den Boden zielen, in Blickrichtung entsteht ein Teich mit einer quadratischen
   Burg auf einer Insel: Ringmauer aus Muster 1 mit Zinnen und Wehrgang, runde Ecktürme bis ins Wasser mit Kegeldach aus

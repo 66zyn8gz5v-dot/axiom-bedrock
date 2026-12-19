@@ -2948,6 +2948,55 @@ console.log("Karawanenweg & Kratersee");
   dim.blocks.clear();
 }
 
+console.log("Wasserfall-Schlucht & Blumenwiese");
+{
+  const { waterfallGorge } = await import("../packs/AxiomBP/scripts/tools/terrain.js");
+  const id = (x, y, z) => dim._get(x, y, z).type.id;
+  dim.blocks.clear();
+  ses.pathPoints = [];
+  waterfallGorge(ses, { width: 2, depth: 10, falls: 3, step: 3 });
+  check(player.messages.at(-1).includes("Pfad"), "Wasserfall-Schlucht: ohne Punkte kommt ein Hinweis");
+  // Stufen: Wasser bei y = 54, 51, 48, 45 (je 10 Blöcke lang), Brücke bei x = 5
+  ses.pathPoints = [{ x: -20, y: 65, z: 0 }, { x: 20, y: 65, z: 0 }];
+  await roundTrip("Wasserfall-Schlucht", () => waterfallGorge(ses, { width: 2, depth: 10, falls: 3, step: 3 }));
+  waterfallGorge(ses, { width: 2, depth: 10, falls: 3, step: 3 });
+  await drain();
+  const W = "minecraft:water";
+  check(id(-15, 54, 0) === W && id(-15, 55, 0) === "minecraft:air" && id(-5, 51, 0) === W && id(5, 48, 0) === W && id(15, 45, 0) === W && id(-9, 50, 0) === W, "Wasserfall-Schlucht: Bach in Stufen mit Becken am Fuß der Fälle");
+  check(id(0, 60, 4) !== "minecraft:air" && id(0, 60, 2) === "minecraft:air" && id(0, 52, 3) !== "minecraft:air", "Wasserfall-Schlucht: enge Schlucht mit Felswänden");
+  check(id(5, 63, 0) === "minecraft:spruce_slab" || id(5, 63, 0) === "minecraft:oak_slab", "Wasserfall-Schlucht: Hängebrücke hängt in der Mitte durch");
+  check(/slab/.test(id(5, 65, 4)) && id(4, 64, 0) === "minecraft:spruce_fence" && id(4, 65, 5) === "minecraft:spruce_log" && id(7, 66, -5) === "minecraft:spruce_log", "Wasserfall-Schlucht: Brücke mit Seilgeländer und Pfosten an den Rändern");
+  await undo();
+  ses.pathPoints = [];
+  dim.blocks.clear();
+  let seed = 727;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  ses.sel = boxSel(dim.id, { x: 0, y: 56, z: 0 }, { x: 8, y: 80, z: 8 });
+  ops.opBeeMeadow(ses, { bands: 4, trees: 5, walls: true }, rnd);
+  check(player.messages.at(-1).includes("klein"), "Blumenwiese: zu kleine Auswahl wird abgelehnt");
+  ses.sel = boxSel(dim.id, { x: 0, y: 56, z: 0 }, { x: 35, y: 80, z: 23 });
+  await roundTrip("Blumenwiese", () => ops.opBeeMeadow(ses, { bands: 4, trees: 5, walls: true }, rnd));
+  ops.opBeeMeadow(ses, { bands: 4, trees: 5, walls: true }, rnd);
+  await drain();
+  const m = {};
+  let outside = 0;
+  let low = 0;
+  let high = 0;
+  for (const [k, p] of dim.blocks) {
+    const [x, y, z] = k.split(",").map(Number);
+    m[p.type.id] = (m[p.type.id] ?? 0) + 1;
+    if (x < 0 || x > 35 || z < 0 || z > 23 || y < 56 || y > 80) outside++;
+    if (y === 65 && x < 6 && /poppy|dandelion|tulip|orchid/.test(p.type.id)) low++;
+    if (y === 65 && x > 30 && /cornflower|azure_bluet/.test(p.type.id)) high++;
+  }
+  const L = (s) => m["minecraft:" + s] ?? 0;
+  check(low > 20 && high > 20 && L("cornflower") + L("azure_bluet") > 0, "Blumenwiese: Blumenstreifen nach Lage (" + low + "/" + high + ")");
+  check(L("cobblestone") + L("mossy_cobblestone") > 30 && L("bee_nest") >= 4 && L("oak_log") + L("birch_log") >= 16 && outside === 0, "Blumenwiese: Trockenmauern, Bäume mit Bienennestern, nur in der Auswahl (" + L("bee_nest") + ")");
+  await undo();
+  ses.sel = undefined;
+  dim.blocks.clear();
+}
+
 console.log("Eishöhle & Blumenfelder");
 {
   dim.blocks.clear();

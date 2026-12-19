@@ -857,6 +857,24 @@ export const pathTool = {
         },
       },
       {
+        text: "Wasserfall-Schlucht mit Hängebrücke (oben anfangen)",
+        run: async () => {
+          if (ses.pathPoints.length < 2) return err(ses.player, "Mindestens 2 Punkte setzen.");
+          const c = ses.s.fallGorge;
+          const r = await new Modal("Wasserfall-Schlucht")
+            .slider("width", "Halbe Breite", 1, 4, 1, c.width)
+            .slider("depth", "Tiefe oben", 6, 30, 1, c.depth)
+            .slider("falls", "Anzahl Wasserfälle", 1, 6, 1, c.falls)
+            .slider("step", "Höhe je Wasserfall", 2, 6, 1, c.step)
+            .show(ses.player);
+          if (!r) return;
+          Object.assign(c, r);
+          markDirty(ses);
+          const { waterfallGorge } = await import("./terrain.js");
+          waterfallGorge(ses, c);
+        },
+      },
+      {
         text: "Vulkanische Spalte mit Lava entlang der Punkte",
         run: async () => {
           if (ses.pathPoints.length < 2) return err(ses.player, "Mindestens 2 Punkte setzen.");

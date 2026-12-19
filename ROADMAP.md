@@ -203,8 +203,10 @@ Zwei Ausbau-Runden pro Nacht: 23 Uhr Terraform, 0 Uhr Formen. Die Punkte werden 
 - [x] **Kalksteinpflaster (Karren)** (v0.155): Kalkplatten mit tiefen Rissen, Farn, Pfützen und Krüppelbäumen
 - [x] **Sanddünen mit Oasensee am Pfad** (v0.157): Karawanenweg durch schräge Dünen, Oasen mit Palmen an den Punkten
 - [x] **Vulkanischer Kratersee mit Inselkegel** (v0.157): Kraterwall, tiefer See, Aschekegel mit rauchendem Krater
-- [ ] **Wasserfall-Schlucht mit Hängebrücke**: Pfad-Punkte, enge Schlucht mit mehreren Wasserfällen über Felsstufen und einer Seilbrücke darüber
-- [ ] **Blumenwiese am Hang mit Bienenstöcken**: Auswahl mit bunten Blumenstreifen nach Höhenlage, Bienennestern an einzelnen Bäumen und Trockenmauern
+- [x] **Wasserfall-Schlucht mit Hängebrücke** (v0.159): Felsstufen mit Bach, Becken und Fällen, durchhängende Seilbrücke
+- [x] **Blumenwiese am Hang mit Bienenstöcken** (v0.159): Blumenstreifen nach Höhenlage, Trockenmauern, Bienennester
+- [ ] **Felsenküste mit Gezeitentümpeln**: Pfad-Punkte als Uferlinie, flache Felsplatten mit kleinen Tümpeln voller Seegras und Korallen
+- [ ] **Bergwald mit Lichtungen und Bachlauf**: Auswahl am Hang mit Fichtenwald, Lichtungen, umgestürzten Stämmen und einem Bach
 
 ### Formen (Figuren) vertiefen
 - [x] **Vorschau vor dem Setzen** (v0.20): Partikel-Umriss der Form am Blickziel, erst der nächste Klick setzt sie

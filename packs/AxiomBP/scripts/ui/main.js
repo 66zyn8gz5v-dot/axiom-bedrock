@@ -603,6 +603,21 @@ export async function selectionMenu(ses) {
       },
     },
     {
+      text: "Blumenwiese am Hang mit Bienenstöcken",
+      run: async () => {
+        const c = ses.s.beeMeadow;
+        const r = await new Modal("Blumenwiese")
+          .slider("bands", "Blumenstreifen", 2, 6, 1, c.bands)
+          .slider("trees", "Bäume mit Bienennest", 0, 12, 1, c.trees)
+          .toggle("walls", "Trockenmauern zwischen den Streifen", c.walls)
+          .show(p);
+        if (!r) return;
+        Object.assign(c, r);
+        markDirty(ses);
+        ops.opBeeMeadow(ses, c);
+      },
+    },
+    {
       text: "Lavafeld erzeugen",
       run: async () => {
         const c = ses.s.lavaField;
