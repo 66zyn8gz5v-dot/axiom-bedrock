@@ -324,8 +324,10 @@ Zwei Ausbau-Runden pro Nacht: 23 Uhr Terraform, 0 Uhr Formen. Die Punkte werden 
 - [x] **Felsentempel (Petra)** (v0.156): zweistöckige Fassade mit Säulen, Giebel, Tholos und dunkler Kammer
 - [x] **Wasserburg** (v0.158): Burg auf einer Insel im Teich, Ecktürme bis ins Wasser, Holzbrücke, Palas
 - [x] **Sternwarte auf dem Berggipfel** (v0.158): Kegelberg mit Serpentine, Aussichtsterrasse, Kuppel mit Teleskop
-- [ ] **Leuchtturm-Klippe mit Wärterhaus**: Felsklippe am Meer, rot-weißer Turm mit Galerie und Laterne, kleines Haus und Treppe zum Strand
-- [ ] **Baumhaus-Siedlung**: mehrere große Bäume mit Plattformen und Hütten, verbunden durch Hängebrücken und Leitern
+- [x] **Leuchtturm-Klippe mit Wärterhaus** (v0.160): Klippe mit Bucht und Strand, rot-weißer Leuchtturm, Wärterhaus, Treppe
+- [x] **Baumhaus-Siedlung** (v0.160): fünf Bäume mit Plattformen, Hütte, Unterständen, Hängebrücken und Leitern
+- [ ] **Römisches Kastell**: rechteckiges Lager mit Holzpalisade oder Steinmauer, vier Tore, Wachtürme und Kasernenreihen
+- [ ] **Japanische Burg (Tenshu)**: gestufter Burgturm mit geschwungenen Dächern auf einem Steinsockel mit schrägen Mauern
 - [x] **Treppenturm mit Außentreppe** (v0.86): runder Turm, um den außen eine Treppe nach oben läuft
 
 ### Sonstiges

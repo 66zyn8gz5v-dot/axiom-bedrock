@@ -1,5 +1,15 @@
 # Änderungen
 
+## 0.160.0 – 20.12.2026 (nächtlicher Ausbau: Formen)
+- **Leuchtturm-Klippe mit Wärterhaus:** neue Form – auf den Boden zielen, in Blickrichtung bricht das Land an einer
+  Felsklippe zu einer Bucht mit Sandstrand und Meer ab. Oben stehen ein rot-weiß gestreifter Leuchtturm mit Galerie und
+  Laterne und ein Wärterhaus aus Muster 1 mit Satteldach aus Muster 2 und Schornstein, an der Kante ein Zaun; eine
+  Treppe führt an der Klippe hinunter zum Strand. Radius Y × 2 = Klippenhöhe
+- **Baumhaus-Siedlung:** neue Form – fünf große Bäume mit 2×2-Stämmen, jeder mit einer Plattform aus Muster 1 in
+  anderer Höhe: in der Mitte eine Hütte mit Dach aus Muster 2, außen Unterstände und Laternen. Hängebrücken mit
+  Seilgeländer verbinden die Mitte mit allen Plattformen, an jedem Stamm führt eine Leiter durch eine Luke hinauf.
+  Radius Y = Plattformhöhe
+
 ## 0.159.0 – 19.12.2026 (nächtlicher Ausbau: Terraform)
 - **Wasserfall-Schlucht mit Hängebrücke:** neu im Pfad-Menü – Punkte von oben nach unten setzen. Eine enge, tiefe
   Schlucht, deren Grund in Felsstufen abfällt: auf jeder Stufe ein Bach mit Kiesgrund und einem tieferen Becken am

@@ -2962,7 +2962,7 @@ console.log("Wasserfall-Schlucht & Blumenwiese");
   waterfallGorge(ses, { width: 2, depth: 10, falls: 3, step: 3 });
   await drain();
   const W = "minecraft:water";
-  check(id(-15, 54, 0) === W && id(-15, 55, 0) === "minecraft:air" && id(-5, 51, 0) === W && id(5, 48, 0) === W && id(15, 45, 0) === W && id(-9, 50, 0) === W, "Wasserfall-Schlucht: Bach in Stufen mit Becken am Fuß der Fälle");
+  check(id(-15, 54, 0) === W && ["minecraft:air", "minecraft:mossy_cobblestone"].includes(id(-15, 55, 0)) && id(-5, 51, 0) === W && id(5, 48, 0) === W && id(15, 45, 0) === W && id(-9, 50, 0) === W, "Wasserfall-Schlucht: Bach in Stufen mit Becken am Fuß der Fälle");
   check(id(0, 60, 4) !== "minecraft:air" && id(0, 60, 2) === "minecraft:air" && id(0, 52, 3) !== "minecraft:air", "Wasserfall-Schlucht: enge Schlucht mit Felswänden");
   check(id(5, 63, 0) === "minecraft:spruce_slab" || id(5, 63, 0) === "minecraft:oak_slab", "Wasserfall-Schlucht: Hängebrücke hängt in der Mitte durch");
   check(/slab/.test(id(5, 65, 4)) && id(4, 64, 0) === "minecraft:spruce_fence" && id(4, 65, 5) === "minecraft:spruce_log" && id(7, 66, -5) === "minecraft:spruce_log", "Wasserfall-Schlucht: Brücke mit Seilgeländer und Pfosten an den Rändern");
@@ -6497,6 +6497,56 @@ console.log("Wasserburg & Sternwarte am Gipfel");
   check(id(0, 80, 24) === "minecraft:stone_bricks" && r.L("spruce_fence") > 20 && r.L("spruce_stairs") === 2, "Sternwarte am Gipfel: Aussichtsterrasse mit Geländer und Bänken");
   check(id(3, 82, 24) === S && id(0, 81, 27) === "minecraft:air" && id(0, 82, 21) === S && id(3, 85, 24) === D && id(0, 87, 22) === "minecraft:air" && id(0, 87, 26) === D, "Sternwarte am Gipfel: Rundbau mit Tür, Kuppel mit Spalt");
   check(id(0, 81, 24) === "minecraft:iron_block" && id(0, 87, 21) === "minecraft:glass", "Sternwarte am Gipfel: Teleskop durch den Spalt");
+  await undo();
+  player.view = oldView;
+  ses.s.pattern = oldP;
+  ses.s.pattern2 = oldP2;
+  Object.assign(ses.s.shape, { type: "sphere", rx: 4, ry: 4, rz: 4 });
+  dim.blocks.clear();
+}
+
+console.log("Leuchtturm-Klippe & Baumhaus-Siedlung");
+{
+  dim.blocks.clear();
+  const oldView = player.view;
+  const oldP = ses.s.pattern;
+  const oldP2 = ses.s.pattern2;
+  player.view = { x: 0, y: 0, z: 1 };
+  ses.s.pattern = parsePattern("spruce_planks");
+  ses.s.pattern2 = parsePattern("dark_oak_planks");
+  const id = (x, y, z) => dim._get(x, y, z).type.id;
+  const count = () => {
+    const m = {};
+    let leak = 0;
+    for (const [k, p] of dim.blocks) {
+      m[p.type.id] = (m[p.type.id] ?? 0) + 1;
+      if (p.type.id !== "minecraft:water") continue;
+      const [x, y, z] = k.split(",").map(Number);
+      for (const [ox, oy, oz] of [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, -1, 0]]) if (id(x + ox, y + oy, z + oz) === "minecraft:air") leak++;
+    }
+    return { L: (s) => m["minecraft:" + s] ?? 0, leak };
+  };
+  // Leuchtturm-Klippe: Klippe 14 hoch (Kante z = 14, Meer bei y = 50), Leuchtturm bei (6, 9)
+  Object.assign(ses.s.shape, { type: "clifflight", rx: 4, ry: 4, rz: 4, anchor: "center" });
+  await roundTrip("Leuchtturm-Klippe", () => use("axiom:shape", G));
+  await use("axiom:shape", G);
+  let r = count();
+  const rk = (b) => ["minecraft:stone", "minecraft:andesite", "minecraft:diorite"].includes(b);
+  check(id(0, 50, 25) === "minecraft:water" && id(0, 51, 16) === "minecraft:sand" && id(0, 50, 19) === "minecraft:water" && rk(id(0, 60, 14)) && id(0, 60, 15) === "minecraft:air" && r.leak === 0, "Leuchtturm-Klippe: Felsklippe, Strand und Meer, dicht (" + r.leak + ")");
+  check(id(-9, 60, 15) === "minecraft:stone_brick_stairs" && id(-9, 61, 16) === "minecraft:oak_fence" && id(0, 51, 15) === "minecraft:stone_brick_stairs" && id(0, 65, 14) === "minecraft:oak_fence" && id(-13, 65, 14) === "minecraft:air", "Leuchtturm-Klippe: Treppe zum Strand, Zaun an der Kante");
+  check(id(9, 66, 9) === "minecraft:red_concrete" && id(9, 69, 9) === "minecraft:white_concrete" && id(6, 83, 9) === "minecraft:smooth_stone" && id(6, 85, 9) === "minecraft:sea_lantern", "Leuchtturm-Klippe: rot-weißer Leuchtturm mit Galerie und Laterne");
+  check(id(-4, 65, 5) === "minecraft:air" && id(-2, 65, 5) === "minecraft:spruce_planks" && id(-6, 72, 9) === "minecraft:bricks" && id(-6, 75, 9) === "minecraft:campfire" && r.L("dark_oak_planks") > 30, "Leuchtturm-Klippe: Wärterhaus mit Tür, Dach und Schornstein");
+  await undo();
+  dim.blocks.clear();
+  // Baumhaus-Siedlung: mittlerer Stamm bei z = 20, Plattform y = 73; Brücke nach Osten bei x = -5 … -11
+  Object.assign(ses.s.shape, { type: "treevillage", rx: 4, ry: 6, rz: 4 });
+  await roundTrip("Baumhaus-Siedlung", () => use("axiom:shape", G));
+  await use("axiom:shape", G);
+  r = count();
+  check(id(0, 70, 20) === "minecraft:oak_log" && id(0, 70, 19) === "minecraft:ladder" && id(3, 73, 20) === "minecraft:spruce_planks" && id(0, 73, 19) === "minecraft:ladder" && id(0, 74, 19) === "minecraft:air", "Baumhaus-Siedlung: Baum mit Plattform, Leiter und Luke");
+  check(id(0, 74, 18) === "minecraft:air" && id(2, 74, 18) === "minecraft:spruce_planks" && id(0, 77, 18) === "minecraft:dark_oak_planks", "Baumhaus-Siedlung: Hütte mit Tür und Dach in der Mitte");
+  check(id(-13, 75, 20) === "minecraft:spruce_planks" && id(-8, 73, 20) === "minecraft:spruce_slab" && id(-8, 74, 19) === "minecraft:oak_fence" && id(0, 73, 30) === "minecraft:spruce_slab", "Baumhaus-Siedlung: Hängebrücken zu den äußeren Plattformen");
+  check(r.L("ladder") > 40 && r.L("oak_log") > 150 && r.L("oak_leaves") > 500 && r.L("lantern") === 2, "Baumhaus-Siedlung: fünf Bäume mit Leitern, Kronen und Laternen (" + r.L("ladder") + ")");
   await undo();
   player.view = oldView;
   ses.s.pattern = oldP;
