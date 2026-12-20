@@ -6624,6 +6624,51 @@ console.log("Leuchtturm-Klippe & Baumhaus-Siedlung");
   dim.blocks.clear();
 }
 
+console.log("Römisches Kastell & Japanische Burg");
+{
+  dim.blocks.clear();
+  const oldView = player.view;
+  const oldP = ses.s.pattern;
+  const oldP2 = ses.s.pattern2;
+  player.view = { x: 0, y: 0, z: 1 };
+  ses.s.pattern = parsePattern("stone_bricks");
+  ses.s.pattern2 = parsePattern("dark_oak_planks");
+  const id = (x, y, z) => dim._get(x, y, z).type.id;
+  const S = "minecraft:stone_bricks";
+  const D = "minecraft:dark_oak_planks";
+  // Kastell: 29 × 25, Mauer vorne bei z = 5, hinten bei z = 29
+  Object.assign(ses.s.shape, { type: "romanfort", rx: 14, ry: 4, rz: 12, anchor: "center" });
+  await roundTrip("Kastell", () => use("axiom:shape", G));
+  await use("axiom:shape", G);
+  check(id(5, 66, 5) === S && id(0, 66, 5) === "minecraft:air" && id(0, 69, 5) === S && id(4, 70, 5) === S && id(0, 66, 29) === "minecraft:air" && id(14, 66, 17) === "minecraft:air", "Kastell: Mauer mit Zinnen und vier Toren");
+  check(id(16, 66, 5) === S && id(14, 71, 5) === S && id(3, 70, 5) === "minecraft:air" && id(3, 69, 4) === "minecraft:dark_oak_fence", "Kastell: Ecktürme und Tortürme mit Schießscharten");
+  check(id(5, 64, 2) === "minecraft:air" && id(5, 63, 2) === "minecraft:air" && id(5, 62, 2) === "minecraft:coarse_dirt" && id(0, 64, 10) === "minecraft:gravel", "Kastell: Graben vor der Mauer, Lagerstraßen");
+  check(id(0, 65, 20) === "minecraft:air" && id(4, 65, 20) === S && id(0, 70, 24) === D && id(3, 66, 19) === "minecraft:quartz_pillar", "Kastell: Stabsgebäude mit Säulen am Eingang");
+  check(id(-5, 65, 14) === "minecraft:air" && id(-4, 65, 14) === S && id(-6, 68, 13) === D && id(-6, 69, 13) === D && id(-8, 68, 20) === D, "Kastell: Kasernenreihen mit Türen und Dach");
+  await undo();
+  dim.blocks.clear();
+  // Japanische Burg: Sockel 19 × 19 (Mitte z = 14, oben y = 70), 4 Stockwerke
+  ses.s.pattern = parsePattern("white_concrete");
+  ses.s.pattern2 = parsePattern("gray_concrete");
+  const Wc = "minecraft:white_concrete";
+  const Gr = "minecraft:gray_concrete";
+  Object.assign(ses.s.shape, { type: "tenshu", rx: 9, ry: 4, rz: 4 });
+  await roundTrip("Japanische Burg", () => use("axiom:shape", G));
+  await use("axiom:shape", G);
+  const stone = (b) => /cobblestone|andesite|stone$/.test(b);
+  check(stone(id(8, 67, 14)) && id(8, 70, 14) === "minecraft:air" && id(-6, 70, 14) === "minecraft:gravel" && id(-3, 70, 14) === "minecraft:dark_oak_planks", "Japanische Burg: Steinsockel mit geschwungen geneigten Mauern");
+  check(id(0, 65, 2) === "minecraft:stone_brick_stairs" && id(0, 70, 7) === "minecraft:stone_brick_stairs" && id(0, 71, 7) === "minecraft:air", "Japanische Burg: Treppe auf den Sockel");
+  check(id(5, 72, 19) === "minecraft:dark_oak_log" && id(0, 71, 9) === "minecraft:air" && id(3, 72, 9) === Wc && id(2, 72, 9) === "minecraft:dark_oak_fence" && id(0, 74, 9) === D, "Japanische Burg: Stockwerk mit Eckpfosten, Gitterfenstern, Balken und Eingang");
+  check(id(7, 75, 14) === Gr && id(0, 75, 14) === D && id(5, 76, 14) === Gr && id(0, 82, 9) === Wc, "Japanische Burg: vorstehende Dächer und Ziergiebel");
+  check(id(1, 98, 14) === "minecraft:gold_block" && id(-1, 99, 14) === "minecraft:gold_block" && id(0, 98, 14) === Gr, "Japanische Burg: Walmdach mit goldenen Firstfiguren");
+  await undo();
+  player.view = oldView;
+  ses.s.pattern = oldP;
+  ses.s.pattern2 = oldP2;
+  Object.assign(ses.s.shape, { type: "sphere", rx: 4, ry: 4, rz: 4 });
+  dim.blocks.clear();
+}
+
 console.log("Gespiegelte Kopie & Brücke");
 {
   dim.blocks.clear();

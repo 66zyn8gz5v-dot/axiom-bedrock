@@ -328,8 +328,10 @@ Zwei Ausbau-Runden pro Nacht: 23 Uhr Terraform, 0 Uhr Formen. Die Punkte werden 
 - [x] **Sternwarte auf dem Berggipfel** (v0.158): Kegelberg mit Serpentine, Aussichtsterrasse, Kuppel mit Teleskop
 - [x] **Leuchtturm-Klippe mit Wärterhaus** (v0.160): Klippe mit Bucht und Strand, rot-weißer Leuchtturm, Wärterhaus, Treppe
 - [x] **Baumhaus-Siedlung** (v0.160): fünf Bäume mit Plattformen, Hütte, Unterständen, Hängebrücken und Leitern
-- [ ] **Römisches Kastell**: rechteckiges Lager mit Holzpalisade oder Steinmauer, vier Tore, Wachtürme und Kasernenreihen
-- [ ] **Japanische Burg (Tenshu)**: gestufter Burgturm mit geschwungenen Dächern auf einem Steinsockel mit schrägen Mauern
+- [x] **Römisches Kastell** (v0.162): Mauer mit Toren und Türmen, Graben, Lagerstraßen, Stabsgebäude, Kasernen
+- [x] **Japanische Burg (Tenshu)** (v0.162): geschwungener Steinsockel, gestufter Turm, vorstehende Dächer, Goldfiguren
+- [ ] **Mittelalterlicher Marktplatz mit Fachwerkhäusern**: Platz mit Brunnen, ringsum schmale Fachwerkhäuser mit Spitzgiebeln
+- [ ] **Aztekischer Ballspielplatz**: langer Platz in I-Form mit schrägen Seitenwänden, Steinringen und Tempelchen an den Enden
 - [x] **Treppenturm mit Außentreppe** (v0.86): runder Turm, um den außen eine Treppe nach oben läuft
 
 ### Sonstiges

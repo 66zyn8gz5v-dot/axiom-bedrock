@@ -1,5 +1,16 @@
 # Änderungen
 
+## 0.162.0 – 21.12.2026 (nächtlicher Ausbau: Formen)
+- **Römisches Kastell:** neue Form – auf den Boden zielen, in Blickrichtung entsteht ein rechteckiges Lager. Die
+  Mauer aus Muster 1 (Stein oder z.B. Stämme als Palisade) hat Wehrgang, Zinnen, Ecktürme und an jeder Seite ein Tor
+  zwischen zwei Tortürmen, davor ein trockener Graben. Innen kreuzen sich zwei Kieswege, hinten steht das Stabsgebäude
+  mit Säulen, in den Vierteln liegen Kasernenreihen mit Dächern aus Muster 2. Radius X = halbe Breite, Radius Z = halbe
+  Tiefe
+- **Japanische Burg (Tenshu):** neue Form – ein hoher Steinsockel mit geschwungen geneigten Mauern und Treppe, darauf
+  ein gestufter Burgturm: helle Wände aus Muster 1 mit dunklen Eckpfosten, Balken und Gitterfenstern, weit vorstehende
+  Dächer aus Muster 2 mit hochgezogenen Ecken, Ziergiebel und ein Walmdach mit goldenen Firstfiguren. Radius X = halbe
+  Sockelbreite, Radius Y = Anzahl Stockwerke (3–6)
+
 ## 0.161.0 – 20.12.2026 (nächtlicher Ausbau: Terraform)
 - **Felsenküste mit Gezeitentümpeln:** neu im Pfad-Menü – die Punkte sind die Uferlinie, die Meerseite ist wählbar.
   An Land steigt ein felsiges Ufer an, am Wasser liegen flache Felsplatten knapp über dem Meer mit eingelassenen
