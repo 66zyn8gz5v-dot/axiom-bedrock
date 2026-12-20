@@ -4010,6 +4010,157 @@ export function opBeeMeadow(ses, o, rand = Math.random) {
 }
 
 /**
+ * Bergwald mit Lichtungen und Bachlauf in der Auswahl (am besten an einem Hang): ein dichter Fichtenwald mit hohen,
+ * kegelförmigen Bäumen auf Podsol, Moos und grober Erde mit Farn und Beerensträuchern. Dazwischen liegen runde
+ * Lichtungen mit Gras und Blumen, umgestürzte Stämme mit Moos obendrauf, und vom höchsten zum tiefsten Randpunkt
+ * fließt ein Bach mit Trittsteinen. Walddichte, Anzahl Lichtungen und Bach einstellbar.
+ * @param {import("./state.js").Session} ses
+ * @param {{density:number, clearings:number, brook:boolean}} o density = Bäume je 100 Blöcke, clearings = Anzahl Lichtungen
+ * @param {() => number} [rand]
+ */
+export function opMountainForest(ses, o, rand = Math.random) {
+  const sel = need(ses);
+  if (!sel) return;
+  const { min, max } = sel;
+  const sx = max.x - min.x + 1;
+  const sz = max.z - min.z + 1;
+  if (Math.min(sx, sz) < 20) return err(ses.player, "Die Auswahl ist zu klein – mindestens 20 × 20 Blöcke.");
+  /** @type {Map<string, BlockPermutation>} */
+  const cache = new Map();
+  const P = (/** @type {string} */ id, /** @type {Record<string, any>} */ st = {}) => {
+    const k = id + JSON.stringify(st);
+    let p = cache.get(k);
+    if (!p) {
+      try {
+        p = BlockPermutation.resolve(id, st);
+      } catch {
+        p = BlockPermutation.resolve(id);
+      }
+      cache.set(k, p);
+    }
+    return p;
+  };
+  const A = air();
+  const seed = Math.floor(rand() * 100000);
+  const dens = Math.max(2, Math.min(30, o.density));
+  const nC = Math.max(0, Math.min(6, Math.round(o.clearings)));
+  const FLOOR = ["minecraft:podzol", "minecraft:podzol", "minecraft:coarse_dirt", "minecraft:grass_block", "minecraft:moss_block"];
+  runEdit(ses.player, { label: "Bergwald", region: { min, max } }, function* (es) {
+    /** @type {Map<string, number>} */
+    const G = new Map();
+    let hi = { x: 0, z: 0, g: -Infinity };
+    let lo = { x: 0, z: 0, g: Infinity };
+    for (let x = min.x; x <= max.x; x++)
+      for (let z = min.z; z <= max.z; z++) {
+        const g = groundY(es, x, z, max.y, max.y - min.y);
+        if (g === null || g >= max.y - 12) continue;
+        G.set(x + "," + z, g);
+        const edge = x === min.x || x === max.x || z === min.z || z === max.z;
+        if (edge && g > hi.g) hi = { x, z, g };
+        if (edge && g < lo.g) lo = { x, z, g };
+      }
+    if (!G.size) return;
+    // Lichtungen
+    /** @type {{x:number, z:number, r:number}[]} */
+    const clear = [];
+    for (let tries = 0; clear.length < nC && tries < nC * 30; tries++) {
+      const r = 3 + rand() * 3;
+      const x = min.x + r + 2 + rand() * (sx - 2 * r - 4);
+      const z = min.z + r + 2 + rand() * (sz - 2 * r - 4);
+      if (clear.some((c) => Math.hypot(c.x - x, c.z - z) < c.r + r + 3)) continue;
+      clear.push({ x, z, r });
+    }
+    const inClear = (/** @type {number} */ x, /** @type {number} */ z) => clear.some((c) => Math.hypot(c.x - x, c.z - z) <= c.r);
+    // Waldboden
+    let n = 0;
+    for (const [k, g] of G) {
+      const [x, z] = k.split(",").map(Number);
+      for (let y = g + 1; y <= Math.min(max.y, g + 2); y++) {
+        const a = es.id(x, y, z);
+        if (a !== "minecraft:air" && !(a && isSolidId(a))) es.set(x, y, z, A);
+      }
+      const r = rand();
+      if (inClear(x, z)) {
+        es.set(x, g, z, P("minecraft:grass_block"));
+        if (r < 0.2) es.set(x, g + 1, z, P(FLOWER_SETS.high[Math.floor(hashCell(x, z, seed) * FLOWER_SETS.high.length)]));
+        else if (r < 0.5) es.set(x, g + 1, z, P("minecraft:short_grass"));
+      } else {
+        es.set(x, g, z, P(FLOOR[Math.floor(hashCell(x, z, seed + 1) * FLOOR.length)]));
+        if (r < 0.18) es.set(x, g + 1, z, P("minecraft:fern"));
+        else if (r < 0.22) es.set(x, g + 1, z, P("minecraft:sweet_berry_bush", { growth: 3 }));
+        else if (r < 0.26) es.set(x, g + 1, z, P("minecraft:moss_carpet"));
+      }
+      if (++n % 256 === 0) yield;
+    }
+    yield;
+    // Bach vom höchsten zum tiefsten Randpunkt (Endpunkte nach innen, damit alles in der Auswahl bleibt)
+    /** @type {{x:number, y:number, z:number}[]} */
+    let brook = [];
+    if (o.brook !== false) {
+      const inner = (/** @type {number} */ v, /** @type {number} */ a, /** @type {number} */ b) => Math.max(a + 5, Math.min(b - 5, v));
+      const pts = [
+        { x: inner(hi.x, min.x, max.x), y: hi.g + 1, z: inner(hi.z, min.z, max.z) },
+        { x: inner(lo.x, min.x, max.x), y: lo.g + 1, z: inner(lo.z, min.z, max.z) },
+      ];
+      if (Math.hypot(pts[0].x - pts[1].x, pts[0].z - pts[1].z) >= 6) {
+        brook = samplePath(pts, true);
+        yield* brookGen(es, brook, { stones: 10, reeds: 0 }, 0.8, seed);
+      }
+    }
+    const nearBrook = (/** @type {number} */ x, /** @type {number} */ z) => brook.some((s) => Math.hypot(s.x - x, s.z - z) < 4);
+    // Umgestürzte Stämme mit Moos
+    const logs = Math.max(1, Math.round((sx * sz) / 250));
+    for (let i = 0; i < logs; i++) {
+      const alongX = rand() < 0.5;
+      const len = 4 + Math.floor(rand() * 3);
+      const x0 = min.x + 2 + Math.floor(rand() * (sx - 4 - (alongX ? len : 0)));
+      const z0 = min.z + 2 + Math.floor(rand() * (sz - 4 - (alongX ? 0 : len)));
+      const log = P("minecraft:spruce_log", { pillar_axis: alongX ? "x" : "z" });
+      for (let k = 0; k < len; k++) {
+        const x = alongX ? x0 + k : x0;
+        const z = alongX ? z0 : z0 + k;
+        const g = G.get(x + "," + z);
+        if (g === undefined || nearBrook(x, z)) continue;
+        es.set(x, g + 1, z, log);
+        if (hashCell(x, z, seed + 3) < 0.6) es.set(x, g + 2, z, P("minecraft:moss_carpet"));
+      }
+    }
+    yield;
+    // Fichten: Kegel aus Nadelblättern, außerhalb von Lichtungen und Bach
+    const spruceLog = P("minecraft:spruce_log");
+    const needles = P("minecraft:spruce_leaves", { persistent_bit: true });
+    const want = Math.round(((sx - 4) * (sz - 4) * dens) / 100 / 4);
+    /** @type {[number, number][]} */
+    const trees = [];
+    for (let tries = 0; trees.length < want && tries < want * 12; tries++) {
+      const x = min.x + 2 + Math.floor(rand() * (sx - 4));
+      const z = min.z + 2 + Math.floor(rand() * (sz - 4));
+      if (inClear(x, z) || nearBrook(x, z) || trees.some(([tx, tz]) => Math.abs(tx - x) + Math.abs(tz - z) < 4)) continue;
+      const g = G.get(x + "," + z);
+      if (g === undefined) continue;
+      const id = es.id(x, g + 1, z);
+      if (id && id !== "minecraft:air" && isSolidId(id)) continue;
+      const H = Math.min(max.y - g - 2, 7 + Math.floor(rand() * 5));
+      if (H < 5) continue;
+      for (let y = g + 1; y <= g + H; y++) es.set(x, y, z, spruceLog);
+      // Nadelkranz von unten (breit) nach oben (schmal), abwechselnd Radius 2/1
+      for (let y = g + 3; y <= g + H + 1; y++) {
+        const fromTop = g + H + 1 - y;
+        const r = fromTop === 0 ? 0 : fromTop % 2 === 1 ? Math.min(2, 1 + Math.floor(fromTop / 3)) : Math.max(1, Math.floor(fromTop / 3));
+        for (let dx = -r; dx <= r; dx++)
+          for (let dz = -r; dz <= r; dz++) {
+            if (Math.abs(dx) + Math.abs(dz) > r + (r > 1 ? 1 : 0)) continue;
+            if (!selContains(sel, x + dx, y, z + dz)) continue;
+            if (es.id(x + dx, y, z + dz) === "minecraft:air") es.set(x + dx, y, z + dz, needles);
+          }
+      }
+      trees.push([x, z]);
+      if (trees.length % 8 === 0) yield;
+    }
+  });
+}
+
+/**
  * Lavafeld in der Auswahl: ein erkaltetes, buckliges Lavafeld aus Basalt, Schwarzstein und glattem Basalt, durchzogen
  * von glühenden Rissen aus Magma in einem Vieleck-Muster, dazu kleine Lavatümpel. Die Auswahl wird neu gefüllt.
  * @param {import("./state.js").Session} ses

@@ -205,8 +205,10 @@ Zwei Ausbau-Runden pro Nacht: 23 Uhr Terraform, 0 Uhr Formen. Die Punkte werden 
 - [x] **Vulkanischer Kratersee mit Inselkegel** (v0.157): Kraterwall, tiefer See, Aschekegel mit rauchendem Krater
 - [x] **Wasserfall-Schlucht mit Hängebrücke** (v0.159): Felsstufen mit Bach, Becken und Fällen, durchhängende Seilbrücke
 - [x] **Blumenwiese am Hang mit Bienenstöcken** (v0.159): Blumenstreifen nach Höhenlage, Trockenmauern, Bienennester
-- [ ] **Felsenküste mit Gezeitentümpeln**: Pfad-Punkte als Uferlinie, flache Felsplatten mit kleinen Tümpeln voller Seegras und Korallen
-- [ ] **Bergwald mit Lichtungen und Bachlauf**: Auswahl am Hang mit Fichtenwald, Lichtungen, umgestürzten Stämmen und einem Bach
+- [x] **Felsenküste mit Gezeitentümpeln** (v0.161): Felsplatten mit Tümpeln voller Seegras und Korallen, felsiges Ufer
+- [x] **Bergwald mit Lichtungen und Bachlauf** (v0.161): Fichtenwald, Lichtungen mit Blumen, umgestürzte Stämme, Bach
+- [ ] **Teichlandschaft mit Seerosen und Steg**: Auswahl mit mehreren verbundenen Teichen, Schilfgürtel, Seerosen und einem Holzsteg
+- [ ] **Hochplateau mit Schluchtrand**: Auswahl, die zu einer Ebene mit plötzlich abbrechendem Rand und Felsnadeln davor wird
 
 ### Formen (Figuren) vertiefen
 - [x] **Vorschau vor dem Setzen** (v0.20): Partikel-Umriss der Form am Blickziel, erst der nächste Klick setzt sie

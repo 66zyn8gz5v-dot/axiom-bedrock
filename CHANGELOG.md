@@ -1,5 +1,15 @@
 # Änderungen
 
+## 0.161.0 – 20.12.2026 (nächtlicher Ausbau: Terraform)
+- **Felsenküste mit Gezeitentümpeln:** neu im Pfad-Menü – die Punkte sind die Uferlinie, die Meerseite ist wählbar.
+  An Land steigt ein felsiges Ufer an, am Wasser liegen flache Felsplatten knapp über dem Meer mit eingelassenen
+  Gezeitentümpeln voller Seegras, Korallen, Korallenfächer und Seegurken; draußen wird das Meer tiefer, dort stehen
+  einzelne Felsen. Breite einstellbar
+- **Bergwald mit Lichtungen und Bachlauf:** neu unter Auswahl bearbeiten – ein dichter Fichtenwald mit kegelförmigen
+  Bäumen auf Podsol, Moos und grober Erde mit Farn und Beerensträuchern, dazwischen runde Lichtungen mit Gras und
+  Blumen, umgestürzte Stämme mit Moos und ein Bach vom höchsten zum tiefsten Randpunkt. Walddichte, Lichtungen und Bach
+  einstellbar
+
 ## 0.160.0 – 20.12.2026 (nächtlicher Ausbau: Formen)
 - **Leuchtturm-Klippe mit Wärterhaus:** neue Form – auf den Boden zielen, in Blickrichtung bricht das Land an einer
   Felsklippe zu einer Bucht mit Sandstrand und Meer ab. Oben stehen ein rot-weiß gestreifter Leuchtturm mit Galerie und

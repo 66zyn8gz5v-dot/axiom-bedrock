@@ -2997,6 +2997,75 @@ console.log("Wasserfall-Schlucht & Blumenwiese");
   dim.blocks.clear();
 }
 
+console.log("Gezeitentümpel & Bergwald");
+{
+  const { tidePools } = await import("../packs/AxiomBP/scripts/tools/terrain.js");
+  const { BlockPermutation: BP } = await import("@minecraft/server");
+  const id = (x, y, z) => dim._get(x, y, z).type.id;
+  const scan = (box) => {
+    const m = {};
+    let outside = 0;
+    let leak = 0;
+    for (const [k, p] of dim.blocks) {
+      const [x, y, z] = k.split(",").map(Number);
+      m[p.type.id] = (m[p.type.id] ?? 0) + 1;
+      if (box && (x < box[0] || x > box[1] || z < box[2] || z > box[3] || y < box[4] || y > box[5])) outside++;
+      if (p.type.id === "minecraft:water") for (const [ox, oy, oz] of [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, -1, 0]]) if (id(x + ox, y + oy, z + oz) === "minecraft:air") leak++;
+    }
+    return { L: (s) => m["minecraft:" + s] ?? 0, outside, leak };
+  };
+  dim.blocks.clear();
+  ses.pathPoints = [];
+  tidePools(ses, { width: 12, side: "right" });
+  check(player.messages.at(-1).includes("Pfad"), "Gezeitentümpel: ohne Punkte kommt ein Hinweis");
+  // Uferlinie entlang x, Meer bei z > 0 (rechts), Meeresspiegel y = 64
+  ses.pathPoints = [{ x: -20, y: 65, z: 0 }, { x: 20, y: 65, z: 0 }];
+  const oldRandom = Math.random;
+  let tseed = 2024;
+  Math.random = () => ((tseed = (tseed * 16807) % 2147483647) / 2147483647);
+  await roundTrip("Gezeitentümpel", () => tidePools(ses, { width: 12, side: "right" }));
+  tidePools(ses, { width: 12, side: "right" });
+  await drain();
+  Math.random = oldRandom;
+  let r = scan();
+  const rk = (b) => /stone|andesite|diorite|cobblestone/.test(b);
+  let pools = 0;
+  let plate = 0;
+  for (let x = -15; x <= 15; x++)
+    for (let z = 2; z <= 8; z++) {
+      if (id(x, 64, z) === "minecraft:water" && id(x, 65, z) === "minecraft:air") pools++;
+      if (rk(id(x, 65, z))) plate++;
+    }
+  check(rk(id(0, 65, -3)) && id(0, 65, -5) === "minecraft:grass_block" && plate > 80 && pools > 10, "Gezeitentümpel: felsiges Ufer und Felsplatten mit Tümpeln (" + plate + "/" + pools + ")");
+  check([-1, 0, 1].some((x) => id(x, 64, 12) === "minecraft:water") && (id(0, 61, 16) === "minecraft:water" || rk(id(0, 61, 16))) && r.leak === 0, "Gezeitentümpel: Meer draußen tiefer, dicht (" + r.leak + ")");
+  check(r.L("seagrass") > 5 && r.L("tube_coral") + r.L("brain_coral") + r.L("bubble_coral") + r.L("fire_coral") + r.L("horn_coral") + r.L("tube_coral_fan") + r.L("brain_coral_fan") + r.L("bubble_coral_fan") + r.L("fire_coral_fan") + r.L("horn_coral_fan") > 2, "Gezeitentümpel: Seegras und Korallen in den Tümpeln");
+  await undo();
+  ses.pathPoints = [];
+  dim.blocks.clear();
+  // Bergwald an einem Hang: Boden steigt nach -x an (x = 0: y = 73, x = 39: y = 64)
+  const dirt = BP.resolve("minecraft:dirt");
+  const grass = BP.resolve("minecraft:grass_block");
+  for (let x = 0; x <= 39; x++) {
+    const top = 64 + Math.floor((39 - x) / 4);
+    for (let z = 0; z <= 39; z++) for (let y = 64; y <= top; y++) dim._set(x, y, z, y === top ? grass : dirt);
+  }
+  let seed = 4711;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  ses.sel = boxSel(dim.id, { x: 0, y: 56, z: 0 }, { x: 10, y: 95, z: 10 });
+  ops.opMountainForest(ses, { density: 12, clearings: 3, brook: true }, rnd);
+  check(player.messages.at(-1).includes("klein"), "Bergwald: zu kleine Auswahl wird abgelehnt");
+  ses.sel = boxSel(dim.id, { x: 0, y: 56, z: 0 }, { x: 39, y: 95, z: 39 });
+  await roundTrip("Bergwald", () => ops.opMountainForest(ses, { density: 12, clearings: 3, brook: true }, rnd));
+  ops.opMountainForest(ses, { density: 12, clearings: 3, brook: true }, rnd);
+  await drain();
+  r = scan([0, 39, 0, 39, 56, 95]);
+  check(r.L("spruce_log") > 120 && r.L("spruce_leaves") > 300 && r.L("podzol") > 100 && r.L("fern") > 50, "Bergwald: dichter Fichtenwald auf Podsol mit Farn (" + r.L("spruce_log") + ")");
+  check(r.L("water") > 15 && r.L("moss_carpet") > 10 && r.L("cornflower") + r.L("azure_bluet") + r.L("oxeye_daisy") + r.L("lily_of_the_valley") > 5 && r.outside === 0, "Bergwald: Bach, umgestürzte Stämme mit Moos, Lichtungen mit Blumen, nur in der Auswahl (" + r.L("water") + ")");
+  await undo();
+  ses.sel = undefined;
+  dim.blocks.clear();
+}
+
 console.log("Eishöhle & Blumenfelder");
 {
   dim.blocks.clear();

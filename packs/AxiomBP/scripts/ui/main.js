@@ -618,6 +618,21 @@ export async function selectionMenu(ses) {
       },
     },
     {
+      text: "Bergwald mit Lichtungen und Bachlauf",
+      run: async () => {
+        const c = ses.s.mountainForest;
+        const r = await new Modal("Bergwald")
+          .slider("density", "Walddichte", 2, 30, 1, c.density)
+          .slider("clearings", "Lichtungen", 0, 6, 1, c.clearings)
+          .toggle("brook", "Bach anlegen", c.brook)
+          .show(p);
+        if (!r) return;
+        Object.assign(c, r);
+        markDirty(ses);
+        ops.opMountainForest(ses, c);
+      },
+    },
+    {
       text: "Lavafeld erzeugen",
       run: async () => {
         const c = ses.s.lavaField;

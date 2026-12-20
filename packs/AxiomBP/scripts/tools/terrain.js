@@ -1580,6 +1580,94 @@ export function waterfallGorge(ses, o) {
   });
 }
 
+/**
+ * Felsenküste mit Gezeitentümpeln entlang der Pfad-Punkte (die Punkte sind die Uferlinie): an Land steigt ein
+ * felsiges Ufer an, am Wasser liegen flache Felsplatten knapp über dem Meer. In die Platten sind Gezeitentümpel
+ * eingelassen – kleine, zwei Blöcke tiefe Becken mit Sandgrund, Seegras, Korallen, Korallenfächern und Seegurken.
+ * Draußen fällt der Meeresgrund ab, dort liegen einzelne Felsen. Breite und Seite des Meeres einstellbar.
+ * @param {import("../core/state.js").Session} ses
+ * @param {{width:number, side:string}} o width = Breite der Felsplatten bis zum tiefen Wasser, side = Meerseite in Laufrichtung
+ */
+export function tidePools(ses, o) {
+  if (ses.pathPoints.length < 2) return err(ses.player, "Erst mit dem Pfad-Werkzeug mindestens 2 Punkte entlang der Uferlinie setzen.");
+  const samples = samplePath(ses.pathPoints, true);
+  const W = Math.max(6, Math.min(24, o.width));
+  const sign = o.side === "left" ? -1 : 1;
+  const sea = Math.round(samples.reduce((a, p) => a + p.y, 0) / samples.length) - 1;
+  const seed = Math.floor(Math.random() * 100000);
+  const KINDS = ["tube", "brain", "bubble", "fire", "horn"];
+  const LAND = 6;
+  runEdit(ses.player, { label: "Gezeitentümpel", symmetry: true }, function* (es) {
+    /** @type {Map<string, {d:number, i:number}>} */
+    const cols = new Map();
+    const reach = W + 4;
+    for (let i = 0; i < samples.length; i++) {
+      const s = samples[i];
+      const R = Math.ceil(reach);
+      for (let dx = -R; dx <= R; dx++)
+        for (let dz = -R; dz <= R; dz++) {
+          const x = Math.round(s.x + dx);
+          const z = Math.round(s.z + dz);
+          const d = Math.hypot(x - s.x, z - s.z);
+          if (d > reach) continue;
+          const k = x + "," + z;
+          const old = cols.get(k);
+          if (!old || d < old.d) cols.set(k, { d, i });
+        }
+    }
+    yield;
+    const A = air();
+    const Wt = permOf("minecraft:water");
+    const rock = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) => permOf(hash01(x, y, z) < 0.25 ? "minecraft:andesite" : hash01(z, y, x) < 0.15 ? "minecraft:diorite" : hash01(y, x, z) < 0.1 ? "minecraft:mossy_cobblestone" : "minecraft:stone");
+    let n = 0;
+    for (const [k, c] of cols) {
+      const [x, z] = k.split(",").map(Number);
+      const a = samples[Math.max(0, c.i - 1)];
+      const b = samples[Math.min(samples.length - 1, c.i + 1)];
+      const tl = Math.hypot(b.x - a.x, b.z - a.z) || 1;
+      const u = ((b.x - a.x) * (z - samples[c.i].z) - (b.z - a.z) * (x - samples[c.i].x)) / tl;
+      const s = u * sign; // > 0 Meer, < 0 Land
+      if (s < -LAND) continue;
+      const g = groundY(es, x, z, sea + 24, 48) ?? sea;
+      if (s < 0) {
+        // felsiges Ufer, steigt landeinwärts an
+        const top = Math.max(sea + 1, Math.min(g, sea + 2 + Math.floor(-s / 1.5)));
+        for (let y = sea - 4; y <= top; y++) es.set(x, y, z, y === top && -s > 3.5 ? permOf("minecraft:grass_block") : rock(x, y, z));
+        for (let y = top + 1; y <= Math.max(g, top) + 2; y++) es.set(x, y, z, A);
+        continue;
+      }
+      for (let y = sea + 1; y <= Math.max(g, sea + 1) + 2; y++) es.set(x, y, z, A);
+      if (s <= W * 0.7) {
+        // Felsplatte mit Gezeitentümpeln
+        const pool = fbm(x / 3.5 + seed, 0.4, z / 3.5, 1) > 0.25 && s > 1;
+        for (let y = sea - 4; y <= sea + 1; y++) es.set(x, y, z, rock(x, y, z));
+        if (pool) {
+          es.set(x, sea + 1, z, A);
+          es.set(x, sea, z, Wt);
+          es.set(x, sea - 1, z, Wt);
+          es.set(x, sea - 2, z, permOf(hash01(x, z, seed) < 0.6 ? "minecraft:sand" : "minecraft:gravel"));
+          const r = hash01(z, x, seed + 1);
+          const kind = KINDS[Math.floor(hash01(x, z, seed + 2) * KINDS.length)];
+          if (r < 0.3) es.set(x, sea - 1, z, permOf("minecraft:seagrass"));
+          else if (r < 0.45) es.set(x, sea - 1, z, permOf(`minecraft:${kind}_coral`));
+          else if (r < 0.55) es.set(x, sea - 1, z, permOf(`minecraft:${kind}_coral_fan`));
+          else if (r < 0.6) es.set(x, sea - 1, z, permOf("minecraft:sea_pickle"));
+          else if (r < 0.68) es.set(x, sea - 2, z, permOf(`minecraft:${kind}_coral_block`));
+        } else if (hash01(x, z, seed + 3) < 0.05) es.set(x, sea + 1, z, permOf("minecraft:mossy_cobblestone"));
+      } else {
+        // Meer, nach außen tiefer
+        const depth = Math.min(4, 1 + Math.floor((s - W * 0.7) / 2));
+        for (let y = sea - depth + 1; y <= sea; y++) es.set(x, y, z, Wt);
+        es.set(x, sea - depth, z, permOf(hash01(x, z, seed + 4) < 0.5 ? "minecraft:sand" : "minecraft:gravel"));
+        for (let y = sea - 5; y < sea - depth; y++) es.set(x, y, z, rock(x, y, z));
+        if (hash01(z, x, seed + 5) < 0.04) for (let y = sea - depth + 1; y <= sea + 1; y++) es.set(x, y, z, rock(x, y, z)); // Felsen im Wasser
+        else if (hash01(z, x, seed + 6) < 0.2) es.set(x, sea - depth + 1, z, permOf("minecraft:seagrass"));
+      }
+      if (++n % 64 === 0) yield;
+    }
+  });
+}
+
 const TRAILS = /** @type {Record<string, [string, number][]>} */ ({
   dirt: [
     ["minecraft:grass_path", 0.7],

@@ -875,6 +875,30 @@ export const pathTool = {
         },
       },
       {
+        text: "Felsenküste mit Gezeitentümpeln (Punkte = Uferlinie)",
+        run: async () => {
+          if (ses.pathPoints.length < 2) return err(ses.player, "Mindestens 2 Punkte setzen.");
+          const c = ses.s.tidePools;
+          const r = await new Modal("Gezeitentümpel")
+            .slider("width", "Breite der Felsplatten", 6, 24, 1, c.width)
+            .dropdown(
+              "side",
+              "Meer liegt (in Laufrichtung)",
+              [
+                ["right", "Rechts"],
+                ["left", "Links"],
+              ],
+              c.side,
+            )
+            .show(ses.player);
+          if (!r) return;
+          Object.assign(c, r);
+          markDirty(ses);
+          const { tidePools } = await import("./terrain.js");
+          tidePools(ses, c);
+        },
+      },
+      {
         text: "Vulkanische Spalte mit Lava entlang der Punkte",
         run: async () => {
           if (ses.pathPoints.length < 2) return err(ses.player, "Mindestens 2 Punkte setzen.");
