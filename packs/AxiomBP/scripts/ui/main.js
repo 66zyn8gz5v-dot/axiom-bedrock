@@ -633,6 +633,35 @@ export async function selectionMenu(ses) {
       },
     },
     {
+      text: "Teichlandschaft mit Seerosen und Steg",
+      run: async () => {
+        const c = ses.s.ponds;
+        const r = await new Modal("Teichlandschaft")
+          .slider("ponds", "Anzahl Teiche", 1, 6, 1, c.ponds)
+          .slider("reeds", "Schilf am Ufer (%)", 0, 80, 5, c.reeds)
+          .show(p);
+        if (!r) return;
+        Object.assign(c, r);
+        markDirty(ses);
+        ops.opPondLandscape(ses, c);
+      },
+    },
+    {
+      text: "Hochplateau mit Schluchtrand (Blickrichtung = Abbruch)",
+      run: async () => {
+        const c = ses.s.plateauRim;
+        const r = await new Modal("Hochplateau")
+          .slider("height", "Höhe der Felswand", 6, 30, 1, c.height)
+          .slider("needles", "Felsnadeln", 0, 12, 1, c.needles)
+          .show(p);
+        if (!r) return;
+        Object.assign(c, r);
+        markDirty(ses);
+        const d = p.getViewDirection();
+        ops.opPlateauRim(ses, c, { x: d.x, z: d.z });
+      },
+    },
+    {
       text: "Lavafeld erzeugen",
       run: async () => {
         const c = ses.s.lavaField;

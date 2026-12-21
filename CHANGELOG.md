@@ -1,5 +1,15 @@
 # Änderungen
 
+## 0.163.0 – 21.12.2026 (nächtlicher Ausbau: Terraform)
+- **Teichlandschaft mit Seerosen und Steg:** neu unter Auswahl bearbeiten – mehrere runde Teiche, durch schmale Gräben
+  verbunden, liegen auf gleicher Wasserhöhe in einer Wiese. Sie werden zur Mitte tiefer (Schlamm- und Tongrund), auf
+  dem Wasser schwimmen Seerosen, am Ufer steht ein Schilfgürtel, und in den größten Teich führt ein Holzsteg auf
+  Pfählen. Anzahl Teiche und Schilf einstellbar
+- **Hochplateau mit Schluchtrand:** neu unter Auswahl bearbeiten – auf deiner Seite der Auswahl entsteht eine flache
+  Hochebene aus geschichtetem Fels mit Gras, die in Blickrichtung an einer unregelmäßigen Kante senkrecht abbricht.
+  Unten liegt eine Ebene mit Geröllhalden am Wandfuß, davor ragen Felsnadeln mit Moosköpfen auf. Wandhöhe und Anzahl
+  Felsnadeln einstellbar
+
 ## 0.162.0 – 21.12.2026 (nächtlicher Ausbau: Formen)
 - **Römisches Kastell:** neue Form – auf den Boden zielen, in Blickrichtung entsteht ein rechteckiges Lager. Die
   Mauer aus Muster 1 (Stein oder z.B. Stämme als Palisade) hat Wehrgang, Zinnen, Ecktürme und an jeder Seite ein Tor

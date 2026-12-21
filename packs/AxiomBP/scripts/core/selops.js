@@ -4161,6 +4161,219 @@ export function opMountainForest(ses, o, rand = Math.random) {
 }
 
 /**
+ * Teichlandschaft mit Seerosen und Steg in der Auswahl: mehrere runde Teiche, durch schmale Gräben zu einer Kette
+ * verbunden, liegen auf gleicher Wasserhöhe in einer flachen Wiese. Zur Mitte werden sie tiefer (Schlamm- und
+ * Tongrund), auf dem Wasser schwimmen Seerosen, am Ufer steht ein Schilfgürtel. In den größten Teich führt ein Holzsteg
+ * auf Pfählen. Anzahl der Teiche und Schilfdichte einstellbar.
+ * @param {import("./state.js").Session} ses
+ * @param {{ponds:number, reeds:number}} o ponds = Anzahl Teiche, reeds = Schilf in %
+ * @param {() => number} [rand]
+ */
+export function opPondLandscape(ses, o, rand = Math.random) {
+  const sel = need(ses);
+  if (!sel) return;
+  const { min, max } = sel;
+  const sx = max.x - min.x + 1;
+  const sz = max.z - min.z + 1;
+  if (Math.min(sx, sz) < 16) return err(ses.player, "Die Auswahl ist zu klein – mindestens 16 × 16 Blöcke.");
+  const nP = Math.max(1, Math.min(6, Math.round(o.ponds)));
+  const reedPct = Math.max(0, Math.min(80, o.reeds));
+  /** @type {Map<string, BlockPermutation>} */
+  const cache = new Map();
+  const P = (/** @type {string} */ id) => {
+    let p = cache.get(id);
+    if (!p) cache.set(id, (p = BlockPermutation.resolve(id)));
+    return p;
+  };
+  const A = air();
+  const seed = Math.floor(rand() * 100000);
+  // Teiche entlang einer Kette über die längere Seite
+  const alongX = sx >= sz;
+  /** @type {{x:number, z:number, r:number}[]} */
+  const ponds = [];
+  for (let i = 0; i < nP; i++) {
+    const r = Math.max(2.5, Math.min(6, Math.min(sx, sz) / 2 - 5)) * (0.7 + rand() * 0.3);
+    const t = (i + 0.5) / nP;
+    const m = r + 4;
+    const ax = alongX ? min.x + m + t * (sx - 2 * m) : min.x + m + rand() * (sx - 2 * m);
+    const az = alongX ? min.z + m + rand() * (sz - 2 * m) : min.z + m + t * (sz - 2 * m);
+    ponds.push({ x: ax, z: az, r });
+  }
+  /** Abstand eines Punktes zur Strecke a–b @param {number} x @param {number} z @param {{x:number,z:number}} a @param {{x:number,z:number}} b */
+  const segDist = (x, z, a, b) => {
+    const dx = b.x - a.x;
+    const dz = b.z - a.z;
+    const l2 = dx * dx + dz * dz || 1;
+    const t = Math.max(0, Math.min(1, ((x - a.x) * dx + (z - a.z) * dz) / l2));
+    return Math.hypot(x - a.x - t * dx, z - a.z - t * dz);
+  };
+  /** < 0 im Wasser, Wert = Abstand zum Ufer @param {number} x @param {number} z */
+  const field = (x, z) => {
+    let f = Infinity;
+    for (const p of ponds) f = Math.min(f, Math.hypot(x - p.x, z - p.z) + (hashCell(x, z, seed) - 0.5) * 0.8 - p.r);
+    for (let i = 1; i < ponds.length; i++) f = Math.min(f, segDist(x, z, ponds[i - 1], ponds[i]) - 1.2);
+    return f;
+  };
+  runEdit(ses.player, { label: "Teichlandschaft", region: { min, max } }, function* (es) {
+    /** @type {number[]} */
+    const gs = [];
+    /** @type {Map<string, number>} */
+    const G = new Map();
+    for (let x = min.x; x <= max.x; x++)
+      for (let z = min.z; z <= max.z; z++) {
+        const g = groundY(es, x, z, max.y, max.y - min.y);
+        if (g === null) continue;
+        G.set(x + "," + z, g);
+        gs.push(g);
+      }
+    if (!gs.length) return;
+    gs.sort((a, b) => a - b);
+    const wl = Math.max(min.y + 5, Math.min(max.y - 4, gs[gs.length >> 1]));
+    let n = 0;
+    for (const [k, g] of G) {
+      const [x, z] = k.split(",").map(Number);
+      const f = field(x, z);
+      if (f > 3.5) continue;
+      for (let y = Math.min(g, wl - 4) + 1; y <= Math.max(g, wl + 1) + 2; y++) {
+        if (y > max.y) break;
+        let b = A;
+        if (f <= 0) {
+          const depth = 1 + Math.round(2 * Math.min(1, -f / 2.5));
+          if (y < wl - depth) b = P("minecraft:dirt");
+          else if (y === wl - depth) b = P(hashCell(x, z, seed + 1) < 0.6 ? "minecraft:mud" : "minecraft:clay");
+          else if (y <= wl) b = P("minecraft:water");
+        } else if (y < wl + 1) b = P("minecraft:dirt");
+        else if (y === wl + 1) b = P(f < 1.2 && hashCell(x, z, seed + 2) < 0.3 ? "minecraft:mud" : "minecraft:grass_block");
+        es.set(x, y, z, b);
+      }
+      if (f <= 0 && f < -0.8 && hashCell(z, x, seed + 3) < 0.12) es.set(x, wl + 1, z, P("minecraft:waterlily"));
+      else if (f > 0 && f < 1.6 && rand() * 100 < reedPct) {
+        const h = 1 + Math.floor(hashCell(x, z, seed + 4) * 3);
+        for (let y = wl + 2; y < wl + 2 + h && y <= max.y; y++) es.set(x, y, z, P("minecraft:reeds"));
+      } else if (f > 0 && rand() < 0.3 && wl + 2 <= max.y) es.set(x, wl + 2, z, P(rand() < 0.85 ? "minecraft:short_grass" : "minecraft:blue_orchid"));
+      if (++n % 256 === 0) yield;
+    }
+    yield;
+    // Holzsteg in den größten Teich (von der Seite zum Rand der Auswahl hin)
+    const big = ponds.reduce((a, b) => (b.r > a.r ? b : a));
+    const dir = alongX ? { x: 0, z: big.z - min.z < max.z - big.z ? -1 : 1 } : { x: big.x - min.x < max.x - big.x ? -1 : 1, z: 0 };
+    const cx = Math.round(big.x);
+    const cz = Math.round(big.z);
+    const len = Math.round(big.r) + 3;
+    for (let k = 1; k <= len; k++) {
+      const x = cx + dir.x * k;
+      const z = cz + dir.z * k;
+      for (const w of [0, 1]) {
+        const xx = x + (dir.x === 0 ? w : 0);
+        const zz = z + (dir.z === 0 ? w : 0);
+        if (!selContains(sel, xx, wl + 1, zz)) continue;
+        es.set(xx, wl + 1, zz, P("minecraft:spruce_planks"));
+        if (wl + 2 <= max.y) es.set(xx, wl + 2, zz, A);
+        if (k % 2 === 0 && field(xx, zz) <= 0) for (let y = wl - 3; y <= wl; y++) if (es.id(xx, y, zz) === "minecraft:water") es.set(xx, y, zz, P("minecraft:spruce_log"));
+      }
+    }
+  });
+}
+
+/**
+ * Hochplateau mit Schluchtrand in der Auswahl (Blickrichtung zählt): der vordere Teil der Auswahl (auf deiner Seite)
+ * wird zu einer flachen Hochebene aus geschichtetem Fels mit Gras, die in Blickrichtung an einer unregelmäßigen Kante
+ * senkrecht abbricht. Dahinter liegt tief unten eine Ebene mit Geröllhalden am Fuß der Wand, und davor ragen schlanke
+ * Felsnadeln mit grünen Kuppen auf. Höhe und Anzahl der Felsnadeln einstellbar.
+ * @param {import("./state.js").Session} ses
+ * @param {{height:number, needles:number}} o
+ * @param {{x:number, z:number}} view Blickrichtung
+ * @param {() => number} [rand]
+ */
+export function opPlateauRim(ses, o, view, rand = Math.random) {
+  const sel = need(ses);
+  if (!sel) return;
+  const { min, max } = sel;
+  const sx = max.x - min.x + 1;
+  const sz = max.z - min.z + 1;
+  if (Math.min(sx, sz) < 16) return err(ses.player, "Die Auswahl ist zu klein – mindestens 16 × 16 Blöcke.");
+  const d = Math.abs(view.x) >= Math.abs(view.z) ? { x: Math.sign(view.x) || 1, z: 0 } : { x: 0, z: Math.sign(view.z) || 1 };
+  /** @type {Map<string, BlockPermutation>} */
+  const cache = new Map();
+  const P = (/** @type {string} */ id) => {
+    let p = cache.get(id);
+    if (!p) cache.set(id, (p = BlockPermutation.resolve(id)));
+    return p;
+  };
+  const A = air();
+  const seed = Math.floor(rand() * 100000);
+  const len = d.x ? sx : sz;
+  // Lage entlang der Blickrichtung (0 = deine Seite)
+  const along = (/** @type {number} */ x, /** @type {number} */ z) => (d.x > 0 ? x - min.x : d.x < 0 ? max.x - x : d.z > 0 ? z - min.z : max.z - z);
+  const across = (/** @type {number} */ x, /** @type {number} */ z) => (d.x ? z : x);
+  const rimAt = (/** @type {number} */ c) => Math.round(len * 0.5 + fbm(c / 6 + seed, 0.5, 1.3, 2) * 4);
+  const BANDS = ["minecraft:stone", "minecraft:andesite", "minecraft:stone", "minecraft:tuff", "minecraft:stone", "minecraft:granite"];
+  const band = (/** @type {number} */ y) => P(BANDS[((Math.floor(y / 2) % BANDS.length) + BANDS.length) % BANDS.length]);
+  runEdit(ses.player, { label: "Hochplateau", region: { min, max } }, function* (es) {
+    /** @type {Map<string, number>} */
+    const G = new Map();
+    let low = Infinity;
+    let high = -Infinity;
+    for (let x = min.x; x <= max.x; x++)
+      for (let z = min.z; z <= max.z; z++) {
+        const g = groundY(es, x, z, max.y, max.y - min.y);
+        if (g === null) continue;
+        G.set(x + "," + z, g);
+        low = Math.min(low, g);
+        high = Math.max(high, g);
+      }
+    if (!G.size) return;
+    const base = Math.max(min.y + 2, low);
+    const top = Math.min(max.y - 3, Math.max(high, base) + Math.max(6, Math.min(30, Math.round(o.height))));
+    let n = 0;
+    for (const [k, g] of G) {
+      const [x, z] = k.split(",").map(Number);
+      const t = along(x, z);
+      const rim = rimAt(across(x, z));
+      if (t < rim) {
+        // Hochebene
+        for (let y = Math.min(g, base) + 1; y <= top; y++) es.set(x, y, z, y === top ? P("minecraft:grass_block") : band(y));
+        for (let y = top + 1; y <= Math.min(max.y, top + 2); y++) es.set(x, y, z, A);
+        const r = hashCell(x, z, seed);
+        if (r < 0.2 && top + 1 <= max.y) es.set(x, top + 1, z, P(r < 0.04 ? "minecraft:dandelion" : "minecraft:short_grass"));
+      } else {
+        // Ebene unten mit Geröllhalde am Wandfuß
+        for (let y = base + 1; y <= Math.min(max.y, Math.max(g, base) + 2); y++) es.set(x, y, z, A);
+        const dist = t - rim;
+        const scree = Math.max(0, Math.round(3 - dist * 0.8 + (hashCell(x, z, seed + 1) - 0.5) * 1.5));
+        es.set(x, base, z, P(dist < 4 ? "minecraft:gravel" : "minecraft:grass_block"));
+        for (let y = 1; y <= scree; y++) es.set(x, base + y, z, P(hashCell(x, y, z + seed) < 0.6 ? "minecraft:gravel" : "minecraft:cobblestone"));
+        if (!scree && dist >= 4 && hashCell(z, x, seed + 2) < 0.2) es.set(x, base + 1, z, P("minecraft:short_grass"));
+      }
+      if (++n % 256 === 0) yield;
+    }
+    yield;
+    // Felsnadeln vor der Wand
+    const want = Math.max(0, Math.min(12, Math.round(o.needles)));
+    /** @type {[number, number][]} */
+    const placed = [];
+    const keys = [...G.keys()];
+    for (let tries = 0; placed.length < want && tries < want * 40; tries++) {
+      const [x, z] = keys[Math.floor(rand() * keys.length)].split(",").map(Number);
+      const dist = along(x, z) - rimAt(across(x, z));
+      if (dist < 4 || x < min.x + 2 || x > max.x - 2 || z < min.z + 2 || z > max.z - 2) continue;
+      if (placed.some(([px, pz]) => Math.hypot(px - x, pz - z) < 5)) continue;
+      const H = Math.round((top - base) * (0.5 + rand() * 0.4));
+      const r0 = 1.2 + rand() * 0.8;
+      for (let h = 1; h <= H; h++) {
+        const r = r0 * (1 - 0.45 * (h / H));
+        for (let dx = -2; dx <= 2; dx++)
+          for (let dz = -2; dz <= 2; dz++) {
+            if (Math.hypot(dx, dz) > r + 0.3) continue;
+            es.set(x + dx, base + h, z + dz, h === H ? P("minecraft:moss_block") : band(base + h));
+          }
+      }
+      placed.push([x, z]);
+    }
+  });
+}
+
+/**
  * Lavafeld in der Auswahl: ein erkaltetes, buckliges Lavafeld aus Basalt, Schwarzstein und glattem Basalt, durchzogen
  * von glühenden Rissen aus Magma in einem Vieleck-Muster, dazu kleine Lavatümpel. Die Auswahl wird neu gefüllt.
  * @param {import("./state.js").Session} ses

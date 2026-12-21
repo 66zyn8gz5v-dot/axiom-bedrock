@@ -129,6 +129,8 @@ export function defaultSettings() {
     calderaLake: { rim: 6, cone: 6 },
     beeMeadow: { bands: 4, trees: 5, walls: true },
     mountainForest: { density: 12, clearings: 3, brook: true },
+    ponds: { ponds: 3, reeds: 35 },
+    plateauRim: { height: 12, needles: 4 },
     landscape: { scale: 32, relief: 80, sea: 30, octaves: 4 },
     paste: { air: true, rotation: 0, mirror: "None", entities: false, offsetY: 0 },
     bulldozer: { radius: 0 },

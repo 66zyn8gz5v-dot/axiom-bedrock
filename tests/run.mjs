@@ -3066,6 +3066,51 @@ console.log("Gezeitentümpel & Bergwald");
   dim.blocks.clear();
 }
 
+console.log("Teichlandschaft & Hochplateau");
+{
+  dim.blocks.clear();
+  let seed = 8080;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const id = (x, y, z) => dim._get(x, y, z).type.id;
+  const scan = (box) => {
+    const m = {};
+    let outside = 0;
+    let leak = 0;
+    for (const [k, p] of dim.blocks) {
+      const [x, y, z] = k.split(",").map(Number);
+      m[p.type.id] = (m[p.type.id] ?? 0) + 1;
+      if (x < box[0] || x > box[1] || z < box[2] || z > box[3] || y < box[4] || y > box[5]) outside++;
+      if (p.type.id === "minecraft:water") for (const [ox, oy, oz] of [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, -1, 0]]) if (id(x + ox, y + oy, z + oz) === "minecraft:air") leak++;
+    }
+    return { L: (s) => m["minecraft:" + s] ?? 0, outside, leak };
+  };
+  ses.sel = boxSel(dim.id, { x: 0, y: 56, z: 0 }, { x: 10, y: 80, z: 10 });
+  ops.opPondLandscape(ses, { ponds: 3, reeds: 35 }, rnd);
+  check(player.messages.at(-1).includes("klein"), "Teichlandschaft: zu kleine Auswahl wird abgelehnt");
+  ses.sel = boxSel(dim.id, { x: 0, y: 56, z: 0 }, { x: 47, y: 80, z: 23 });
+  await roundTrip("Teichlandschaft", () => ops.opPondLandscape(ses, { ponds: 3, reeds: 35 }, rnd));
+  ops.opPondLandscape(ses, { ponds: 3, reeds: 35 }, rnd);
+  await drain();
+  let r = scan([0, 47, 0, 23, 56, 80]);
+  check(r.L("water") > 80 && r.leak === 0 && r.L("mud") + r.L("clay") > 20 && r.outside === 0, "Teichlandschaft: verbundene Teiche mit Schlammgrund, dicht, nur in der Auswahl (" + r.L("water") + "/" + r.leak + ")");
+  check(r.L("waterlily") > 3 && r.L("reeds") > 5 && r.L("spruce_planks") >= 6 && r.L("spruce_log") >= 1, "Teichlandschaft: Seerosen, Schilfgürtel und Holzsteg auf Pfählen");
+  await undo();
+  dim.blocks.clear();
+  // Hochplateau: Blick nach +z, Abbruch etwa bei z = 16, Hochebene auf y = 76
+  ses.sel = boxSel(dim.id, { x: 0, y: 56, z: 0 }, { x: 31, y: 90, z: 31 });
+  await roundTrip("Hochplateau", () => ops.opPlateauRim(ses, { height: 12, needles: 4 }, { x: 0, z: 1 }, rnd));
+  ops.opPlateauRim(ses, { height: 12, needles: 4 }, { x: 0, z: 1 }, rnd);
+  await drain();
+  r = scan([0, 31, 0, 31, 56, 90]);
+  let needle = 0;
+  for (let x = 0; x <= 31; x++) for (let z = 22; z <= 31; z++) if (id(x, 70, z) !== "minecraft:air") needle++;
+  check(id(16, 76, 3) === "minecraft:grass_block" && id(16, 70, 3) !== "minecraft:air" && id(16, 77, 3) !== "minecraft:grass_block", "Hochplateau: flache Hochebene aus geschichtetem Fels");
+  check(r.L("gravel") > 20 && needle >= 4 && r.L("moss_block") >= 3 && r.outside === 0, "Hochplateau: Geröll am Wandfuß, Felsnadeln davor, nur in der Auswahl (" + needle + ")");
+  await undo();
+  ses.sel = undefined;
+  dim.blocks.clear();
+}
+
 console.log("Eishöhle & Blumenfelder");
 {
   dim.blocks.clear();

@@ -207,8 +207,10 @@ Zwei Ausbau-Runden pro Nacht: 23 Uhr Terraform, 0 Uhr Formen. Die Punkte werden 
 - [x] **Blumenwiese am Hang mit Bienenstöcken** (v0.159): Blumenstreifen nach Höhenlage, Trockenmauern, Bienennester
 - [x] **Felsenküste mit Gezeitentümpeln** (v0.161): Felsplatten mit Tümpeln voller Seegras und Korallen, felsiges Ufer
 - [x] **Bergwald mit Lichtungen und Bachlauf** (v0.161): Fichtenwald, Lichtungen mit Blumen, umgestürzte Stämme, Bach
-- [ ] **Teichlandschaft mit Seerosen und Steg**: Auswahl mit mehreren verbundenen Teichen, Schilfgürtel, Seerosen und einem Holzsteg
-- [ ] **Hochplateau mit Schluchtrand**: Auswahl, die zu einer Ebene mit plötzlich abbrechendem Rand und Felsnadeln davor wird
+- [x] **Teichlandschaft mit Seerosen und Steg** (v0.163): verbundene Teiche, Seerosen, Schilfgürtel, Holzsteg auf Pfählen
+- [x] **Hochplateau mit Schluchtrand** (v0.163): Hochebene mit senkrechtem Abbruch, Geröllhalden und Felsnadeln
+- [ ] **Bachmündung mit Sandbank am See**: Pfad-Punkte als Bach, der in einen See mündet und dort einen Schwemmfächer mit Sandbänken bildet
+- [ ] **Steppe mit Erdhügeln und Felsen**: Auswahl mit trockenem Gras, kleinen Hügeln, verstreuten Felsbrocken und einzelnen Büschen
 
 ### Formen (Figuren) vertiefen
 - [x] **Vorschau vor dem Setzen** (v0.20): Partikel-Umriss der Form am Blickziel, erst der nächste Klick setzt sie
