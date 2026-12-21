@@ -6714,6 +6714,51 @@ console.log("Römisches Kastell & Japanische Burg");
   dim.blocks.clear();
 }
 
+console.log("Fachwerk-Marktplatz & Ballspielplatz");
+{
+  dim.blocks.clear();
+  const oldView = player.view;
+  const oldP = ses.s.pattern;
+  const oldP2 = ses.s.pattern2;
+  player.view = { x: 0, y: 0, z: 1 };
+  ses.s.pattern = parsePattern("white_concrete");
+  ses.s.pattern2 = parsePattern("red_nether_bricks");
+  const id = (x, y, z) => dim._get(x, y, z).type.id;
+  const count = () => {
+    const m = {};
+    for (const p of dim.blocks.values()) m[p.type.id] = (m[p.type.id] ?? 0) + 1;
+    return (s) => m["minecraft:" + s] ?? 0;
+  };
+  // Marktplatz: Q = 12, Mitte bei z = 21; erstes Haus der nahen Seite bei x = -2 … -6, z = 3 … 8
+  Object.assign(ses.s.shape, { type: "timbersquare", rx: 12, ry: 4, rz: 4, anchor: "center" });
+  await roundTrip("Fachwerk-Marktplatz", () => use("axiom:shape", G));
+  await use("axiom:shape", G);
+  let L = count();
+  check(id(3, 65, 21) === "minecraft:stone_bricks" && id(1, 65, 21) === "minecraft:water" && id(0, 66, 21) === "minecraft:stone_bricks" && id(0, 68, 21) === "minecraft:lantern" && id(5, 64, 21) !== "minecraft:grass_block", "Fachwerk-Marktplatz: Pflaster und Brunnen");
+  check(id(-4, 65, 7) === "minecraft:air" && id(-3, 65, 7) === "minecraft:cobblestone" && id(-3, 66, 7) === "minecraft:glass_pane", "Fachwerk-Marktplatz: Erdgeschoss aus Bruchstein mit Tür und Fenstern");
+  check(id(-4, 68, 8) === "minecraft:dark_oak_planks" && id(-4, 69, 8) === "minecraft:dark_oak_log" && id(-5, 69, 8) === "minecraft:white_concrete" && id(-3, 70, 8) === "minecraft:glass_pane", "Fachwerk-Marktplatz: vorkragendes Obergeschoss mit Fachwerk");
+  check(L("red_nether_bricks") > 300 && L("dark_oak_log") > 60 && id(0, 66, 7) === "minecraft:air", "Fachwerk-Marktplatz: Häuser mit Steildach ringsum, Gasse in der Mitte (" + L("red_nether_bricks") + ")");
+  await undo();
+  dim.blocks.clear();
+  // Ballspielplatz: L = 12, Mitte z = 28, Tempel bei z = 5 und z = 51
+  ses.s.pattern = parsePattern("cut_sandstone");
+  ses.s.pattern2 = parsePattern("red_concrete");
+  Object.assign(ses.s.shape, { type: "ballcourt", rx: 4, ry: 4, rz: 12 });
+  await roundTrip("Ballspielplatz", () => use("axiom:shape", G));
+  await use("axiom:shape", G);
+  const C = "minecraft:cut_sandstone";
+  check(id(0, 64, 28) === "minecraft:smooth_sandstone" && id(4, 65, 28) === "minecraft:sandstone_stairs" && id(-4, 65, 28) === "minecraft:sandstone_stairs" && id(-6, 67, 28) === "minecraft:sandstone_stairs" && id(7, 69, 28) === C, "Ballspielplatz: Mittelgang mit schrägen Bänken und Mauern");
+  check(id(6, 68, 27) === "minecraft:chiseled_stone_bricks" && id(6, 69, 28) === "minecraft:air" && id(-6, 69, 28) === "minecraft:air" && id(-6, 70, 28) === "minecraft:chiseled_stone_bricks", "Ballspielplatz: Steinringe an beiden Mauern");
+  check(id(8, 64, 43) === "minecraft:smooth_sandstone" && id(10, 66, 43) === C && id(5, 66, 46) === C && id(0, 66, 46) === "minecraft:air", "Ballspielplatz: Querfelder mit niedriger Mauer");
+  check(id(3, 65, 51) === C && id(0, 69, 51) === "minecraft:air" && id(0, 69, 50) === "minecraft:air" && id(0, 72, 51) === "minecraft:red_concrete" && id(0, 65, 47) === "minecraft:sandstone_stairs" && id(0, 68, 50) === "minecraft:sandstone_stairs" && id(0, 72, 5) === "minecraft:red_concrete", "Ballspielplatz: Stufentempel mit Treppe und Schrein an beiden Enden");
+  await undo();
+  player.view = oldView;
+  ses.s.pattern = oldP;
+  ses.s.pattern2 = oldP2;
+  Object.assign(ses.s.shape, { type: "sphere", rx: 4, ry: 4, rz: 4 });
+  dim.blocks.clear();
+}
+
 console.log("Gespiegelte Kopie & Brücke");
 {
   dim.blocks.clear();

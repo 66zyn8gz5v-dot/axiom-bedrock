@@ -1,5 +1,15 @@
 # Änderungen
 
+## 0.164.0 – 22.12.2026 (nächtlicher Ausbau: Formen)
+- **Marktplatz mit Fachwerkhäusern:** neue Form – auf den Boden zielen, in Blickrichtung entsteht ein gepflasterter
+  Platz mit achteckigem Brunnen. Ringsum stehen schmale Giebelhäuser: Erdgeschoss aus Bruchstein mit Tür und Fenstern,
+  darüber ein oder zwei vorkragende Obergeschosse mit dunklem Fachwerk und Gefachen aus Muster 1, steiles Satteldach
+  aus Muster 2. In der Mitte jeder Seite führt eine Gasse hinaus. Radius X = halbe Platzgröße
+- **Aztekischer Ballspielplatz:** neue Form – ein langer Platz in I-Form: der Mittelgang hat schräge Bänke aus
+  Treppenstufen und senkrechte Mauern aus Muster 1 mit je einem Steinring, an den Enden liegen breite Querfelder mit
+  niedriger Mauer und dahinter je ein kleiner Stufentempel mit Treppe und Schrein (Dach aus Muster 2). Radius Z = halbe
+  Länge
+
 ## 0.163.0 – 21.12.2026 (nächtlicher Ausbau: Terraform)
 - **Teichlandschaft mit Seerosen und Steg:** neu unter Auswahl bearbeiten – mehrere runde Teiche, durch schmale Gräben
   verbunden, liegen auf gleicher Wasserhöhe in einer Wiese. Sie werden zur Mitte tiefer (Schlamm- und Tongrund), auf

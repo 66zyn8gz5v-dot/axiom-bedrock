@@ -332,8 +332,10 @@ Zwei Ausbau-Runden pro Nacht: 23 Uhr Terraform, 0 Uhr Formen. Die Punkte werden 
 - [x] **Baumhaus-Siedlung** (v0.160): fünf Bäume mit Plattformen, Hütte, Unterständen, Hängebrücken und Leitern
 - [x] **Römisches Kastell** (v0.162): Mauer mit Toren und Türmen, Graben, Lagerstraßen, Stabsgebäude, Kasernen
 - [x] **Japanische Burg (Tenshu)** (v0.162): geschwungener Steinsockel, gestufter Turm, vorstehende Dächer, Goldfiguren
-- [ ] **Mittelalterlicher Marktplatz mit Fachwerkhäusern**: Platz mit Brunnen, ringsum schmale Fachwerkhäuser mit Spitzgiebeln
-- [ ] **Aztekischer Ballspielplatz**: langer Platz in I-Form mit schrägen Seitenwänden, Steinringen und Tempelchen an den Enden
+- [x] **Mittelalterlicher Marktplatz mit Fachwerkhäusern** (v0.164): Pflaster, Brunnen, Giebelhäuser mit Fachwerk ringsum
+- [x] **Aztekischer Ballspielplatz** (v0.164): I-förmiger Platz, schräge Bänke, Steinringe, Stufentempel an den Enden
+- [ ] **Wikinger-Langhaus mit Hafen**: langes Haus mit gebogenem Dach und Drachenköpfen, Steg mit Drachenboot
+- [ ] **Griechisches Amphitheater am Hang**: halbrunde Sitzstufen, runde Bühne und Bühnenhaus mit Säulen
 - [x] **Treppenturm mit Außentreppe** (v0.86): runder Turm, um den außen eine Treppe nach oben läuft
 
 ### Sonstiges
