@@ -1,5 +1,15 @@
 # Änderungen
 
+## 0.166.0 – 23.12.2026 (nächtlicher Ausbau: Formen)
+- **Wikinger-Langhaus mit Hafen:** neue Form – quer vor dir steht ein langes, leicht bauchiges Haus mit Wänden aus
+  Muster 1, steilem Satteldach aus Muster 2, das an den Enden höher steht, gekreuzten Drachenköpfen auf den Giebeln,
+  Feuerstellen und Bänken. Dahinter liegt eine Bucht mit Kiesstrand, ein Steg auf Pfählen und ein Drachenboot mit
+  Schilden, Mast und gestreiftem Segel. Radius X = halbe Hauslänge, Radius Z = Länge der Bucht
+- **Griechisches Theater am Hang:** neue Form – in Blickrichtung liegt eine runde Orchestra mit Altar, um die sich ein
+  mehr als halbrunder Zuschauerraum aus ansteigenden Sitzstufen mit Aufgängen und einem Umgang legt. Auf deiner Seite
+  steht das Bühnenhaus aus Muster 1 mit drei Toren und davor eine Säulenhalle mit Dach aus Muster 2. Radius X =
+  Orchestra, Radius Y × 2 = Sitzreihen
+
 ## 0.165.0 – 22.12.2026 (nächtlicher Ausbau: Terraform)
 - **Bachmündung mit Sandbänken am See:** neu im Pfad-Menü – Punkte von oben bis zur Mündung setzen. Ein Bach mit
   Kiesbett mündet hinter dem letzten Punkt in einen runden See und schüttet dort einen flachen Schwemmfächer mit

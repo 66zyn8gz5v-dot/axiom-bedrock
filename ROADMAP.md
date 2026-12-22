@@ -336,8 +336,10 @@ Zwei Ausbau-Runden pro Nacht: 23 Uhr Terraform, 0 Uhr Formen. Die Punkte werden 
 - [x] **Japanische Burg (Tenshu)** (v0.162): geschwungener Steinsockel, gestufter Turm, vorstehende Dächer, Goldfiguren
 - [x] **Mittelalterlicher Marktplatz mit Fachwerkhäusern** (v0.164): Pflaster, Brunnen, Giebelhäuser mit Fachwerk ringsum
 - [x] **Aztekischer Ballspielplatz** (v0.164): I-förmiger Platz, schräge Bänke, Steinringe, Stufentempel an den Enden
-- [ ] **Wikinger-Langhaus mit Hafen**: langes Haus mit gebogenem Dach und Drachenköpfen, Steg mit Drachenboot
-- [ ] **Griechisches Amphitheater am Hang**: halbrunde Sitzstufen, runde Bühne und Bühnenhaus mit Säulen
+- [x] **Wikinger-Langhaus mit Hafen** (v0.166): bauchiges Langhaus mit Drachenköpfen, Bucht, Steg und Drachenboot
+- [x] **Griechisches Amphitheater am Hang** (v0.166): Orchestra, ansteigende Sitzstufen, Bühnenhaus mit Säulenhalle
+- [ ] **Burgruine auf dem Hügel mit Efeu**: verfallene Mauern und ein halber Turm auf einer Kuppe, Efeu, Schuttkegel und Bäume
+- [ ] **Hängebrücke über einen Abgrund mit zwei Wachtürmen**: tiefe Spalte, an beiden Seiten ein Holzturm, dazwischen eine lange Seilbrücke
 - [x] **Treppenturm mit Außentreppe** (v0.86): runder Turm, um den außen eine Treppe nach oben läuft
 
 ### Sonstiges

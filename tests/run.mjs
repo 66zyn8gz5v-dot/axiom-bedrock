@@ -6815,6 +6815,58 @@ console.log("Fachwerk-Marktplatz & Ballspielplatz");
   dim.blocks.clear();
 }
 
+console.log("Wikinger-Langhaus & Griechisches Theater");
+{
+  dim.blocks.clear();
+  const oldView = player.view;
+  const oldP = ses.s.pattern;
+  const oldP2 = ses.s.pattern2;
+  player.view = { x: 0, y: 0, z: 1 };
+  ses.s.pattern = parsePattern("spruce_log");
+  ses.s.pattern2 = parsePattern("dark_oak_planks");
+  const id = (x, y, z) => dim._get(x, y, z).type.id;
+  const count = () => {
+    const m = {};
+    let leak = 0;
+    for (const [k, p] of dim.blocks) {
+      m[p.type.id] = (m[p.type.id] ?? 0) + 1;
+      if (p.type.id !== "minecraft:water") continue;
+      const [x, y, z] = k.split(",").map(Number);
+      for (const [ox, oy, oz] of [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, -1, 0]]) if (id(x + ox, y + oy, z + oz) === "minecraft:air") leak++;
+    }
+    return { L: (s) => m["minecraft:" + s] ?? 0, leak };
+  };
+  // Langhaus: 21 lang (x -10 … 10), Mitte z = 5, Wände bis y = 67; Bucht ab z = 12
+  Object.assign(ses.s.shape, { type: "longhouse", rx: 10, ry: 4, rz: 16, anchor: "center" });
+  await roundTrip("Wikinger-Langhaus", () => use("axiom:shape", G));
+  await use("axiom:shape", G);
+  let r = count();
+  check(id(5, 66, 2) === "minecraft:spruce_log" && id(5, 66, 5) === "minecraft:air" && id(0, 65, 8) === "minecraft:air" && id(-1, 65, 8) === "minecraft:air" && id(-9, 66, 3) === "minecraft:spruce_log", "Langhaus: bauchige Wände mit Tür zur Bucht");
+  check(id(5, 68, 1) === "minecraft:dark_oak_planks" && id(5, 72, 5) === "minecraft:dark_oak_planks" && id(10, 73, 5) === "minecraft:dark_oak_planks" && id(11, 74, 4) === "minecraft:dark_oak_fence" && id(-11, 75, 7) === "minecraft:dark_oak_planks", "Langhaus: steiles Dach, an den Enden höher, mit Drachenköpfen");
+  check(id(-2, 65, 5) === "minecraft:campfire" && r.L("spruce_slab") > 20, "Langhaus: Feuerstellen und Bänke");
+  check(id(0, 64, 20) === "minecraft:water" && id(0, 65, 20) === "minecraft:spruce_planks" && id(0, 62, 21) === "minecraft:spruce_log" && r.leak === 0, "Langhaus: Bucht mit Steg auf Pfählen, dicht (" + r.leak + ")");
+  check(id(-4, 64, 20) === "minecraft:spruce_slab" && id(-3, 65, 20) === "minecraft:spruce_planks" && r.L("red_wool") > 6 && r.L("yellow_wool") >= 4 && id(-4, 71, 21) === "minecraft:spruce_log" && id(-4, 67, 14) === "minecraft:dark_oak_planks", "Langhaus: Drachenboot mit Schilden, Mast, Segel und Drachenkopf");
+  await undo();
+  dim.blocks.clear();
+  // Theater: Orchestra Radius 6, Mitte z = 14, 8 Sitzreihen
+  ses.s.pattern = parsePattern("smooth_stone");
+  ses.s.pattern2 = parsePattern("red_concrete");
+  Object.assign(ses.s.shape, { type: "greektheater", rx: 6, ry: 4, rz: 4 });
+  await roundTrip("Griechisches Theater", () => use("axiom:shape", G));
+  await use("axiom:shape", G);
+  r = count();
+  check(id(0, 64, 14) === "minecraft:chiseled_stone_bricks" && id(0, 66, 14) === "minecraft:campfire" && id(3, 64, 14) !== "minecraft:grass_block", "Griechisches Theater: Orchestra mit Altar");
+  check(id(-3, 67, 23) === "minecraft:stone_brick_stairs" && id(-3, 68, 24) === "minecraft:stone_bricks" && id(0, 70, 26) === "minecraft:stone_bricks" && id(0, 65, 29) === "minecraft:stone" && r.L("stone_brick_stairs") > 200, "Griechisches Theater: ansteigende Sitzstufen mit Umgang und Aufgängen");
+  check(id(-11, 69, 15) === "minecraft:stone_brick_stairs" && id(-12, 70, 12) === "minecraft:stone_brick_stairs", "Griechisches Theater: Zuschauerraum mehr als halbrund");
+  check(id(0, 65, 5) === "minecraft:air" && id(2, 65, 5) === "minecraft:smooth_stone" && id(0, 68, 2) === "minecraft:smooth_stone" && id(0, 71, 3) === "minecraft:red_concrete" && id(2, 66, 7) === "minecraft:quartz_pillar" && id(0, 69, 7) === "minecraft:red_concrete", "Griechisches Theater: Bühnenhaus mit Toren und Säulenhalle");
+  await undo();
+  player.view = oldView;
+  ses.s.pattern = oldP;
+  ses.s.pattern2 = oldP2;
+  Object.assign(ses.s.shape, { type: "sphere", rx: 4, ry: 4, rz: 4 });
+  dim.blocks.clear();
+}
+
 console.log("Gespiegelte Kopie & Brücke");
 {
   dim.blocks.clear();
@@ -7073,4 +7125,5 @@ for (const name of ["axiom:tools", "axiom:undo", "axiom:menu"]) {
 console.log(`\n${passed} bestanden, ${failures} fehlgeschlagen`);
 console.log(`Verlaufseinträge: ${getHistory(player.id).undo.length}`);
 process.exit(failures ? 1 : 0);
+
 
