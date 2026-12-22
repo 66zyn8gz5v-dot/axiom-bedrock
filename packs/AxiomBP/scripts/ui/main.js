@@ -662,6 +662,21 @@ export async function selectionMenu(ses) {
       },
     },
     {
+      text: "Steppe mit Erdhügeln und Felsen",
+      run: async () => {
+        const c = ses.s.steppe;
+        const r = await new Modal("Steppe")
+          .slider("hills", "Erdhügel", 0, 12, 1, c.hills)
+          .slider("rocks", "Felsbrocken", 0, 30, 1, c.rocks)
+          .slider("bushes", "Büsche", 0, 30, 1, c.bushes)
+          .show(p);
+        if (!r) return;
+        Object.assign(c, r);
+        markDirty(ses);
+        ops.opSteppe(ses, c);
+      },
+    },
+    {
       text: "Lavafeld erzeugen",
       run: async () => {
         const c = ses.s.lavaField;

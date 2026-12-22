@@ -1,5 +1,14 @@
 # Änderungen
 
+## 0.165.0 – 22.12.2026 (nächtlicher Ausbau: Terraform)
+- **Bachmündung mit Sandbänken am See:** neu im Pfad-Menü – Punkte von oben bis zur Mündung setzen. Ein Bach mit
+  Kiesbett mündet hinter dem letzten Punkt in einen runden See und schüttet dort einen flachen Schwemmfächer mit
+  Sandbänken, Rinnen und etwas Schilf auf; zur Seemitte wird es tiefer, ringsum liegt ein Sand- und Grasufer.
+  Bachbreite und Seeradius einstellbar
+- **Steppe mit Erdhügeln und Felsen:** neu unter Auswahl bearbeiten – trockenes Grasland mit Flecken aus grober Erde,
+  Sand und Kies und einzelnen toten Büschen, darin sanft gewölbte kleine Erdhügel, verstreute Felsbrocken und niedrige
+  Büsche. Anzahl Hügel, Felsen und Büsche einstellbar
+
 ## 0.164.0 – 22.12.2026 (nächtlicher Ausbau: Formen)
 - **Marktplatz mit Fachwerkhäusern:** neue Form – auf den Boden zielen, in Blickrichtung entsteht ein gepflasterter
   Platz mit achteckigem Brunnen. Ringsum stehen schmale Giebelhäuser: Erdgeschoss aus Bruchstein mit Tür und Fenstern,

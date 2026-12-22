@@ -4374,6 +4374,117 @@ export function opPlateauRim(ses, o, view, rand = Math.random) {
 }
 
 /**
+ * Steppe mit Erdhügeln und Felsen in der Auswahl: weite, trockene Graslandschaft aus Gras mit Flecken von grober Erde,
+ * Sand und Kies, viel Gras und einzelnen toten Büschen. Darin liegen sanft gewölbte kleine Erdhügel (Kurgane),
+ * verstreute Felsbrocken aus Andesit, Stein, Tuff und Bruchstein und einzelne niedrige Büsche. Anzahl der Hügel, Felsen
+ * und Büsche einstellbar.
+ * @param {import("./state.js").Session} ses
+ * @param {{hills:number, rocks:number, bushes:number}} o
+ * @param {() => number} [rand]
+ */
+export function opSteppe(ses, o, rand = Math.random) {
+  const sel = need(ses);
+  if (!sel) return;
+  const { min, max } = sel;
+  const sx = max.x - min.x + 1;
+  const sz = max.z - min.z + 1;
+  if (Math.min(sx, sz) < 16) return err(ses.player, "Die Auswahl ist zu klein – mindestens 16 × 16 Blöcke.");
+  /** @type {Map<string, BlockPermutation>} */
+  const cache = new Map();
+  const P = (/** @type {string} */ id, /** @type {Record<string, any>} */ st = {}) => {
+    const k = id + JSON.stringify(st);
+    let p = cache.get(k);
+    if (!p) {
+      try {
+        p = BlockPermutation.resolve(id, st);
+      } catch {
+        p = BlockPermutation.resolve(id);
+      }
+      cache.set(k, p);
+    }
+    return p;
+  };
+  const A = air();
+  const seed = Math.floor(rand() * 100000);
+  const nH = Math.max(0, Math.min(12, Math.round(o.hills)));
+  const nR = Math.max(0, Math.min(30, Math.round(o.rocks)));
+  const nB = Math.max(0, Math.min(30, Math.round(o.bushes)));
+  // Hügel vorab festlegen
+  /** @type {{x:number, z:number, r:number, h:number}[]} */
+  const hills = [];
+  for (let tries = 0; hills.length < nH && tries < nH * 30; tries++) {
+    const r = 3 + rand() * 3;
+    const x = min.x + r + 1 + rand() * (sx - 2 * r - 2);
+    const z = min.z + r + 1 + rand() * (sz - 2 * r - 2);
+    if (hills.some((h) => Math.hypot(h.x - x, h.z - z) < h.r + r + 2)) continue;
+    hills.push({ x, z, r, h: 1 + Math.round(rand() * 2) });
+  }
+  const hillAt = (/** @type {number} */ x, /** @type {number} */ z) => {
+    let best = 0;
+    for (const h of hills) {
+      const d = Math.hypot(x - h.x, z - h.z) / h.r;
+      if (d < 1) best = Math.max(best, Math.round(h.h * Math.cos((d * Math.PI) / 2) ** 0.7));
+    }
+    return best;
+  };
+  runEdit(ses.player, { label: "Steppe", region: { min, max } }, function* (es) {
+    /** @type {Map<string, number>} */
+    const G = new Map();
+    let n = 0;
+    for (let x = min.x; x <= max.x; x++)
+      for (let z = min.z; z <= max.z; z++) {
+        const g0 = groundY(es, x, z, max.y, max.y - min.y);
+        if (g0 === null || g0 >= max.y - 5) continue;
+        const h = hillAt(x, z);
+        const g = g0 + h;
+        for (let y = g0 + 1; y <= g; y++) es.set(x, y, z, P("minecraft:dirt"));
+        for (let y = g + 1; y <= Math.min(max.y, g + 2); y++) {
+          const a = es.id(x, y, z);
+          if (a !== "minecraft:air" && !(a && isSolidId(a))) es.set(x, y, z, A);
+        }
+        const f = fbm(x / 6 + seed, 0.8, z / 6, 1);
+        const top = f > 0.42 ? "minecraft:sand" : f > 0.3 ? "minecraft:coarse_dirt" : f < -0.4 ? "minecraft:gravel" : hashCell(x, z, seed) < 0.12 ? "minecraft:coarse_dirt" : "minecraft:grass_block";
+        es.set(x, g, z, P(top));
+        G.set(x + "," + z, g);
+        const r = rand();
+        if (top === "minecraft:grass_block" && r < 0.45) es.set(x, g + 1, z, P("minecraft:short_grass"));
+        else if (r < 0.48 && top !== "minecraft:gravel") es.set(x, g + 1, z, P("minecraft:dead_bush"));
+        if (++n % 256 === 0) yield;
+      }
+    yield;
+    const keys = [...G.keys()];
+    const pick = () => {
+      const [x, z] = keys[Math.floor(rand() * keys.length)].split(",").map(Number);
+      return { x, z, g: G.get(x + "," + z) ?? 0 };
+    };
+    // Felsbrocken (1–3 Blöcke, manchmal größer)
+    const ROCK = ["minecraft:andesite", "minecraft:stone", "minecraft:tuff", "minecraft:cobblestone", "minecraft:mossy_cobblestone"];
+    for (let i = 0; i < nR; i++) {
+      const { x, z, g } = pick();
+      if (x <= min.x || x >= max.x || z <= min.z || z >= max.z) continue;
+      const big = rand() < 0.3;
+      const cells = big ? [[0, 0, 1], [1, 0, 1], [0, 1, 1], [1, 1, 1], [0, 0, 2], [1, 0, 2]] : [[0, 0, 1], [rand() < 0.5 ? 1 : 0, rand() < 0.5 ? 1 : 0, 1]];
+      for (const [ox, oz, dy] of cells) {
+        const gg = G.get(x + ox + "," + (z + oz));
+        if (gg === undefined) continue;
+        es.set(x + ox, gg + dy, z + oz, P(ROCK[Math.floor(rand() * ROCK.length)]));
+      }
+    }
+    // Niedrige Büsche
+    for (let i = 0; i < nB; i++) {
+      const { x, z, g } = pick();
+      if (x <= min.x || x >= max.x || z <= min.z || z >= max.z) continue;
+      const leaf = P(rand() < 0.5 ? "minecraft:oak_leaves" : "minecraft:azalea_leaves", { persistent_bit: true });
+      es.set(x, g + 1, z, leaf);
+      for (const [ox, oz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const gg = G.get(x + ox + "," + (z + oz));
+        if (gg !== undefined && Math.abs(gg - g) <= 1 && rand() < 0.5) es.set(x + ox, gg + 1, z + oz, leaf);
+      }
+    }
+  });
+}
+
+/**
  * Lavafeld in der Auswahl: ein erkaltetes, buckliges Lavafeld aus Basalt, Schwarzstein und glattem Basalt, durchzogen
  * von glühenden Rissen aus Magma in einem Vieleck-Muster, dazu kleine Lavatümpel. Die Auswahl wird neu gefüllt.
  * @param {import("./state.js").Session} ses

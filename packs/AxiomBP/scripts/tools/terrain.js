@@ -1668,6 +1668,78 @@ export function tidePools(ses, o) {
   });
 }
 
+/**
+ * Bachmündung mit Sandbänken am See entlang der Pfad-Punkte (vom ersten oben zum letzten an der Mündung): ein Bach mit
+ * Kiesbett folgt dem Boden und mündet hinter dem letzten Punkt in einen runden See. Vor der Mündung schüttet er einen
+ * flachen Schwemmfächer auf – Sandbänke knapp über Wasser, dazwischen schmale Rinnen, auf den Bänken etwas Schilf. Zur
+ * Seemitte wird es tiefer, ringsum liegt ein Sand- und Grasufer. Bachbreite und Seeradius einstellbar.
+ * @param {import("../core/state.js").Session} ses
+ * @param {{width:number, lake:number}} o width = Bachbreite, lake = Radius des Sees
+ */
+export function brookMouth(ses, o) {
+  if (ses.pathPoints.length < 2) return err(ses.player, "Erst mit dem Pfad-Werkzeug mindestens 2 Punkte setzen – oben anfangen, an der Mündung aufhören.");
+  const samples = samplePath(ses.pathPoints, true);
+  const Rb = Math.max(0.5, Math.max(1, Math.min(6, o.width)) / 2);
+  const RL = Math.max(5, Math.min(14, o.lake));
+  const seed = Math.floor(Math.random() * 100000);
+  const last = samples[samples.length - 1];
+  const prev = samples[Math.max(0, samples.length - 4)];
+  const dl = Math.hypot(last.x - prev.x, last.z - prev.z) || 1;
+  const dx = (last.x - prev.x) / dl;
+  const dz = (last.z - prev.z) / dl;
+  const cx = last.x + dx * (RL - 1);
+  const cz = last.z + dz * (RL - 1);
+  runEdit(ses.player, { label: "Bachmündung", symmetry: true }, function* (es) {
+    // Wasserspiegel an der Mündung = tiefster Boden entlang des Bachs (wie beim Bach selbst)
+    let wl = Infinity;
+    for (const s of samples) {
+      const g = groundY(es, Math.round(s.x), Math.round(s.z), Math.round(s.y) + 12, 40);
+      if (g !== null) wl = Math.min(wl, g);
+    }
+    if (wl === Infinity) return;
+    yield* brookGen(es, samples, { stones: 0, reeds: 20 }, Rb, seed);
+    const A = air();
+    const Wt = permOf("minecraft:water");
+    const SAND = permOf("minecraft:sand");
+    const R2 = Math.ceil(RL + 3);
+    let n = 0;
+    for (let ox = -R2; ox <= R2; ox++)
+      for (let oz = -R2; oz <= R2; oz++) {
+        const x = Math.round(cx + ox);
+        const z = Math.round(cz + oz);
+        const dd = Math.hypot(x - cx, z - cz) + (hash01(x, z, seed) - 0.5) * 0.8;
+        if (dd > RL + 2.5) continue;
+        const g = groundY(es, x, z, wl + 16, 40) ?? wl;
+        if (dd <= RL) {
+          // Schwemmfächer: vor der Mündung flach, Sandbänke mit Rinnen dazwischen
+          const mx = x - last.x;
+          const mz = z - last.z;
+          const md = Math.hypot(mx, mz);
+          const fan = md < RL * 0.75 && (mx * dx + mz * dz) / (md || 1) > -0.1;
+          const bar = fan && md > Rb + 1 && fbm(x / 2.5 + seed, 0.3, z / 2.5, 1) > 0.12;
+          const depth = fan ? 1 : 1 + Math.round(3 * Math.min(1, (RL - dd) / (RL * 0.6)));
+          for (let y = Math.max(g, wl) + 3; y > wl; y--) es.set(x, y, z, A);
+          for (let y = Math.min(g, wl - depth - 1); y < wl - depth; y++) es.set(x, y, z, permOf("minecraft:dirt"));
+          es.set(x, wl - depth, z, permOf(fan || hash01(x, z, seed + 1) < 0.5 ? "minecraft:sand" : hash01(z, x, seed + 1) < 0.5 ? "minecraft:gravel" : "minecraft:clay"));
+          for (let y = wl - depth + 1; y <= wl; y++) es.set(x, y, z, Wt);
+          if (bar) {
+            es.set(x, wl, z, SAND);
+            if (hash01(x, z, seed + 2) < 0.18) for (let y = 1; y <= 2; y++) es.set(x, wl + y, z, permOf("minecraft:reeds"));
+          }
+        } else {
+          // Ufer: bis zur Wasserhöhe dicht, Sand am Wasser, dahinter Gras
+          for (let y = Math.min(g, wl - 4); y <= wl; y++) {
+            const id = es.id(x, y, z) ?? "minecraft:air";
+            if (!isSolidId(id) || /water/.test(id)) es.set(x, y, z, permOf("minecraft:dirt"));
+          }
+          for (let y = wl + 1; y <= Math.max(g, wl) + 2; y++) es.set(x, y, z, A);
+          es.set(x, wl, z, dd < RL + 1.3 ? SAND : permOf("minecraft:grass_block"));
+        }
+        if (++n % 64 === 0) yield;
+      }
+  });
+}
+
 const TRAILS = /** @type {Record<string, [string, number][]>} */ ({
   dirt: [
     ["minecraft:grass_path", 0.7],

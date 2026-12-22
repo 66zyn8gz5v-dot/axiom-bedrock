@@ -3111,6 +3111,62 @@ console.log("Teichlandschaft & Hochplateau");
   dim.blocks.clear();
 }
 
+console.log("Bachmündung & Steppe");
+{
+  const { brookMouth } = await import("../packs/AxiomBP/scripts/tools/terrain.js");
+  const id = (x, y, z) => dim._get(x, y, z).type.id;
+  const scan = (box) => {
+    const m = {};
+    let outside = 0;
+    let leak = 0;
+    for (const [k, p] of dim.blocks) {
+      const [x, y, z] = k.split(",").map(Number);
+      m[p.type.id] = (m[p.type.id] ?? 0) + 1;
+      if (box && (x < box[0] || x > box[1] || z < box[2] || z > box[3] || y < box[4] || y > box[5])) outside++;
+      if (p.type.id === "minecraft:water") for (const [ox, oy, oz] of [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, -1, 0]]) if (id(x + ox, y + oy, z + oz) === "minecraft:air") leak++;
+    }
+    return { L: (s) => m["minecraft:" + s] ?? 0, outside, leak };
+  };
+  dim.blocks.clear();
+  ses.pathPoints = [];
+  brookMouth(ses, { width: 3, lake: 9 });
+  check(player.messages.at(-1).includes("Pfad"), "Bachmündung: ohne Punkte kommt ein Hinweis");
+  // Bach entlang x bis x = 5, See mit Mitte bei (13, 0), Wasserspiegel y = 64
+  ses.pathPoints = [{ x: -25, y: 65, z: 0 }, { x: 5, y: 65, z: 0 }];
+  const oldRandom = Math.random;
+  let bseed = 99;
+  Math.random = () => ((bseed = (bseed * 16807) % 2147483647) / 2147483647);
+  await roundTrip("Bachmündung", () => brookMouth(ses, { width: 3, lake: 9 }));
+  brookMouth(ses, { width: 3, lake: 9 });
+  await drain();
+  Math.random = oldRandom;
+  let r = scan();
+  let bars = 0;
+  for (let x = 6; x <= 12; x++) for (let z = -6; z <= 6; z++) if (id(x, 64, z) === "minecraft:sand") bars++;
+  check(id(-10, 64, 0) === "minecraft:water" && id(18, 64, 0) === "minecraft:water" && id(13, 61, 0) === "minecraft:water" && r.leak === 0, "Bachmündung: Bach mündet in einen tiefen See, dicht (" + r.leak + ")");
+  check(bars > 4 && id(8, 63, 0) !== "minecraft:water" && r.L("sand") > 40, "Bachmündung: flacher Schwemmfächer mit Sandbänken vor der Mündung (" + bars + ")");
+  await undo();
+  ses.pathPoints = [];
+  dim.blocks.clear();
+  let seed = 3535;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  ses.sel = boxSel(dim.id, { x: 0, y: 56, z: 0 }, { x: 10, y: 80, z: 10 });
+  ops.opSteppe(ses, { hills: 5, rocks: 8, bushes: 6 }, rnd);
+  check(player.messages.at(-1).includes("klein"), "Steppe: zu kleine Auswahl wird abgelehnt");
+  ses.sel = boxSel(dim.id, { x: 0, y: 56, z: 0 }, { x: 39, y: 80, z: 39 });
+  await roundTrip("Steppe", () => ops.opSteppe(ses, { hills: 5, rocks: 8, bushes: 6 }, rnd));
+  ops.opSteppe(ses, { hills: 5, rocks: 8, bushes: 6 }, rnd);
+  await drain();
+  r = scan([0, 39, 0, 39, 56, 80]);
+  let hill = 0;
+  for (let x = 0; x <= 39; x++) for (let z = 0; z <= 39; z++) if (id(x, 65, z) === "minecraft:dirt" || id(x, 66, z) === "minecraft:grass_block") hill++;
+  check(r.L("short_grass") > 300 && r.L("dead_bush") > 10 && r.L("coarse_dirt") + r.L("sand") + r.L("gravel") > 60, "Steppe: trockenes Grasland mit Flecken und toten Büschen");
+  check(hill > 30 && r.L("andesite") + r.L("stone") + r.L("tuff") + r.L("cobblestone") + r.L("mossy_cobblestone") >= 8 && r.L("oak_leaves") + r.L("azalea_leaves") >= 6 && r.outside === 0, "Steppe: Erdhügel, Felsbrocken und Büsche, nur in der Auswahl (" + hill + ")");
+  await undo();
+  ses.sel = undefined;
+  dim.blocks.clear();
+}
+
 console.log("Eishöhle & Blumenfelder");
 {
   dim.blocks.clear();

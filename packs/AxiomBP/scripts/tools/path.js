@@ -899,6 +899,22 @@ export const pathTool = {
         },
       },
       {
+        text: "Bachmündung mit Sandbänken am See (Mündung zuletzt)",
+        run: async () => {
+          if (ses.pathPoints.length < 2) return err(ses.player, "Mindestens 2 Punkte setzen.");
+          const c = ses.s.brookMouth;
+          const r = await new Modal("Bachmündung")
+            .slider("width", "Bachbreite", 1, 6, 1, c.width)
+            .slider("lake", "Radius des Sees", 5, 14, 1, c.lake)
+            .show(ses.player);
+          if (!r) return;
+          Object.assign(c, r);
+          markDirty(ses);
+          const { brookMouth } = await import("./terrain.js");
+          brookMouth(ses, c);
+        },
+      },
+      {
         text: "Vulkanische Spalte mit Lava entlang der Punkte",
         run: async () => {
           if (ses.pathPoints.length < 2) return err(ses.player, "Mindestens 2 Punkte setzen.");
