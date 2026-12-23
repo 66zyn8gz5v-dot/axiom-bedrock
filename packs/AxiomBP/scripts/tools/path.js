@@ -915,6 +915,47 @@ export const pathTool = {
         },
       },
       {
+        text: "Felsbogen-Küste mit Brandungstor (Punkte = Uferlinie)",
+        run: async () => {
+          if (ses.pathPoints.length < 2) return err(ses.player, "Mindestens 2 Punkte setzen.");
+          const c = ses.s.seaArch;
+          const r = await new Modal("Felsbogen-Küste")
+            .slider("width", "Breite des Meeres", 10, 28, 1, c.width)
+            .slider("height", "Höhe der Felswand", 6, 24, 1, c.height)
+            .dropdown(
+              "side",
+              "Meer liegt (in Laufrichtung)",
+              [
+                ["right", "Rechts"],
+                ["left", "Links"],
+              ],
+              c.side,
+            )
+            .show(ses.player);
+          if (!r) return;
+          Object.assign(c, r);
+          markDirty(ses);
+          const { seaArchCoast } = await import("./terrain.js");
+          seaArchCoast(ses, c);
+        },
+      },
+      {
+        text: "Hohlweg im Wald entlang der Punkte",
+        run: async () => {
+          if (ses.pathPoints.length < 2) return err(ses.player, "Mindestens 2 Punkte setzen.");
+          const c = ses.s.sunkenLane;
+          const r = await new Modal("Hohlweg")
+            .slider("width", "Halbe Breite des Wegs", 1, 3, 1, c.width)
+            .slider("depth", "Tiefe", 2, 7, 1, c.depth)
+            .show(ses.player);
+          if (!r) return;
+          Object.assign(c, r);
+          markDirty(ses);
+          const { sunkenLane } = await import("./terrain.js");
+          sunkenLane(ses, c);
+        },
+      },
+      {
         text: "Vulkanische Spalte mit Lava entlang der Punkte",
         run: async () => {
           if (ses.pathPoints.length < 2) return err(ses.player, "Mindestens 2 Punkte setzen.");

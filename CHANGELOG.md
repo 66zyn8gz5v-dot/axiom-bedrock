@@ -1,5 +1,18 @@
 # Änderungen
 
+## 0.167.0 – 23.12.2026 (nächtlicher Ausbau: Terraform)
+- **Felsbogen-Küste mit Brandungstor:** neu im Pfad-Menü – die Punkte sind die Uferlinie, die Meerseite ist wählbar.
+  An Land steht eine senkrechte Felswand mit Gras oben, davor liegt ein nach außen tieferes Meer. In der Mitte ragt ein
+  Felsvorsprung hinaus, durch den die Brandung ein großes Tor gewaschen hat, und draußen stehen Klippeninseln mit
+  grüner Kuppe. Meerbreite und Wandhöhe einstellbar
+- **Hohlweg im Wald:** neu im Pfad-Menü – ein tief eingeschnittener Weg, der dem Gelände folgt: Sohle aus Podsol und
+  grober Erde mit Moos und Farn, steile Böschungen aus Erde, durchwurzelter Erde und Moos mit überhängenden Rändern und
+  herabhängenden Wurzeln, auf beiden Seiten Bäume, deren Kronen den Weg überdachen. Breite und Tiefe einstellbar
+- **Korrektur:** einige seit v0.149 verwendete Block-Kennungen aus der Java-Edition durch die Bedrock-Kennungen
+  ersetzt (Erdweg, Schneeblock, toter Busch, durchwurzelte Erde, Terrakotta, Zuckerrohr) – betroffen waren u.a.
+  Gletscherzunge, Eisfall, Sanddorn-Heide, Schlammtöpfe, Steppe, Moorauge, Flussterrassen, Bergbahn, Sternwarte am
+  Gipfel, Windmühlenhügel, Bergkloster, Kastell und Felsentempel
+
 ## 0.166.0 – 23.12.2026 (nächtlicher Ausbau: Formen)
 - **Wikinger-Langhaus mit Hafen:** neue Form – quer vor dir steht ein langes, leicht bauchiges Haus mit Wänden aus
   Muster 1, steilem Satteldach aus Muster 2, das an den Enden höher steht, gekreuzten Drachenköpfen auf den Giebeln,

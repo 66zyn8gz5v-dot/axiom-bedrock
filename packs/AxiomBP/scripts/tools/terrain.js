@@ -1740,6 +1740,192 @@ export function brookMouth(ses, o) {
   });
 }
 
+/**
+ * Felsbogen-Küste mit Brandungstor entlang der Pfad-Punkte (die Punkte sind die Uferlinie): an Land steht eine
+ * senkrechte Felswand mit Gras obendrauf, davor liegt das Meer, das nach außen tiefer wird. In der Mitte ragt ein
+ * Felsvorsprung ins Wasser, durch den die Brandung ein großes Tor gewaschen hat – man kann unter dem Bogen
+ * hindurchschwimmen. Draußen stehen kleine Klippeninseln mit grüner Kuppe. Meerbreite, Wandhöhe und Seite einstellbar.
+ * @param {import("../core/state.js").Session} ses
+ * @param {{width:number, height:number, side:string}} o
+ */
+export function seaArchCoast(ses, o) {
+  if (ses.pathPoints.length < 2) return err(ses.player, "Erst mit dem Pfad-Werkzeug mindestens 2 Punkte entlang der Küstenlinie setzen.");
+  const samples = samplePath(ses.pathPoints, true);
+  const W = Math.max(10, Math.min(28, o.width));
+  const Hc = Math.max(6, Math.min(24, o.height));
+  const sign = o.side === "left" ? -1 : 1;
+  const sea = Math.round(samples.reduce((a, p) => a + p.y, 0) / samples.length) - 1;
+  const seed = Math.floor(Math.random() * 100000);
+  const cum = [0];
+  for (let i = 1; i < samples.length; i++) cum.push(cum[i - 1] + Math.hypot(samples[i].x - samples[i - 1].x, samples[i].z - samples[i - 1].z));
+  const total = cum[cum.length - 1] || 1;
+  if (total < 16) return err(ses.player, "Die Küste ist zu kurz – mindestens 16 Blöcke von erstem bis letztem Punkt.");
+  const mid = total / 2;
+  const Lp = Math.round(W * 0.65); // Länge des Vorsprungs
+  const archH = Math.max(3, Math.round(Hc * 0.6));
+  const LAND = 5;
+  // Klippeninseln: feste Stellen draußen im Meer, nicht am Vorsprung
+  /** @type {{s:number, t:number, r:number}[]} */
+  const stacks = [];
+  for (let k = 0; k < Math.max(2, Math.round(total / 14)); k++) {
+    const t = ((k + 0.5) / Math.max(2, Math.round(total / 14))) * total;
+    if (Math.abs(t - mid) < 7) continue;
+    stacks.push({ t, s: Math.round(W * (0.45 + hash01(k, 3, seed) * 0.35)), r: 1 + hash01(k, 4, seed) * 1.2 });
+  }
+  runEdit(ses.player, { label: "Felsbogen-Küste", symmetry: true }, function* (es) {
+    /** @type {Map<string, {d:number, i:number}>} */
+    const cols = new Map();
+    const reach = W + 2;
+    for (let i = 0; i < samples.length; i++) {
+      const s = samples[i];
+      const R = Math.ceil(reach);
+      for (let dx = -R; dx <= R; dx++)
+        for (let dz = -R; dz <= R; dz++) {
+          const x = Math.round(s.x + dx);
+          const z = Math.round(s.z + dz);
+          const d = Math.hypot(x - s.x, z - s.z);
+          if (d > reach) continue;
+          const k = x + "," + z;
+          const old = cols.get(k);
+          if (!old || d < old.d) cols.set(k, { d, i });
+        }
+    }
+    yield;
+    const A = air();
+    const Wt = permOf("minecraft:water");
+    const rock = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) => permOf(hash01(x, y, z) < 0.3 ? "minecraft:andesite" : hash01(z, y, x) < 0.15 ? "minecraft:diorite" : hash01(y, x, z) < 0.08 ? "minecraft:mossy_cobblestone" : "minecraft:stone");
+    let n = 0;
+    for (const [k, c] of cols) {
+      const [x, z] = k.split(",").map(Number);
+      const a = samples[Math.max(0, c.i - 1)];
+      const b = samples[Math.min(samples.length - 1, c.i + 1)];
+      const tl = Math.hypot(b.x - a.x, b.z - a.z) || 1;
+      const tx = (b.x - a.x) / tl;
+      const tz = (b.z - a.z) / tl;
+      const px = x - samples[c.i].x;
+      const pz = z - samples[c.i].z;
+      const s = (tx * pz - tz * px) * sign; // > 0 Meer
+      const along = cum[c.i] + px * tx + pz * tz;
+      if (s < -LAND) continue;
+      const g = groundY(es, x, z, sea + Hc + 16, Hc + 40) ?? sea;
+      const top = sea + Hc;
+      if (s <= 0) {
+        // Felswand an Land
+        for (let y = sea - 6; y <= top; y++) es.set(x, y, z, y === top ? permOf("minecraft:grass_block") : rock(x, y, z));
+        for (let y = top + 1; y <= Math.max(g, top) + 2; y++) es.set(x, y, z, A);
+        continue;
+      }
+      const depth = Math.min(5, 1 + Math.floor(s / 2));
+      // Vorsprung mit Brandungstor
+      const prom = Math.abs(along - mid) <= 3.5 - (s > Lp - 2 ? 1 : 0) && s <= Lp;
+      // Klippeninsel?
+      const stack = stacks.find((q) => Math.hypot(along - q.t, s - q.s) <= q.r);
+      for (let y = sea - 6; y <= Math.max(g, top) + 2; y++) {
+        let bl = A;
+        if (y < sea - depth) bl = rock(x, y, z);
+        else if (y === sea - depth) bl = permOf(hash01(x, z, seed) < 0.5 ? "minecraft:gravel" : "minecraft:sand");
+        else if (y <= sea) bl = Wt;
+        if (prom) {
+          const ptop = top - Math.floor((s / Lp) * 2);
+          const q = s - Lp * 0.55;
+          const hy = y - sea;
+          const hole = hy > -depth && hy <= archH && Math.abs(q) <= 2.2 * Math.sqrt(Math.max(0, 1 - (Math.max(0, hy) / archH) ** 2));
+          if (y > sea - depth && y <= ptop) bl = hole ? (y <= sea ? Wt : A) : y === ptop ? permOf("minecraft:grass_block") : rock(x, y, z);
+        } else if (stack) {
+          const stop = sea + Math.round(Hc * 0.7);
+          if (y > sea - depth && y <= stop) bl = y === stop ? permOf("minecraft:grass_block") : rock(x, y, z);
+        }
+        es.set(x, y, z, bl);
+      }
+      if (++n % 64 === 0) yield;
+    }
+  });
+}
+
+/**
+ * Hohlweg im Wald entlang der Pfad-Punkte: ein tief in den Boden eingeschnittener Weg, der dem Gelände folgt. Die
+ * steilen Böschungen bestehen aus Erde, durchwurzelter Erde, grober Erde und Moos, oben stehen die Ränder etwas über,
+ * darunter hängen Wurzeln. Auf dem Weg liegen Podsol, grobe Erde und Moosteppich, am Rand wächst Farn, und auf beiden
+ * Seiten stehen Bäume, deren Kronen den Weg überdachen. Breite und Tiefe einstellbar.
+ * @param {import("../core/state.js").Session} ses
+ * @param {{width:number, depth:number}} o width = halbe Breite des Wegs, depth = Tiefe
+ */
+export function sunkenLane(ses, o) {
+  if (ses.pathPoints.length < 2) return err(ses.player, "Erst mit dem Pfad-Werkzeug mindestens 2 Punkte entlang des Wegs setzen.");
+  const samples = samplePath(ses.pathPoints, true);
+  const w = Math.max(1, Math.min(3, o.width)) + 0.5;
+  const D = Math.max(2, Math.min(7, o.depth));
+  const seed = Math.floor(Math.random() * 100000);
+  const cum = [0];
+  for (let i = 1; i < samples.length; i++) cum.push(cum[i - 1] + Math.hypot(samples[i].x - samples[i - 1].x, samples[i].z - samples[i - 1].z));
+  const BANK = ["minecraft:dirt", "minecraft:dirt_with_roots", "minecraft:coarse_dirt", "minecraft:dirt", "minecraft:moss_block"];
+  runEdit(ses.player, { label: "Hohlweg", symmetry: true }, function* (es) {
+    /** @type {number[]} */
+    const lvl = samples.map((s) => groundY(es, Math.round(s.x), Math.round(s.z), Math.round(s.y) + 12, 40) ?? Math.round(s.y) - 1);
+    /** @type {Map<string, {d:number, i:number}>} */
+    const cols = new Map();
+    for (let i = 0; i < samples.length; i++) {
+      const s = samples[i];
+      const R = Math.ceil(w + 3);
+      for (let dx = -R; dx <= R; dx++)
+        for (let dz = -R; dz <= R; dz++) {
+          const x = Math.round(s.x + dx);
+          const z = Math.round(s.z + dz);
+          const d = Math.hypot(x - s.x, z - s.z);
+          if (d > w + 2.5) continue;
+          const k = x + "," + z;
+          const old = cols.get(k);
+          if (!old || d < old.d) cols.set(k, { d, i });
+        }
+    }
+    yield;
+    const A = air();
+    let n = 0;
+    for (const [k, c] of cols) {
+      const [x, z] = k.split(",").map(Number);
+      const floor = lvl[c.i] - D;
+      const g = Math.max(floor + 2, groundY(es, x, z, lvl[c.i] + 12, 40) ?? lvl[c.i]);
+      const h = hash01(x, z, seed);
+      if (c.d <= w - 1) {
+        // Wegsohle
+        for (let y = floor + 1; y <= g + 3; y++) es.set(x, y, z, A);
+        es.set(x, floor, z, permOf(h < 0.45 ? "minecraft:podzol" : h < 0.8 ? "minecraft:coarse_dirt" : "minecraft:grass_path"));
+        const r = hash01(z, x, seed + 1);
+        if (r < 0.12) es.set(x, floor + 1, z, permOf("minecraft:moss_carpet"));
+        else if (r < 0.2 && c.d > w - 2) es.set(x, floor + 1, z, permOf("minecraft:fern"));
+      } else if (c.d <= w) {
+        // überhängender Rand mit Wurzeln darunter
+        for (let y = floor + 1; y < g; y++) es.set(x, y, z, A);
+        es.set(x, floor, z, permOf("minecraft:coarse_dirt"));
+        es.set(x, g, z, permOf("minecraft:grass_block"));
+        if (h < 0.5) es.set(x, g - 1, z, permOf("minecraft:hanging_roots"));
+      } else {
+        // Böschung
+        for (let y = floor; y < g; y++) es.set(x, y, z, permOf(BANK[Math.floor(hash01(x, y, z + seed) * BANK.length)]));
+        es.set(x, g, z, permOf("minecraft:grass_block"));
+        if (h < 0.3) es.set(x, g + 1, z, permOf(h < 0.15 ? "minecraft:fern" : "minecraft:short_grass"));
+      }
+      if (++n % 64 === 0) yield;
+    }
+    yield;
+    // Bäume auf beiden Seiten, deren Kronen über den Weg ragen
+    const total = cum[cum.length - 1];
+    for (let t = 3, k = 0; t < total - 2; t += 5, k++) {
+      const i = cum.findIndex((cv) => cv >= t);
+      if (i < 0) break;
+      const a = samples[Math.max(0, i - 1)];
+      const b = samples[Math.min(samples.length - 1, i + 1)];
+      const tl = Math.hypot(b.x - a.x, b.z - a.z) || 1;
+      const side = k % 2 === 0 ? 1 : -1;
+      const x = Math.round(samples[i].x - ((b.z - a.z) / tl) * side * (w + 2));
+      const z = Math.round(samples[i].z + ((b.x - a.x) / tl) * side * (w + 2));
+      const g = groundY(es, x, z, lvl[i] + 12, 40);
+      if (g === null) continue;
+      growTree(es, x, g + 1, z, hash01(x, z, seed + 2) < 0.6 ? "oak" : "birch", hash01(z, x, seed + 3));
+    }
+  });
+}
+
 const TRAILS = /** @type {Record<string, [string, number][]>} */ ({
   dirt: [
     ["minecraft:grass_path", 0.7],
@@ -2557,7 +2743,7 @@ export function glacierTongue(ses, o) {
       for (let y = g + 1; y <= top; y++) {
         let b = "minecraft:packed_ice";
         if (crevasse && y > g + 1) b = "";
-        else if (y === top) b = lip ? "minecraft:blue_ice" : t < 0.55 ? "minecraft:snow_block" : hash01(x, y, z) < 0.6 ? "minecraft:packed_ice" : "minecraft:snow_block";
+        else if (y === top) b = lip ? "minecraft:blue_ice" : t < 0.55 ? "minecraft:snow" : hash01(x, y, z) < 0.6 ? "minecraft:packed_ice" : "minecraft:snow";
         else if (crevasse || lip) b = "minecraft:blue_ice";
         es.set(x, y, z, b ? permOf(b) : A);
       }
@@ -2577,7 +2763,7 @@ export function glacierTongue(ses, o) {
         const g = groundY(es, lake.x + dx, lake.z + dz, Math.round(last.y) + 24, 60);
         // nur echter Boden, nicht das Eis
         let y = g;
-        while (y !== null && /ice|snow_block/.test(es.id(lake.x + dx, y, lake.z + dz) ?? "")) y--;
+        while (y !== null && /ice|snow/.test(es.id(lake.x + dx, y, lake.z + dz) ?? "")) y--;
         if (y !== null) wl = Math.min(wl, y);
       }
     if (wl === Infinity) return;
@@ -2853,7 +3039,7 @@ export function canyonArch(ses, o) {
   const cum = [0];
   for (let i = 1; i < samples.length; i++) cum.push(cum[i - 1] + Math.hypot(samples[i].x - samples[i - 1].x, samples[i].z - samples[i - 1].z));
   const mid = cum[cum.length - 1] / 2;
-  const BANDS = ["minecraft:red_sandstone", "minecraft:orange_terracotta", "minecraft:red_sandstone", "minecraft:terracotta", "minecraft:smooth_red_sandstone", "minecraft:red_terracotta"];
+  const BANDS = ["minecraft:red_sandstone", "minecraft:orange_terracotta", "minecraft:red_sandstone", "minecraft:hardened_clay", "minecraft:smooth_red_sandstone", "minecraft:red_terracotta"];
   const band = (/** @type {number} */ y) => permOf(BANDS[((Math.floor(y / 2) % BANDS.length) + BANDS.length) % BANDS.length]);
   const seed = Math.floor(Math.random() * 100000);
   runEdit(ses.player, { label: "Schlucht mit Felsbogen", symmetry: true }, function* (es) {
@@ -2977,7 +3163,7 @@ export function icefall(ses, o) {
         const z = Math.round(top.z + dz * a + nz * l);
         const g = groundY(es, x, z, top.y + 3, 8);
         if (g === null) continue;
-        es.set(x, g, z, permOf(Math.abs(l) > w0 ? "minecraft:snow_block" : hash01(x, z, seed) < 0.2 ? "minecraft:packed_ice" : "minecraft:ice"));
+        es.set(x, g, z, permOf(Math.abs(l) > w0 ? "minecraft:snow" : hash01(x, z, seed) < 0.2 ? "minecraft:packed_ice" : "minecraft:ice"));
         clearPlant(x, g + 1, z);
       }
     yield;
@@ -3040,7 +3226,7 @@ export function icefall(ses, o) {
           es.set(x, g, z, permOf(h < 0.15 ? "minecraft:packed_ice" : "minecraft:ice"));
           clearPlant(x, g + 1, z);
         } else {
-          es.set(x, g, z, permOf("minecraft:snow_block"));
+          es.set(x, g, z, permOf("minecraft:snow"));
           if (h < 0.18) es.set(x, g + 1, z, permOf("minecraft:packed_ice"));
           else clearPlant(x, g + 1, z);
         }

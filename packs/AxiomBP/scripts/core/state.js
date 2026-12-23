@@ -66,6 +66,8 @@ export function defaultSettings() {
     fallGorge: { width: 2, depth: 10, falls: 3, step: 3 },
     tidePools: { width: 12, side: "right" },
     brookMouth: { width: 3, lake: 9 },
+    seaArch: { width: 16, height: 12, side: "right" },
+    sunkenLane: { width: 1, depth: 4 },
     seaCliffs: { width: 10, side: "right", cliff: 12 },
     pier: { width: 1, rail: true },
     boardwalk: { width: 1, rail: true },

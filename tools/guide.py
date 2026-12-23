@@ -133,7 +133,7 @@ PAGES = [
          ("p", "Axiom-Menü → Auswahl bearbeiten:"),
          ("p", "Füllen · Ersetzen · Leeren · Wände · Aushöhlen · Glätten · Verlauf · Ausdünnen · Dach · Bogenfenster · "
                "Stapeln · Array · Verschieben · Drehen · Spiegeln · Wasser · Analysieren"),
-         ("p", "Landschaften (über 60): Inseln · Vulkan · Canyon · Gletscher · Bachmündung · Wasserfall-Schlucht · Biberdamm · Steinbruch · "
+         ("p", "Landschaften (über 60): Inseln · Vulkan · Canyon · Gletscher · Felsbogen-Küste · Hohlweg · Biberdamm · Steinbruch · "
                "Bayou · Geysire · Felsnadeln · Höhlensee · Tafelberg · Erdpyramiden · Moränensee · Alm · Bergwald · Steppe · Hochplateau …"),
          ("p", "Die Partikel zeigen dir immer, was gerade ausgewählt ist."),
          ("p", "Lasso: Mit dem Pfad Punkte setzen → „Lasso“.")],

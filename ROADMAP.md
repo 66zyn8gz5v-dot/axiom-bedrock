@@ -211,8 +211,10 @@ Zwei Ausbau-Runden pro Nacht: 23 Uhr Terraform, 0 Uhr Formen. Die Punkte werden 
 - [x] **Hochplateau mit Schluchtrand** (v0.163): Hochebene mit senkrechtem Abbruch, Geröllhalden und Felsnadeln
 - [x] **Bachmündung mit Sandbank am See** (v0.165): Bach mündet in einen See mit Schwemmfächer, Sandbänken und Schilf
 - [x] **Steppe mit Erdhügeln und Felsen** (v0.165): trockenes Grasland, Erdhügel, Felsbrocken und Büsche
-- [ ] **Felsbogen-Küste mit Brandungstor**: Pfad-Punkte als Küstenlinie, Felswand mit einem großen Bogen im Wasser und kleinen Klippeninseln
-- [ ] **Hohlweg im Wald**: Pfad-Punkte, tief eingeschnittener Weg mit Wurzeln, Moos und überhängenden Bäumen an den Rändern
+- [x] **Felsbogen-Küste mit Brandungstor** (v0.167): Felswand, Vorsprung mit Brandungstor, Klippeninseln
+- [x] **Hohlweg im Wald** (v0.167): eingeschnittener Weg mit überhängenden Rändern, Wurzeln, Moos und Bäumen
+- [ ] **Salzwiesen mit Prielen am Deich**: Auswahl mit grünem Deich, davor Salzwiese mit verzweigten Prielen und Schafweide
+- [ ] **Lavaröhre**: Pfad-Punkte, unterirdischer runder Tunnel aus Basalt mit erstarrten Lavarändern und Oberlichtern
 
 ### Formen (Figuren) vertiefen
 - [x] **Vorschau vor dem Setzen** (v0.20): Partikel-Umriss der Form am Blickziel, erst der nächste Klick setzt sie

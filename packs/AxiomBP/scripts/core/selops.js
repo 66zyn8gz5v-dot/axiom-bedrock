@@ -2486,7 +2486,7 @@ export function opEarthPillars(ses, o, rand = Math.random) {
   const sz = max.z - min.z + 1;
   if (Math.min(sx, sz) < 8) return err(ses.player, "Die Auswahl ist zu klein – mindestens 8 × 8 Blöcke.");
   const P = (/** @type {string} */ id) => BlockPermutation.resolve(id);
-  const LAYERS = ["minecraft:terracotta", "minecraft:brown_terracotta", "minecraft:packed_mud", "minecraft:terracotta", "minecraft:coarse_dirt"];
+  const LAYERS = ["minecraft:hardened_clay", "minecraft:brown_terracotta", "minecraft:packed_mud", "minecraft:hardened_clay", "minecraft:coarse_dirt"];
   const CAP = ["minecraft:stone", "minecraft:andesite", "minecraft:cobblestone", "minecraft:mossy_cobblestone"];
   runEdit(ses.player, { label: "Erdpyramiden", region: { min, max } }, function* (es) {
     /** @type {Map<string, number>} */
@@ -3366,7 +3366,7 @@ export function opCoastHeath(ses, o, rand = Math.random) {
         sandy.add(k);
         es.set(x, g, z, P("minecraft:sand"));
         if (g > min.y) es.set(x, g - 1, z, P("minecraft:sandstone"));
-        if (rand() < (d <= 1 ? 0.2 : 0.4)) es.set(x, g + 1, z, P(rand() < 0.8 ? "minecraft:short_grass" : "minecraft:dead_bush")); // Strandhafer
+        if (rand() < (d <= 1 ? 0.2 : 0.4)) es.set(x, g + 1, z, P(rand() < 0.8 ? "minecraft:short_grass" : "minecraft:deadbush")); // Strandhafer
       } else {
         es.set(x, g, z, P(patch < -0.35 ? "minecraft:coarse_dirt" : "minecraft:grass_block"));
         const r = rand();
@@ -3397,7 +3397,7 @@ export function opCoastHeath(ses, o, rand = Math.random) {
     yield;
     // Wanderwege: geschwungene Linien quer durch die Auswahl, über Sand als Bohlenweg
     const plank = P("minecraft:oak_planks");
-    const pathB = P("minecraft:dirt_path");
+    const pathB = P("minecraft:grass_path");
     for (let i = 0; i < nPaths; i++) {
       const alongX = (i % 2 === 0) === sx >= sz;
       const len = alongX ? sx : sz;
@@ -3475,7 +3475,7 @@ export function opMudPots(ses, o, rand = Math.random) {
         const a = es.id(x, y, z);
         if (a !== "minecraft:air" && !(a && isSolidId(a))) es.set(x, y, z, A);
       }
-      if (rand() < 0.015) es.set(x, g + 1, z, P("minecraft:dead_bush"));
+      if (rand() < 0.015) es.set(x, g + 1, z, P("minecraft:deadbush"));
       if (++n % 256 === 0) yield;
     }
     yield;
@@ -3624,8 +3624,8 @@ export function opRiverTerraces(ses, o, rand = Math.random) {
           const bar = u <= rw + 1.5 && fbm(x / 5 + seed, 0.9, z / 5, 1) > 0.15;
           es.set(x, top, z, P(bar ? (hashCell(x, z, seed + 1) < 0.5 ? "minecraft:gravel" : "minecraft:sand") : "minecraft:grass_block"));
           if (!bar && u <= rw + 1.5 && hashCell(x, z, seed + 2) < 0.2 && top + 2 <= max.y) {
-            es.set(x, top + 1, z, P("minecraft:sugar_cane"));
-            es.set(x, top + 2, z, P("minecraft:sugar_cane"));
+            es.set(x, top + 1, z, P("minecraft:reeds"));
+            es.set(x, top + 2, z, P("minecraft:reeds"));
           } else if (!bar && rand() < 0.3) es.set(x, top + 1, z, P("minecraft:short_grass"));
         } else {
           es.set(x, top, z, P("minecraft:grass_block"));
@@ -3667,7 +3667,7 @@ export function opBogEye(ses, o, rand = Math.random) {
   const seed = Math.floor(rand() * 100000);
   const cx = Math.round((min.x + max.x) / 2);
   const cz = Math.round((min.z + max.z) / 2);
-  const PEAT = ["minecraft:podzol", "minecraft:mud", "minecraft:coarse_dirt", "minecraft:rooted_dirt", "minecraft:podzol"];
+  const PEAT = ["minecraft:podzol", "minecraft:mud", "minecraft:coarse_dirt", "minecraft:dirt_with_roots", "minecraft:podzol"];
   runEdit(ses.player, { label: "Moorauge", region: { min, max } }, function* (es) {
     /** @type {Map<string, number>} */
     const G = new Map();
@@ -4448,7 +4448,7 @@ export function opSteppe(ses, o, rand = Math.random) {
         G.set(x + "," + z, g);
         const r = rand();
         if (top === "minecraft:grass_block" && r < 0.45) es.set(x, g + 1, z, P("minecraft:short_grass"));
-        else if (r < 0.48 && top !== "minecraft:gravel") es.set(x, g + 1, z, P("minecraft:dead_bush"));
+        else if (r < 0.48 && top !== "minecraft:gravel") es.set(x, g + 1, z, P("minecraft:deadbush"));
         if (++n % 256 === 0) yield;
       }
     yield;
@@ -5550,7 +5550,7 @@ export function opSavanna(ses, o, rand = Math.random) {
     if (!p) cache.set(k, (p = BlockPermutation.resolve(id, st)));
     return p;
   };
-  const LAYERS = ["minecraft:orange_terracotta", "minecraft:stone", "minecraft:terracotta", "minecraft:andesite", "minecraft:red_terracotta", "minecraft:stone"];
+  const LAYERS = ["minecraft:orange_terracotta", "minecraft:stone", "minecraft:hardened_clay", "minecraft:andesite", "minecraft:red_terracotta", "minecraft:stone"];
   const A = air();
   runEdit(ses.player, { label: "Savanne", region: { min, max } }, function* (es) {
     for (let x = min.x; x <= max.x; x++) {

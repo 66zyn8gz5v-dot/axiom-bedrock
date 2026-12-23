@@ -1914,7 +1914,7 @@ function buildMonastery(ses, c) {
       for (let l = -W + 2; l <= -5; l++) {
         const h = hashAt(l, a, 21);
         const row = (l + a) % 3 === 0;
-        put(l, a, top, P(row ? "minecraft:dirt_path" : "minecraft:grass_block"));
+        put(l, a, top, P(row ? "minecraft:grass_path" : "minecraft:grass_block"));
         if (!row && h < 0.5) put(l, a, top + 1, P(["minecraft:lily_of_the_valley", "minecraft:allium", "minecraft:oxeye_daisy", "minecraft:sweet_berry_bush"][Math.floor(h * 8)]));
       }
   });
@@ -2198,7 +2198,7 @@ function buildCableCar(ses, c) {
         if (h <= 0) continue;
         for (let y = g0; y <= g0 + h; y++) {
           const surf = y === g0 + h;
-          const id = surf ? (y > g0 + H * 0.65 ? "minecraft:snow_block" : y > g0 + H * 0.4 ? "minecraft:stone" : "minecraft:grass_block") : hashAt(l, y, a) < 0.3 ? "minecraft:andesite" : "minecraft:stone";
+          const id = surf ? (y > g0 + H * 0.65 ? "minecraft:snow" : y > g0 + H * 0.4 ? "minecraft:stone" : "minecraft:grass_block") : hashAt(l, y, a) < 0.3 ? "minecraft:andesite" : "minecraft:stone";
           put(l, a, y, P(id));
         }
       }
@@ -2338,7 +2338,7 @@ function buildMillHill(ses, c) {
           const x = Math.round(cx + ux * r - uz * w);
           const z = Math.round(cz + uz * r + ux * w);
           const top = g0 + hAt(Math.hypot(x - cx, z - cz));
-          es.set(x, top, z, P("minecraft:dirt_path"));
+          es.set(x, top, z, P("minecraft:grass_path"));
           es.set(x, top + 1, z, A);
           if (top === g0) es.set(x, g0 - 1, z, P("minecraft:dirt"));
         }
@@ -2438,7 +2438,7 @@ function buildRockTemple(ses, c) {
   const band = (/** @type {number} */ y, /** @type {number} */ l, /** @type {number} */ a) => {
     const k = ((Math.floor(y / 2) % 5) + 5) % 5;
     if (hashAt(l, y, a) < 0.05) return P("minecraft:orange_terracotta");
-    return k === 1 || k === 3 ? smooth : k === 4 ? P("minecraft:terracotta") : P("minecraft:red_sandstone");
+    return k === 1 || k === 3 ? smooth : k === 4 ? P("minecraft:hardened_clay") : P("minecraft:red_sandstone");
   };
   runEdit(ses.player, { label: "Felsentempel", symmetry: true }, function* (es) {
     const put = (/** @type {number} */ l, /** @type {number} */ a, /** @type {number} */ y, /** @type {BlockPermutation} */ b) => {
@@ -2687,7 +2687,7 @@ function buildSummitObservatory(ses, c) {
         if (h < 0) continue;
         for (let y = g0; y <= g0 + h; y++) {
           const surf = y === g0 + h;
-          const id = surf ? (h > H * 0.75 ? "minecraft:snow_block" : h > H * 0.45 ? (hashAt(l, a, 2) < 0.5 ? "minecraft:stone" : "minecraft:andesite") : "minecraft:grass_block") : hashAt(l, y, a) < 0.3 ? "minecraft:andesite" : "minecraft:stone";
+          const id = surf ? (h > H * 0.75 ? "minecraft:snow" : h > H * 0.45 ? (hashAt(l, a, 2) < 0.5 ? "minecraft:stone" : "minecraft:andesite") : "minecraft:grass_block") : hashAt(l, y, a) < 0.3 ? "minecraft:andesite" : "minecraft:stone";
           put(l, a, y, P(id));
         }
         for (let y = g0 + h + 1; y <= top + 14; y++) put(l, a, y, A);
@@ -2708,7 +2708,7 @@ function buildSummitObservatory(ses, c) {
       for (const w of [-0.6, 0, 0.6]) {
         const l = Math.round(Math.cos(ang) * (r + w));
         const a = Math.round(Math.sin(ang) * (r + w));
-        put(l, a, g0 + h, P("minecraft:dirt_path"));
+        put(l, a, g0 + h, P("minecraft:grass_path"));
         for (let y = g0 + h + 1; y <= g0 + h + 3; y++) put(l, a, y, A);
       }
     }
@@ -3017,7 +3017,7 @@ function buildRomanFort(ses, c) {
       for (let a = -HA - 5; a <= HA + 5; a++) {
         const ring = Math.max(Math.abs(l) - HL, Math.abs(a) - HA);
         const ditch = ring >= 3 && ring <= 4 && !(Math.abs(l) <= 2 || Math.abs(a) <= 2);
-        put(l, a, g0, ditch ? A : P(ring <= 0 ? "minecraft:dirt_path" : "minecraft:grass_block"));
+        put(l, a, g0, ditch ? A : P(ring <= 0 ? "minecraft:grass_path" : "minecraft:grass_block"));
         if (ditch) {
           put(l, a, g0 - 1, A);
           put(l, a, g0 - 2, P("minecraft:coarse_dirt"));
