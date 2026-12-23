@@ -340,8 +340,11 @@ Zwei Ausbau-Runden pro Nacht: 23 Uhr Terraform, 0 Uhr Formen. Die Punkte werden 
 - [x] **Aztekischer Ballspielplatz** (v0.164): I-förmiger Platz, schräge Bänke, Steinringe, Stufentempel an den Enden
 - [x] **Wikinger-Langhaus mit Hafen** (v0.166): bauchiges Langhaus mit Drachenköpfen, Bucht, Steg und Drachenboot
 - [x] **Griechisches Amphitheater am Hang** (v0.166): Orchestra, ansteigende Sitzstufen, Bühnenhaus mit Säulenhalle
-- [ ] **Burgruine auf dem Hügel mit Efeu**: verfallene Mauern und ein halber Turm auf einer Kuppe, Efeu, Schuttkegel und Bäume
-- [ ] **Hängebrücke über einen Abgrund mit zwei Wachtürmen**: tiefe Spalte, an beiden Seiten ein Holzturm, dazwischen eine lange Seilbrücke
+- [x] **Burgruine auf dem Hügel mit Efeu** – gibt es schon als Form „Burgruine mit Bergfried“ (v0.130)
+- [x] **Hängebrücke über einen Abgrund mit zwei Wachtürmen** (v0.168): Felsspalte mit Bach, zwei Holztürme, Seilbrücke
+- [x] **Zirkuszelt** (v0.168): gestreiftes Rundzelt mit Kegeldach, Manege, Zuschauerrängen und Laternen
+- [ ] **Eisenbahnbrücke (Viadukt) über ein Tal**: hohe Steinbögen in Reihe, oben Schienen und ein kleiner Zug
+- [ ] **Bauernhof mit Scheune und Silo**: große rote Scheune mit Satteldach, runder Silo, Zaunkoppel und Traktorweg
 - [x] **Treppenturm mit Außentreppe** (v0.86): runder Turm, um den außen eine Treppe nach oben läuft
 
 ### Sonstiges

@@ -1,5 +1,15 @@
 # Änderungen
 
+## 0.168.0 – 24.12.2026 (nächtlicher Ausbau: Formen)
+- **Abgrund mit Hängebrücke und zwei Wachtürmen:** neue Form – auf den Boden zielen, quer vor dir öffnet sich eine
+  tiefe Felsspalte mit zerklüfteten Wänden und einem Bach am Grund. Auf beiden Seiten steht ein hölzerner Wachturm mit
+  Leiter, Aussichtsplattform, Geländer, Dach und Wimpel, dazwischen hängt eine lange Seilbrücke durch. Radius Y × 2 =
+  Tiefe, Radius Z × 2 = Breite der Spalte
+- **Zirkuszelt:** neue Form – ein großes rundes Zelt mit rot-weiß gestreiften Wänden und Kegeldach, oben ein
+  Mittelmast mit Fahne und vorne ein breiter Eingang. Innen liegen eine Manege mit Sand und roter Bande, ringsum
+  Zuschauerränge aus Holz, und vom Dach hängen Laternen. Radius X = Zeltradius
+- Die ROADMAP-Idee „Burgruine auf dem Hügel“ gibt es schon als Form „Burgruine mit Bergfried“
+
 ## 0.167.0 – 23.12.2026 (nächtlicher Ausbau: Terraform)
 - **Felsbogen-Küste mit Brandungstor:** neu im Pfad-Menü – die Punkte sind die Uferlinie, die Meerseite ist wählbar.
   An Land steht eine senkrechte Felswand mit Gras oben, davor liegt ein nach außen tieferes Meer. In der Mitte ragt ein

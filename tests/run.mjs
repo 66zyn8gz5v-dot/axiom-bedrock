@@ -6914,6 +6914,43 @@ console.log("Wikinger-Langhaus & Griechisches Theater");
   dim.blocks.clear();
 }
 
+console.log("Abgrund mit Hängebrücke & Zirkuszelt");
+{
+  dim.blocks.clear();
+  const oldView = player.view;
+  player.view = { x: 0, y: 0, z: 1 };
+  const id = (x, y, z) => dim._get(x, y, z).type.id;
+  const count = () => {
+    const m = {};
+    for (const p of dim.blocks.values()) m[p.type.id] = (m[p.type.id] ?? 0) + 1;
+    return (s) => m["minecraft:" + s] ?? 0;
+  };
+  // Abgrund: Spalte z = 7 … 19, 18 tief (Grund y = 46), Türme bei z = 3 und z = 23, Plattformen auf y = 72
+  Object.assign(ses.s.shape, { type: "chasmbridge", rx: 4, ry: 6, rz: 6, anchor: "center" });
+  await roundTrip("Abgrund mit Hängebrücke", () => use("axiom:shape", G));
+  await use("axiom:shape", G);
+  let L = count();
+  check(id(0, 60, 13) === "minecraft:air" && id(0, 46, 13) === "minecraft:water" && id(0, 46, 10) === "minecraft:gravel" && L("andesite") + L("mossy_cobblestone") + L("tuff") > 50, "Abgrund: tiefe Felsspalte mit Bach am Grund");
+  check(id(2, 70, 1) === "minecraft:spruce_log" && id(0, 72, 3) === "minecraft:spruce_planks" && id(1, 70, 3) === "minecraft:ladder" && id(1, 72, 3) === "minecraft:ladder" && id(2, 73, 3) === "minecraft:spruce_fence" && id(0, 77, 3) === "minecraft:dark_oak_planks" && id(0, 79, 3) === "minecraft:red_wool" && id(0, 72, 23) === "minecraft:spruce_planks", "Abgrund: zwei Wachtürme mit Leiter, Plattform, Geländer und Dach");
+  check(id(0, 73, 5) === "minecraft:air" && id(1, 73, 5) === "minecraft:spruce_fence" && /slab/.test(id(0, 70, 13)), "Abgrund: Lücke im Geländer zur Brücke, Brücke hängt durch");
+  check(/slab/.test(id(0, 72, 6)) && id(1, 71, 13) === "minecraft:spruce_fence" && id(-2, 71, 13) === "minecraft:spruce_fence", "Abgrund: Seilbrücke mit Geländer auf beiden Seiten");
+  await undo();
+  dim.blocks.clear();
+  // Zirkuszelt: Radius 8, Mitte z = 11, Spitze y = 76
+  Object.assign(ses.s.shape, { type: "circus", rx: 8, ry: 4, rz: 4 });
+  await roundTrip("Zirkuszelt", () => use("axiom:shape", G));
+  await use("axiom:shape", G);
+  L = count();
+  const wool = (b) => b === "minecraft:red_wool" || b === "minecraft:white_wool";
+  check(wool(id(0, 66, 19)) && id(0, 65, 3) === "minecraft:air" && wool(id(0, 68, 3)) && L("red_wool") > 100 && L("white_wool") > 100, "Zirkuszelt: gestreifte Wand mit Eingang");
+  check(wool(id(8, 69, 11)) && wool(id(1, 76, 11)) && id(0, 70, 11) === "minecraft:spruce_log" && id(-1, 78, 11) === "minecraft:yellow_wool", "Zirkuszelt: gestreiftes Kegeldach, Mittelmast mit Fahne");
+  check(id(2, 64, 11) === "minecraft:sand" && id(3, 65, 11) === "minecraft:red_concrete" && id(5, 65, 11) === "minecraft:oak_slab" && L("lantern") === 4, "Zirkuszelt: Manege mit Bande, Zuschauerränge, Laternen");
+  await undo();
+  player.view = oldView;
+  Object.assign(ses.s.shape, { type: "sphere", rx: 4, ry: 4, rz: 4 });
+  dim.blocks.clear();
+}
+
 console.log("Gespiegelte Kopie & Brücke");
 {
   dim.blocks.clear();
