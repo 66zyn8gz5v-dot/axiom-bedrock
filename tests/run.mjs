@@ -3214,6 +3214,61 @@ console.log("Felsbogen-Küste & Hohlweg");
   dim.blocks.clear();
 }
 
+console.log("Salzwiese & Lavaröhre");
+{
+  const { lavaTube } = await import("../packs/AxiomBP/scripts/tools/terrain.js");
+  const id = (x, y, z) => dim._get(x, y, z).type.id;
+  const scan = (box) => {
+    const m = {};
+    let outside = 0;
+    let leak = 0;
+    for (const [k, p] of dim.blocks) {
+      const [x, y, z] = k.split(",").map(Number);
+      m[p.type.id] = (m[p.type.id] ?? 0) + 1;
+      if (box && (x < box[0] || x > box[1] || z < box[2] || z > box[3] || y < box[4] || y > box[5])) outside++;
+      if (p.type.id === "minecraft:water") for (const [ox, oy, oz] of [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, -1, 0]]) if (id(x + ox, y + oy, z + oz) === "minecraft:air") leak++;
+    }
+    return { L: (s) => m["minecraft:" + s] ?? 0, outside, leak };
+  };
+  dim.blocks.clear();
+  let seed = 6262;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  ses.sel = boxSel(dim.id, { x: 0, y: 56, z: 0 }, { x: 12, y: 80, z: 12 });
+  ops.opSaltMarsh(ses, { height: 4, creeks: 3 }, { x: 0, z: 1 }, rnd);
+  check(player.messages.at(-1).includes("klein"), "Salzwiese: zu kleine Auswahl wird abgelehnt");
+  // Blick nach +z: Weide bei z = 1 … 5, Deichkrone z = 15 (y = 68), Salzwiese dahinter
+  ses.sel = boxSel(dim.id, { x: 0, y: 56, z: 0 }, { x: 39, y: 80, z: 39 });
+  await roundTrip("Salzwiese", () => ops.opSaltMarsh(ses, { height: 4, creeks: 3 }, { x: 0, z: 1 }, rnd));
+  ops.opSaltMarsh(ses, { height: 4, creeks: 3 }, { x: 0, z: 1 }, rnd);
+  await drain();
+  let r = scan([0, 39, 0, 39, 56, 80]);
+  let lahn = 0;
+  for (let x = 0; x <= 39; x++) for (let z = 29; z <= 39; z++) if (id(x, 65, z) === "minecraft:oak_fence") lahn++;
+  check(id(5, 68, 15) === "minecraft:grass_path" && id(5, 66, 20) === "minecraft:grass_block" && id(5, 67, 20) !== "minecraft:grass_block" && id(5, 66, 10) === "minecraft:grass_block", "Salzwiese: Deich mit schrägen Flanken und Weg oben");
+  check(id(5, 65, 1) === "minecraft:oak_fence" && id(20, 65, 1) !== "minecraft:oak_fence" && id(2, 65, 3) === "minecraft:oak_fence", "Salzwiese: eingezäunte Schafweide mit Tor hinter dem Deich");
+  check(r.L("water") > 40 && r.L("mud") > 20 && r.leak === 0 && lahn > 10 && r.outside === 0, "Salzwiese: Priele mit Schlammgrund, Lahnungen, dicht, nur in der Auswahl (" + r.L("water") + "/" + lahn + ")");
+  await undo();
+  ses.sel = undefined;
+  dim.blocks.clear();
+  ses.pathPoints = [];
+  lavaTube(ses, { radius: 3, cover: 4 });
+  check(player.messages.at(-1).includes("Pfad"), "Lavaröhre: ohne Punkte kommt ein Hinweis");
+  // Röhre entlang x, Mitte y = 57, Boden y = 55, Oberfläche y = 64
+  ses.pathPoints = [{ x: -20, y: 65, z: 0 }, { x: 20, y: 65, z: 0 }];
+  await roundTrip("Lavaröhre", () => lavaTube(ses, { radius: 3, cover: 4 }));
+  lavaTube(ses, { radius: 3, cover: 4 });
+  await drain();
+  r = scan();
+  let sky = 0;
+  for (let x = -10; x <= -4; x++) for (let z = -1; z <= 1; z++) if (id(x, 63, z) === "minecraft:air") sky++;
+  check(id(0, 57, 0) === "minecraft:air" && id(0, 59, 0) === "minecraft:air" && /smooth_basalt|blackstone|magma/.test(id(0, 55, 0)) && /basalt|blackstone/.test(id(0, 58, 4)) && id(0, 64, 0) === "minecraft:grass_block", "Lavaröhre: runder Tunnel aus Basalt unter geschlossener Oberfläche");
+  check(id(0, 56, 3) === "minecraft:smooth_basalt" && id(0, 57, 4) === "minecraft:smooth_basalt", "Lavaröhre: erstarrte Lavaränder an den Wänden");
+  check(sky >= 3 && r.L("gravel") + r.L("cobblestone") > 5 && r.L("moss_block") >= 2, "Lavaröhre: Oberlichter mit Schutthaufen (" + sky + ")");
+  await undo();
+  ses.pathPoints = [];
+  dim.blocks.clear();
+}
+
 console.log("Eishöhle & Blumenfelder");
 {
   dim.blocks.clear();

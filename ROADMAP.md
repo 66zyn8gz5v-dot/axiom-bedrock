@@ -213,8 +213,10 @@ Zwei Ausbau-Runden pro Nacht: 23 Uhr Terraform, 0 Uhr Formen. Die Punkte werden 
 - [x] **Steppe mit Erdhügeln und Felsen** (v0.165): trockenes Grasland, Erdhügel, Felsbrocken und Büsche
 - [x] **Felsbogen-Küste mit Brandungstor** (v0.167): Felswand, Vorsprung mit Brandungstor, Klippeninseln
 - [x] **Hohlweg im Wald** (v0.167): eingeschnittener Weg mit überhängenden Rändern, Wurzeln, Moos und Bäumen
-- [ ] **Salzwiesen mit Prielen am Deich**: Auswahl mit grünem Deich, davor Salzwiese mit verzweigten Prielen und Schafweide
-- [ ] **Lavaröhre**: Pfad-Punkte, unterirdischer runder Tunnel aus Basalt mit erstarrten Lavarändern und Oberlichtern
+- [x] **Salzwiesen mit Prielen am Deich** (v0.169): Schafweide, Deich mit Weg, Salzwiese mit Prielen und Lahnungen
+- [x] **Lavaröhre** (v0.169): unterirdischer Basalttunnel mit Lavarändern, Magmaboden und Oberlichtern
+- [ ] **Wasserfallkaskade im Dschungel**: Auswahl am Hang mit mehreren Becken übereinander, Lianen, Bambus und großen Blättern
+- [ ] **Eiszeit-Findlingsfeld mit Toteisseen**: Auswahl mit welligen Moränenhügeln, kleinen runden Seen und großen Findlingen
 
 ### Formen (Figuren) vertiefen
 - [x] **Vorschau vor dem Setzen** (v0.20): Partikel-Umriss der Form am Blickziel, erst der nächste Klick setzt sie

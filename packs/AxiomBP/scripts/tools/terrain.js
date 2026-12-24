@@ -1926,6 +1926,101 @@ export function sunkenLane(ses, o) {
   });
 }
 
+/**
+ * Lavaröhre entlang der Pfad-Punkte: ein runder Tunnel unter der Erde, der dem Gelände in gleicher Tiefe folgt. Die
+ * Wände sind aus Basalt, Schwarzstein und glattem Basalt, an den Seiten ziehen sich helle Ränder erstarrter Lava
+ * entlang, und im flachen Boden glühen vereinzelt Magmablöcke. Am Anfang, am Ende und in regelmäßigen Abständen ist
+ * die Decke eingebrochen: Durch diese Oberlichter fällt Licht, darunter liegt ein Schutthaufen mit Moos.
+ * Radius und Gesteinsdecke einstellbar.
+ * @param {import("../core/state.js").Session} ses
+ * @param {{radius:number, cover:number}} o radius = Radius der Röhre, cover = Gestein über der Decke
+ */
+export function lavaTube(ses, o) {
+  if (ses.pathPoints.length < 2) return err(ses.player, "Erst mit dem Pfad-Werkzeug mindestens 2 Punkte entlang der Röhre setzen.");
+  const samples = samplePath(ses.pathPoints, true);
+  const R = Math.max(2, Math.min(5, o.radius));
+  const cover = Math.max(2, Math.min(12, o.cover));
+  const seed = Math.floor(Math.random() * 100000);
+  const cum = [0];
+  for (let i = 1; i < samples.length; i++) cum.push(cum[i - 1] + Math.hypot(samples[i].x - samples[i - 1].x, samples[i].z - samples[i - 1].z));
+  const total = cum[cum.length - 1] || 1;
+  // Oberlichter: Anfang, Ende und etwa alle 14 Blöcke
+  const nSky = Math.max(2, Math.round(total / 14) + 1);
+  const sky = Array.from({ length: nSky }, (_, k) => (k / (nSky - 1)) * total);
+  runEdit(ses.player, { label: "Lavaröhre", symmetry: true }, function* (es) {
+    /** @type {number[]} */
+    const cy = samples.map((s) => (groundY(es, Math.round(s.x), Math.round(s.z), Math.round(s.y) + 12, 40) ?? Math.round(s.y) - 1) - cover - R);
+    /** @type {Map<string, {d:number, i:number}>} */
+    const cols = new Map();
+    for (let i = 0; i < samples.length; i++) {
+      const s = samples[i];
+      const Rb = Math.ceil(R + 2);
+      for (let dx = -Rb; dx <= Rb; dx++)
+        for (let dz = -Rb; dz <= Rb; dz++) {
+          const x = Math.round(s.x + dx);
+          const z = Math.round(s.z + dz);
+          const d = Math.hypot(x - s.x, z - s.z);
+          if (d > R + 1.5) continue;
+          const k = x + "," + z;
+          const old = cols.get(k);
+          if (!old || d < old.d) cols.set(k, { d, i });
+        }
+    }
+    yield;
+    const A = air();
+    const wall = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) => {
+      const h = hash01(x, y, z);
+      return permOf(h < 0.45 ? "minecraft:basalt" : h < 0.8 ? "minecraft:blackstone" : "minecraft:smooth_basalt");
+    };
+    let n = 0;
+    for (const [k, c] of cols) {
+      const [x, z] = k.split(",").map(Number);
+      const y0 = cy[c.i];
+      const g = groundY(es, x, z, y0 + cover + R + 14, cover + R + 30) ?? y0 + cover + R;
+      const floorY = y0 - R + 1;
+      for (let y = y0 - R - 1; y <= y0 + R + 1; y++) {
+        if (y >= g) break; // Oberfläche bleibt
+        const r = Math.hypot(c.d, y - y0);
+        if (r <= R && y > floorY) es.set(x, y, z, A);
+        else if (r <= R && y === floorY) es.set(x, y, z, permOf(hash01(x, z, seed) < 0.06 ? "minecraft:magma" : hash01(z, x, seed) < 0.5 ? "minecraft:smooth_basalt" : "minecraft:blackstone"));
+        else if (r <= R + 1.3) {
+          // erstarrte Lavaränder auf halber Höhe
+          const rim = (y === y0 - 1 || y === y0) && c.d > R - 1.5;
+          es.set(x, y, z, rim ? permOf("minecraft:smooth_basalt") : wall(x, y, z));
+        }
+      }
+      if (++n % 64 === 0) yield;
+    }
+    yield;
+    // Oberlichter mit Schutthaufen
+    for (const st of sky) {
+      let bi = cum.findIndex((cv) => cv >= st - 0.01);
+      if (bi < 0) bi = samples.length - 1;
+      const s = samples[bi];
+      const y0 = cy[bi];
+      for (let dx = -3; dx <= 3; dx++)
+        for (let dz = -3; dz <= 3; dz++) {
+          const x = Math.round(s.x + dx);
+          const z = Math.round(s.z + dz);
+          const d = Math.hypot(x - s.x, z - s.z) + (hash01(x, z, seed + 1) - 0.5) * 0.6;
+          if (d > 2.6) continue;
+          const g = groundY(es, x, z, y0 + cover + R + 14, cover + R + 30);
+          if (g === null) continue;
+          if (d <= 1.6) {
+            for (let y = y0 + 1; y <= g; y++) es.set(x, y, z, A);
+            // Schutt am Boden
+            es.set(x, y0 - R + 2, z, permOf(hash01(x, z, seed + 2) < 0.5 ? "minecraft:gravel" : "minecraft:cobblestone"));
+            if (d < 0.8) es.set(x, y0 - R + 3, z, permOf("minecraft:moss_block"));
+          } else {
+            es.set(x, g, z, permOf(hash01(x, z, seed + 3) < 0.5 ? "minecraft:mossy_cobblestone" : "minecraft:cobblestone"));
+            if (y0 - R + 2 <= g && hash01(z, x, seed + 4) < 0.5) es.set(x, y0 - R + 2, z, permOf("minecraft:moss_carpet"));
+          }
+        }
+      yield;
+    }
+  });
+}
+
 const TRAILS = /** @type {Record<string, [string, number][]>} */ ({
   dirt: [
     ["minecraft:grass_path", 0.7],

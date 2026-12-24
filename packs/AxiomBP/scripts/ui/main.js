@@ -677,6 +677,21 @@ export async function selectionMenu(ses) {
       },
     },
     {
+      text: "Salzwiese mit Prielen am Deich (Blickrichtung = Meer)",
+      run: async () => {
+        const c = ses.s.saltMarsh;
+        const r = await new Modal("Salzwiese")
+          .slider("height", "Deichhöhe", 2, 6, 1, c.height)
+          .slider("creeks", "Priele", 1, 5, 1, c.creeks)
+          .show(p);
+        if (!r) return;
+        Object.assign(c, r);
+        markDirty(ses);
+        const d = p.getViewDirection();
+        ops.opSaltMarsh(ses, c, { x: d.x, z: d.z });
+      },
+    },
+    {
       text: "Lavafeld erzeugen",
       run: async () => {
         const c = ses.s.lavaField;

@@ -956,6 +956,22 @@ export const pathTool = {
         },
       },
       {
+        text: "Lavaröhre unter der Erde entlang der Punkte",
+        run: async () => {
+          if (ses.pathPoints.length < 2) return err(ses.player, "Mindestens 2 Punkte setzen.");
+          const c = ses.s.lavaTube;
+          const r = await new Modal("Lavaröhre")
+            .slider("radius", "Radius der Röhre", 2, 5, 1, c.radius)
+            .slider("cover", "Gestein über der Decke", 2, 12, 1, c.cover)
+            .show(ses.player);
+          if (!r) return;
+          Object.assign(c, r);
+          markDirty(ses);
+          const { lavaTube } = await import("./terrain.js");
+          lavaTube(ses, c);
+        },
+      },
+      {
         text: "Vulkanische Spalte mit Lava entlang der Punkte",
         run: async () => {
           if (ses.pathPoints.length < 2) return err(ses.player, "Mindestens 2 Punkte setzen.");

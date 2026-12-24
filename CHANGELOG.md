@@ -1,5 +1,15 @@
 # Änderungen
 
+## 0.169.0 – 24.12.2026 (nächtlicher Ausbau: Terraform)
+- **Salzwiese mit Prielen am Deich:** neu unter Auswahl bearbeiten – Blickrichtung zählt. Auf deiner Seite liegt eine
+  eingezäunte Schafweide mit Heuballen, dann quer ein grüner Deich mit schrägen Flanken und Weg oben. Davor erstreckt
+  sich flach die Salzwiese mit Schlick- und Tonflecken, verzweigten Prielen mit Schlammgrund und Lahnungen
+  (Zaunreihen) Richtung Meer. Deichhöhe und Anzahl Priele einstellbar
+- **Lavaröhre:** neu im Pfad-Menü – ein runder Tunnel unter der Erde, der dem Gelände in gleicher Tiefe folgt: Wände
+  aus Basalt, Schwarzstein und glattem Basalt mit hellen Rändern erstarrter Lava, flacher Boden mit glühenden
+  Magmablöcken, Oberlichter mit Schutthaufen und Moos am Anfang, am Ende und in Abständen. Radius und Gesteinsdecke
+  einstellbar
+
 ## 0.168.0 – 24.12.2026 (nächtlicher Ausbau: Formen)
 - **Abgrund mit Hängebrücke und zwei Wachtürmen:** neue Form – auf den Boden zielen, quer vor dir öffnet sich eine
   tiefe Felsspalte mit zerklüfteten Wänden und einem Bach am Grund. Auf beiden Seiten steht ein hölzerner Wachturm mit

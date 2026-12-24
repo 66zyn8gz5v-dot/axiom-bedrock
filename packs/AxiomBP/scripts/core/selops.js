@@ -3099,6 +3099,132 @@ export function opSteppeLake(ses, o, rand = Math.random) {
 }
 
 /**
+ * Salzwiesen mit Prielen am Deich in der Auswahl (Blickrichtung zählt): auf deiner Seite liegt hinter dem Deich eine
+ * eingezäunte Schafweide mit Heuballen, dann quer durch die Auswahl ein grüner Deich mit schrägen Flanken und einem
+ * Weg oben. Davor (in Blickrichtung) erstreckt sich flach die Salzwiese aus Gras mit Schlick- und Tonflecken, durch die
+ * sich verzweigte Priele mit Schlammgrund ziehen, und Lahnungen (Zaunreihen) reichen Richtung Meer.
+ * Deichhöhe und Anzahl der Priele einstellbar.
+ * @param {import("./state.js").Session} ses
+ * @param {{height:number, creeks:number}} o
+ * @param {{x:number, z:number}} view
+ * @param {() => number} [rand]
+ */
+export function opSaltMarsh(ses, o, view, rand = Math.random) {
+  const sel = need(ses);
+  if (!sel) return;
+  const { min, max } = sel;
+  const sx = max.x - min.x + 1;
+  const sz = max.z - min.z + 1;
+  if (Math.min(sx, sz) < 20) return err(ses.player, "Die Auswahl ist zu klein – mindestens 20 × 20 Blöcke.");
+  const d = Math.abs(view.x) >= Math.abs(view.z) ? { x: Math.sign(view.x) || 1, z: 0 } : { x: 0, z: Math.sign(view.z) || 1 };
+  const Hd = Math.max(2, Math.min(6, Math.round(o.height)));
+  const nC = Math.max(1, Math.min(5, Math.round(o.creeks)));
+  /** @type {Map<string, BlockPermutation>} */
+  const cache = new Map();
+  const P = (/** @type {string} */ id) => {
+    let p = cache.get(id);
+    if (!p) cache.set(id, (p = BlockPermutation.resolve(id)));
+    return p;
+  };
+  const A = air();
+  const seed = Math.floor(rand() * 100000);
+  const len = d.x ? sx : sz;
+  const wid = d.x ? sz : sx;
+  const along = (/** @type {number} */ x, /** @type {number} */ z) => (d.x > 0 ? x - min.x : d.x < 0 ? max.x - x : d.z > 0 ? z - min.z : max.z - z);
+  const across = (/** @type {number} */ x, /** @type {number} */ z) => (d.x ? z - min.z : x - min.x);
+  const toXZ = (/** @type {number} */ t, /** @type {number} */ c) => (d.x ? [d.x > 0 ? min.x + t : max.x - t, min.z + c] : [min.x + c, d.z > 0 ? min.z + t : max.z - t]);
+  const halfBase = 2 * Hd + 1;
+  const tc = Math.max(halfBase + 6, Math.round(len * 0.35)); // Deichkrone
+  const dikeH = (/** @type {number} */ t) => Math.max(0, Math.round(Hd - Math.max(0, Math.abs(t - tc) - 1) / 2));
+  // Priele: vom Meeresrand Richtung Deich, mit Verzweigungen
+  /** @type {Map<string, number>} 1 = Seitenpriel, 2 = Hauptpriel */
+  const creek = new Map();
+  const mark = (/** @type {number} */ t, /** @type {number} */ c, /** @type {number} */ w) => {
+    if (t < tc + halfBase + 3 || t > len - 2 || c < 1 || c > wid - 2) return;
+    const k = t + "," + c;
+    creek.set(k, Math.max(creek.get(k) ?? 0, w));
+  };
+  for (let i = 0; i < nC; i++) {
+    let c = Math.round(((i + 0.5) / nC) * wid);
+    const ph = rand() * 6;
+    for (let t = len - 2; t >= tc + halfBase + 3; t--) {
+      c += Math.round(Math.sin(t / 4 + ph) * 0.8);
+      const main = t > len * 0.6;
+      mark(t, c, 2);
+      if (main) mark(t, c + 1, 2);
+      if ((len - t) % 7 === 3 && rand() < 0.8) {
+        const s = rand() < 0.5 ? -1 : 1;
+        let bc = c;
+        for (let k = 1; k <= 4 + Math.floor(rand() * 5); k++) {
+          bc += s;
+          mark(t - Math.floor(k / 2), bc, 1);
+        }
+      }
+    }
+  }
+  runEdit(ses.player, { label: "Salzwiese", region: { min, max } }, function* (es) {
+    /** @type {Map<string, number>} */
+    const G = new Map();
+    let low = Infinity;
+    for (let x = min.x; x <= max.x; x++)
+      for (let z = min.z; z <= max.z; z++) {
+        const g = groundY(es, x, z, max.y, max.y - min.y);
+        if (g === null) continue;
+        G.set(x + "," + z, g);
+        low = Math.min(low, g);
+      }
+    if (!G.size) return;
+    const base = Math.max(min.y + 3, Math.min(max.y - Hd - 3, low));
+    let n = 0;
+    for (const [k, g] of G) {
+      const [x, z] = k.split(",").map(Number);
+      const t = along(x, z);
+      const c = across(x, z);
+      const dh = dikeH(t);
+      const top = base + dh;
+      for (let y = Math.min(g, base - 3) + 1; y <= top; y++) es.set(x, y, z, P("minecraft:dirt"));
+      for (let y = top + 1; y <= Math.min(max.y, Math.max(g, top) + 2); y++) es.set(x, y, z, A);
+      if (dh > 0) {
+        // Deich: Gras, oben ein Weg
+        es.set(x, top, z, P(dh === Hd && Math.abs(t - tc) <= 0 ? "minecraft:grass_path" : "minecraft:grass_block"));
+      } else if (t < tc) {
+        // Schafweide hinter dem Deich
+        es.set(x, top, z, P("minecraft:grass_block"));
+        const fenceRow = t === 1 || t === tc - halfBase - 1 || c === 2 || c === wid - 3;
+        const inside = t >= 1 && t <= tc - halfBase - 1 && c >= 2 && c <= wid - 3;
+        const gate = t === 1 && c === Math.floor(wid / 2);
+        if (inside && fenceRow && !gate) es.set(x, top + 1, z, P("minecraft:oak_fence"));
+        else if (inside && hashCell(x, z, seed) < 0.012) es.set(x, top + 1, z, P("minecraft:hay_block"));
+        else if (rand() < 0.3) es.set(x, top + 1, z, P("minecraft:short_grass"));
+      } else {
+        // Salzwiese mit Prielen
+        const w = creek.get(t + "," + c) ?? 0;
+        if (w > 0) {
+          es.set(x, base, z, A);
+          es.set(x, base - 1, z, P("minecraft:water"));
+          if (w === 2) es.set(x, base - 2, z, P("minecraft:water"));
+          es.set(x, w === 2 ? base - 3 : base - 2, z, P("minecraft:mud"));
+        } else {
+          const f = fbm(x / 5 + seed, 0.6, z / 5, 1);
+          es.set(x, base, z, P(f > 0.35 ? "minecraft:mud" : f < -0.4 ? "minecraft:clay" : "minecraft:grass_block"));
+          const lahnung = t > len * 0.7 && (c % 9 === 4 || c % 9 === 5) && t % 2 === 0;
+          if (lahnung) es.set(x, base + 1, z, P("minecraft:oak_fence"));
+          else if (f <= 0.35 && rand() < 0.35) es.set(x, base + 1, z, P(rand() < 0.9 ? "minecraft:short_grass" : "minecraft:allium"));
+        }
+      }
+      if (++n % 256 === 0) yield;
+    }
+    // Treppe über den Deich aus Erdweg (in der Mitte)
+    const cm = Math.floor(wid / 2);
+    for (let t = tc - halfBase; t <= tc + halfBase; t++) {
+      const [x, z] = toXZ(t, cm);
+      if (!G.has(x + "," + z)) continue;
+      es.set(x, base + dikeH(t), z, P("minecraft:grass_path"));
+    }
+  });
+}
+
+/**
  * Bergsturz in der Auswahl (an einem Hang, in Fallrichtung schauen): oben bricht eine Nische mit frischer, heller
  * Abbruchkante aus dem Hang, unten liegt ein fächerförmiger Schuttkegel aus Kies, Geröll und Fels mit großen
  * Felsblöcken, die am weitesten gerollt sind. Tiefe der Nische einstellbar.
