@@ -1,5 +1,13 @@
 # Änderungen
 
+## 0.170.0 – 25.12.2026 (nächtlicher Ausbau: Formen)
+- **Eisenbahn-Viadukt über ein Tal:** neue Form – auf den Boden zielen, in Blickrichtung senkt sich ein Tal mit einem
+  Fluss am Grund. Darüber führt in Bodenhöhe ein Viadukt aus Muster 1 mit hohen Pfeilern und Rundbögen, oben eine
+  Fahrbahn mit Brüstung und Gleis, und in der Mitte steht ein kleiner Zug aus Lok mit Schornstein und zwei Wagen.
+  Radius Y × 2 = Taltiefe, Radius Z × 2 = Länge
+- **Bauernhof erweitert:** links hinter der Scheune steht jetzt ein runder Silo mit Kuppel und Leiter, daneben eine
+  eingezäunte Koppel mit Gatter, Tränke und Heu, und ein Traktorweg führt vom Scheunentor zu dir und zum Feldgatter
+
 ## 0.169.0 – 24.12.2026 (nächtlicher Ausbau: Terraform)
 - **Salzwiese mit Prielen am Deich:** neu unter Auswahl bearbeiten – Blickrichtung zählt. Auf deiner Seite liegt eine
   eingezäunte Schafweide mit Heuballen, dann quer ein grüner Deich mit schrägen Flanken und Weg oben. Davor erstreckt

@@ -345,8 +345,10 @@ Zwei Ausbau-Runden pro Nacht: 23 Uhr Terraform, 0 Uhr Formen. Die Punkte werden 
 - [x] **Burgruine auf dem Hügel mit Efeu** – gibt es schon als Form „Burgruine mit Bergfried“ (v0.130)
 - [x] **Hängebrücke über einen Abgrund mit zwei Wachtürmen** (v0.168): Felsspalte mit Bach, zwei Holztürme, Seilbrücke
 - [x] **Zirkuszelt** (v0.168): gestreiftes Rundzelt mit Kegeldach, Manege, Zuschauerrängen und Laternen
-- [ ] **Eisenbahnbrücke (Viadukt) über ein Tal**: hohe Steinbögen in Reihe, oben Schienen und ein kleiner Zug
-- [ ] **Bauernhof mit Scheune und Silo**: große rote Scheune mit Satteldach, runder Silo, Zaunkoppel und Traktorweg
+- [x] **Eisenbahnbrücke (Viadukt) über ein Tal** (v0.170): Tal mit Fluss, Pfeiler und Rundbögen, Gleis, kleiner Zug
+- [x] **Bauernhof mit Scheune und Silo** (v0.170): bestehender Bauernhof um Silo, Koppel mit Tränke und Traktorweg ergänzt
+- [ ] **Burg-Turnierplatz**: lange Turnierbahn mit Trennzaun, Tribüne mit Baldachin und bunten Zelten an den Enden
+- [ ] **Unterwasser-Tempelruine**: halb versunkene Säulenhalle auf dem Meeresgrund mit Korallen, Seegras und Laternen
 - [x] **Treppenturm mit Außentreppe** (v0.86): runder Turm, um den außen eine Treppe nach oben läuft
 
 ### Sonstiges

@@ -7006,6 +7006,40 @@ console.log("Abgrund mit Hängebrücke & Zirkuszelt");
   dim.blocks.clear();
 }
 
+console.log("Viadukt & Bauernhof mit Silo");
+{
+  dim.blocks.clear();
+  const oldView = player.view;
+  const oldP = ses.s.pattern;
+  const oldP2 = ses.s.pattern2;
+  player.view = { x: 0, y: 0, z: 1 };
+  ses.s.pattern = parsePattern("stone_bricks");
+  ses.s.pattern2 = parsePattern("dark_oak_planks");
+  const id = (x, y, z) => dim._get(x, y, z).type.id;
+  const S = "minecraft:stone_bricks";
+  // Viadukt: Tal z = 4 … 28, 14 tief (Fluss bei z = 16, y = 50), Fahrbahn y = 64
+  Object.assign(ses.s.shape, { type: "viaduct", rx: 4, ry: 4, rz: 12, anchor: "center" });
+  await roundTrip("Viadukt", () => use("axiom:shape", G));
+  await use("axiom:shape", G);
+  check(id(8, 50, 16) === "minecraft:water" && id(8, 57, 8) === "minecraft:grass_block" && id(8, 58, 8) === "minecraft:air", "Viadukt: Tal mit Fluss am Grund");
+  check(id(0, 55, 10) === S && id(0, 59, 13) === "minecraft:air" && id(0, 61, 13) === S && id(0, 64, 13) === "minecraft:gravel" && id(2, 65, 13) === S && id(0, 65, 13) === "minecraft:rail", "Viadukt: Pfeiler, Rundbögen, Fahrbahn mit Brüstung und Gleis");
+  check(id(0, 66, 9) === "minecraft:black_concrete" && id(0, 68, 9) === "minecraft:black_concrete" && id(0, 69, 9) === "minecraft:campfire" && id(0, 67, 12) === "minecraft:glass_pane" && id(1, 66, 12) === "minecraft:red_concrete" && id(0, 66, 15) === "minecraft:spruce_planks" && id(1, 67, 14) === "minecraft:barrel", "Viadukt: kleiner Zug mit Lok und Wagen");
+  await undo();
+  dim.blocks.clear();
+  // Bauernhof mit Silo, Koppel und Traktorweg
+  Object.assign(ses.s.shape, { type: "farm", rx: 6, ry: 4, rz: 4 });
+  await roundTrip("Bauernhof mit Silo", () => use("axiom:shape", G));
+  await use("axiom:shape", G);
+  check(id(10, 66, 1) === "minecraft:white_concrete" && id(8, 66, 1) === "minecraft:air" && id(8, 66, -2) === "minecraft:ladder" && id(8, 80, 1) === "minecraft:light_gray_concrete", "Bauernhof: runder Silo mit Kuppel und Leiter");
+  check(id(13, 65, 0) === "minecraft:oak_fence" && id(17, 65, -8) === "minecraft:fence_gate" && id(20, 64, 2) === "minecraft:water" && id(0, 64, -6) === "minecraft:grass_path", "Bauernhof: Koppel mit Gatter und Tränke, Traktorweg");
+  await undo();
+  player.view = oldView;
+  ses.s.pattern = oldP;
+  ses.s.pattern2 = oldP2;
+  Object.assign(ses.s.shape, { type: "sphere", rx: 4, ry: 4, rz: 4 });
+  dim.blocks.clear();
+}
+
 console.log("Gespiegelte Kopie & Brücke");
 {
   dim.blocks.clear();

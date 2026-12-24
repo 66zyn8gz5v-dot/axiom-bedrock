@@ -61,6 +61,7 @@ export const SHAPES = /** @type {[string,string][]} */ ([
   ["greektheater", "Griechisches Theater am Hang (Sitzstufen, Bühnenhaus)"],
   ["chasmbridge", "Abgrund mit Hängebrücke und zwei Wachtürmen"],
   ["circus", "Zirkuszelt (gestreift, Manege, Zuschauerränge)"],
+  ["viaduct", "Eisenbahn-Viadukt über ein Tal (Bögen, Gleis, kleiner Zug)"],
   ["ramptemple", "Zikkurat mit Rampe (drei Terrassen, gerade Freitreppe zu dir, Schrein oben)"],
   ["uwdome", "Unterwasser-Kuppel (aufs Wasser zielen: Glaskuppel am Grund, trocken innen, Schacht nach oben)"],
   ["dutchmill", "Holländische Windmühle (achteckig, Galerie, Kappe, Gitterflügel mit Segeln – zu dir)"],
@@ -72,7 +73,7 @@ export const SHAPES = /** @type {[string,string][]} */ ([
   ["crane", "Hafenkran (Tretradkran mit Ausleger, Kette und Last – Blick zum Wasser)"],
   ["clockgate", "Stadttor mit Uhrturm (Torbogen, Zinnen, Uhr vorn und hinten)"],
   ["station", "Bahnhof mit Gleis (Schienen in Blickrichtung, Bahnsteig mit Dach, Wartehalle)"],
-  ["farm", "Bauernhof (Scheune mit Rundbogentor, Weizenfeld mit Wassergräben, Zaun)"],
+  ["farm", "Bauernhof (Scheune, Silo, Weizenfeld, Koppel, Traktorweg)"],
   ["treehouse", "Baumhaus (Hütte in einer großen Eiche, Leiter, Hängebrücke zum zweiten Baum)"],
   ["chapel", "Kapelle (Spitzbogenfenster, Glockentürmchen, Friedhofsmauer)"],
   ["statuefountain", "Marktbrunnen mit Statue (achteckiges Becken, Figur, Wasserspeier)"],
@@ -842,7 +843,7 @@ export function shapeBetween(c, A, B) {
 }
 
 /** Formen, die sich nicht zwischen zwei Punkte legen lassen. */
-const NO_AB = ["pillar", "disk", "spiral", "torus", "winding", "tower", "lighthouse", "well", "windmill", "straight", "pavilion", "temple", "lanterndome", "maya", "gate", "pagoda", "aqueduct", "cloister", "portal", "chandelier", "fountain", "outstair", "pantheon", "tunnel", "keep", "waterwheel", "campanile", "triumph", "amphitheater", "colonnade", "observatory", "stepwell", "greenhouse", "adcolumn", "drawbridge", "wellhouse", "ruin", "boathouse", "henge", "gardens", "stonebridge", "plaza", "market", "moat", "gardenlantern", "torii", "jpbridge", "tsukubai", "teahouse", "zengarden", "cherryalley", "lanternpath", "windturbine", "shipwreck", "balloon", "sundial", "ferris", "maze", "carousel", "lhisland", "castleruin", "watermill", "statuefountain", "cabin", "treehouse", "chapel", "station", "farm", "crane", "clockgate", "arcadecourt", "bigobservatory", "watergate", "winecellar", "dutchmill", "floatisland", "ramptemple", "uwdome", "rocket", "rockcastle", "dam", "cliffgardens", "monastery", "harbor", "stilts", "cablecar", "millhill", "rocktemple", "watercastle", "summitobs", "clifflight", "treevillage", "romanfort", "tenshu", "timbersquare", "ballcourt", "longhouse", "greektheater", "chasmbridge", "circus"];
+const NO_AB = ["pillar", "disk", "spiral", "torus", "winding", "tower", "lighthouse", "well", "windmill", "straight", "pavilion", "temple", "lanterndome", "maya", "gate", "pagoda", "aqueduct", "cloister", "portal", "chandelier", "fountain", "outstair", "pantheon", "tunnel", "keep", "waterwheel", "campanile", "triumph", "amphitheater", "colonnade", "observatory", "stepwell", "greenhouse", "adcolumn", "drawbridge", "wellhouse", "ruin", "boathouse", "henge", "gardens", "stonebridge", "plaza", "market", "moat", "gardenlantern", "torii", "jpbridge", "tsukubai", "teahouse", "zengarden", "cherryalley", "lanternpath", "windturbine", "shipwreck", "balloon", "sundial", "ferris", "maze", "carousel", "lhisland", "castleruin", "watermill", "statuefountain", "cabin", "treehouse", "chapel", "station", "farm", "crane", "clockgate", "arcadecourt", "bigobservatory", "watergate", "winecellar", "dutchmill", "floatisland", "ramptemple", "uwdome", "rocket", "rockcastle", "dam", "cliffgardens", "monastery", "harbor", "stilts", "cablecar", "millhill", "rocktemple", "watercastle", "summitobs", "clifflight", "treevillage", "romanfort", "tenshu", "timbersquare", "ballcourt", "longhouse", "greektheater", "chasmbridge", "circus", "viaduct"];
 
 /**
  * Zwei-Punkte-Modus: 1. Benutzen = Punkt A, 2. Benutzen = Punkt B und bauen.
@@ -3809,6 +3810,111 @@ function buildCircusTent(ses, c) {
 }
 
 /**
+ * Eisenbahn-Viadukt über ein Tal: auf den Boden zielen. In Blickrichtung senkt sich ein Tal mit einem Fluss am Grund,
+ * darüber führt in Bodenhöhe ein Viadukt aus Muster 1: hohe Pfeiler und Rundbögen in Reihe, oben eine Fahrbahn mit
+ * Brüstung und einem Gleis. In der Mitte steht ein kleiner Zug aus Lok mit Schornstein und Führerhaus und zwei Wagen.
+ * Radius Y = Taltiefe (× 2), Radius Z = Länge (× 2).
+ * @param {import("../core/state.js").Session} ses
+ * @param {import("../core/state.js").Settings["shape"]} c
+ */
+function buildViaduct(ses, c) {
+  const t = targetOrAir(ses.player, ses.s);
+  const base = t.hit ? t.adjacent : t.pos;
+  const d = cardinal(ses.player.getViewDirection(), true);
+  const Dv = Math.max(8, Math.min(30, 2 * c.ry + 6));
+  const Lv = Math.max(18, Math.min(60, 2 * c.rz));
+  const Wv = 14;
+  const stoneP = picker(ses.s.pattern);
+  const P = (/** @type {string} */ id, /** @type {Record<string, any>} */ st = {}) => {
+    try {
+      return BlockPermutation.resolve(id, st);
+    } catch {
+      return BlockPermutation.resolve(id);
+    }
+  };
+  const A = air();
+  const sx = -d.z;
+  const sz = d.x;
+  const at = (/** @type {number} */ l, /** @type {number} */ a) => [base.x + sx * l + d.x * a, base.z + sz * l + d.z * a];
+  const g0 = base.y - 1; // Fahrbahn
+  const v0 = 4;
+  const v1 = v0 + Lv;
+  const depth = (/** @type {number} */ a) => (a <= v0 || a >= v1 ? 0 : Math.round(Dv * Math.sin((Math.PI * (a - v0)) / Lv)));
+  const rail = P("minecraft:rail", { rail_direction: d.x !== 0 ? 1 : 0 });
+  runEdit(ses.player, { label: "Viadukt", symmetry: true }, function* (es) {
+    const put = (/** @type {number} */ l, /** @type {number} */ a, /** @type {number} */ y, /** @type {BlockPermutation} */ b) => {
+      const [x, z] = at(l, a);
+      es.set(x, y, z, b);
+    };
+    // Tal mit Fluss
+    const mid = (v0 + v1) / 2;
+    for (let l = -Wv; l <= Wv; l++) {
+      for (let a = v0; a <= v1; a++) {
+        const h = depth(a);
+        if (h <= 0) continue;
+        const gy = g0 - h;
+        for (let y = gy + 1; y <= g0 + 8; y++) put(l, a, y, A);
+        const river = Math.abs(a - mid) <= 1.5 && h >= Dv - 1;
+        put(l, a, gy, river ? P("minecraft:water") : P(h > Dv * 0.85 ? "minecraft:gravel" : "minecraft:grass_block"));
+        if (river) put(l, a, gy - 1, P("minecraft:gravel"));
+      }
+      yield;
+    }
+    // Pfeiler und Bögen
+    const span = 6;
+    for (let a = v0 - 2; a <= v1 + 2; a++) {
+      const h = depth(a);
+      const k = ((a - v0) % span + span) % span;
+      const pier = k === 0 || k === 1;
+      const cA = Math.floor((a - v0) / span) * span + v0 + 3.5; // Bogenmitte
+      const rise = Math.min(h - 1, 3);
+      for (let l = -2; l <= 2; l++) {
+        if (pier) {
+          for (let y = g0 - h; y <= g0; y++) put(l, a, y, stoneP());
+        } else {
+          // Bogen: Laibung als Halbkreis unter der Fahrbahn
+          const under = g0 - 1 - Math.round(rise * Math.sqrt(Math.max(0, 1 - ((a - cA) / 2.5) ** 2)));
+          for (let y = Math.max(g0 - h, under); y <= g0; y++) put(l, a, y, stoneP());
+        }
+      }
+      // Fahrbahn, Brüstung, Gleis
+      for (const l of [-2, 2]) put(l, a, g0 + 1, stoneP());
+      for (let l = -1; l <= 1; l++) {
+        put(l, a, g0, P("minecraft:gravel"));
+        put(l, a, g0 + 1, A);
+        put(l, a, g0 + 2, A);
+      }
+      put(0, a, g0 + 1, rail);
+    }
+    yield;
+    // Kleiner Zug in der Mitte: Lok und zwei Wagen
+    const tz = Math.round(mid) - 7;
+    for (let k = 0; k < 4; k++)
+      for (let l = -1; l <= 1; l++) {
+        const a = tz + k;
+        if (k < 3) {
+          // Kessel und Schornstein
+          put(l, a, g0 + 2, P(l === 0 ? "minecraft:black_concrete" : "minecraft:gray_concrete"));
+          if (l === 0) put(l, a, g0 + 3, P("minecraft:black_concrete"));
+        } else {
+          for (let y = 2; y <= 4; y++) put(l, a, g0 + y, P(y === 3 && l === 0 ? "minecraft:glass_pane" : "minecraft:red_concrete"));
+          put(l, a, g0 + 5, P("minecraft:black_concrete"));
+        }
+      }
+    put(0, tz, g0 + 4, P("minecraft:black_concrete"));
+    put(0, tz, g0 + 5, P("minecraft:campfire")); // Dampf aus dem Schornstein
+    for (let w = 0; w < 2; w++) {
+      const a0 = tz + 5 + w * 4;
+      for (let k = 0; k < 3; k++)
+        for (let l = -1; l <= 1; l++) {
+          put(l, a0 + k, g0 + 2, P("minecraft:spruce_planks"));
+          if (l !== 0 || k !== 1) put(l, a0 + k, g0 + 3, P(w === 0 ? "minecraft:barrel" : "minecraft:oak_planks"));
+        }
+    }
+  });
+}
+
+/**
  * Zikkurat mit Rampe: auf den Boden zielen. Ein rechteckiger Tempelberg aus drei zurückgesetzten Terrassen aus
  * Muster 1 (z.B. Lehmziegel), von dir aus führt eine lange, gerade Freitreppe aus Treppenstufen in der Mitte bis
  * ganz nach oben. Oben steht ein Schrein aus Muster 2 mit Tür und einem Altar mit Laternen. Radius X = halbe Breite,
@@ -4625,7 +4731,9 @@ function buildStation(ses, c) {
 /**
  * Bauernhof: auf den Boden zielen. Eine Scheune aus Muster 1 mit Fachwerk-Ecken und Satteldach aus Muster 2 und einem
  * großen Rundbogentor zu dir, davor Heuballen. Rechts daneben ein umzäuntes Feld mit reifem Weizen auf Ackerboden und
- * Wassergräben alle vier Reihen, das Gatter zeigt zu dir. Radius X = halbe Feldbreite (× 2), Radius Z = Scheunengröße.
+ * Wassergräben alle vier Reihen, das Gatter zeigt zu dir. Links hinter der Scheune steht ein runder Silo mit Kuppel und
+ * Leiter, daneben eine eingezäunte Koppel mit Tränke und Heu, und ein Traktorweg führt vom Tor zu dir und zum Feld.
+ * Radius X = halbe Feldbreite (× 2), Radius Z = Scheunengröße.
  * @param {import("../core/state.js").Session} ses
  * @param {import("../core/state.js").Settings["shape"]} c
  */
@@ -4712,6 +4820,43 @@ function buildFarm(ses, c) {
           put(l, f, g + 1, wheat);
         }
       }
+    yield;
+    // Silo links hinter der Scheune: runder Turm mit Kuppel und Leiter
+    const sl = -L - 4;
+    const sf = -D + 3;
+    const Hs = Hw + 8;
+    for (let dl = -3; dl <= 3; dl++)
+      for (let df = -3; df <= 3; df++) {
+        const r = Math.hypot(dl, df);
+        if (r > 2.6) continue;
+        put(sl + dl, sf + df, g, P("minecraft:stone_bricks"));
+        for (let y = 1; y <= Hs; y++) put(sl + dl, sf + df, g + y, r > 1.6 ? P(y % 4 === 0 ? "minecraft:light_gray_concrete" : "minecraft:white_concrete") : A);
+        const dome = Math.round(Math.sqrt(Math.max(0, 6.8 - r * r)));
+        for (let y = 1; y <= dome; y++) put(sl + dl, sf + df, g + Hs + y, P("minecraft:light_gray_concrete"));
+      }
+    for (let y = 1; y <= Hs; y++) put(sl, sf + 3, g + y, P("minecraft:ladder", { facing_direction: d.z > 0 ? 2 : d.z < 0 ? 3 : d.x > 0 ? 4 : 5 }));
+    // Koppel links: Zaun mit Gatter zu dir, Tränke und Heu
+    const k0 = -L - 18;
+    const k1 = -L - 9;
+    const kf0 = -D;
+    const kf1 = D + 4;
+    for (let l = k0; l <= k1; l++)
+      for (let f = kf0; f <= kf1; f++) {
+        put(l, f, g, P("minecraft:grass_block"));
+        for (let y = g + 1; y <= g + 2; y++) put(l, f, y, A);
+        const border = l === k0 || l === k1 || f === kf0 || f === kf1;
+        if (border) put(l, f, g + 1, f === kf1 && l === Math.round((k0 + k1) / 2) ? P("minecraft:fence_gate") : fence);
+      }
+    for (const l of [k0 + 2, k0 + 3]) {
+      put(l, kf0 + 2, g, P("minecraft:water"));
+      put(l, kf0 + 2, g - 1, P("minecraft:cobblestone"));
+    }
+    put(k1 - 2, kf0 + 2, g + 1, P("minecraft:hay_block"));
+    // Traktorweg vom Scheunentor zu dir und Abzweig zum Feldgatter
+    for (let f = D + 1; f <= D + 9; f++) for (let l = -1; l <= 1; l++) put(l, f, g, P("minecraft:grass_path"));
+    const gl = Math.round((l0 + l1) / 2);
+    for (let l = 2; l <= gl; l++) put(l, Fd + 3, g, P("minecraft:grass_path"));
+    for (let f = Fd + 2; f <= Fd + 3; f++) put(gl, f, g, P("minecraft:grass_path"));
   });
 }
 
@@ -8377,6 +8522,7 @@ export const shapeTool = {
     if (c.type === "greektheater") return buildGreekTheater(ses, c);
     if (c.type === "chasmbridge") return buildChasmBridge(ses, c);
     if (c.type === "circus") return buildCircusTent(ses, c);
+    if (c.type === "viaduct") return buildViaduct(ses, c);
     if (c.type === "lanterndome") return buildLanternDome(ses, c);
     if (c.type === "maya") return buildMaya(ses, c);
     if (c.type === "gate") return buildGate(ses, c);
@@ -8434,7 +8580,7 @@ export const shapeTool = {
     const c = ses.s.shape;
     if (["straight", "aqueduct", "tunnel", "colonnade", "stonebridge", "jpbridge", "cherryalley", "lanternpath"].includes(c.type) && ses.shapeA) markBlock(ses.player, "axiom:pos1", ses.shapeA);
     if (["temple", "cloister", "amphitheater", "greenhouse", "moat", "zengarden", "maze", "arcadecourt"].includes(c.type)) return; // die Auswahl ist schon sichtbar
-    if (["pillar", "winding", "tower", "lighthouse", "well", "windmill", "straight", "pavilion", "lanterndome", "maya", "gate", "pagoda", "aqueduct", "portal", "chandelier", "fountain", "outstair", "pantheon", "tunnel", "keep", "waterwheel", "campanile", "triumph", "colonnade", "observatory", "stepwell", "adcolumn", "drawbridge", "wellhouse", "ruin", "boathouse", "henge", "gardens", "stonebridge", "plaza", "market", "gardenlantern", "torii", "jpbridge", "tsukubai", "teahouse", "cherryalley", "lanternpath", "windturbine", "shipwreck", "balloon", "sundial", "ferris", "carousel", "lhisland", "castleruin", "watermill", "statuefountain", "cabin", "treehouse", "chapel", "station", "farm", "crane", "clockgate", "bigobservatory", "watergate", "winecellar", "dutchmill", "floatisland", "ramptemple", "uwdome", "rocket", "rockcastle", "dam", "cliffgardens", "monastery", "harbor", "stilts", "cablecar", "millhill", "rocktemple", "watercastle", "summitobs", "clifflight", "treevillage", "romanfort", "tenshu", "timbersquare", "ballcourt", "longhouse", "greektheater", "chasmbridge", "circus"].includes(c.type)) return markBlock(ses.player, "axiom:marker", center(ses));
+    if (["pillar", "winding", "tower", "lighthouse", "well", "windmill", "straight", "pavilion", "lanterndome", "maya", "gate", "pagoda", "aqueduct", "portal", "chandelier", "fountain", "outstair", "pantheon", "tunnel", "keep", "waterwheel", "campanile", "triumph", "colonnade", "observatory", "stepwell", "adcolumn", "drawbridge", "wellhouse", "ruin", "boathouse", "henge", "gardens", "stonebridge", "plaza", "market", "gardenlantern", "torii", "jpbridge", "tsukubai", "teahouse", "cherryalley", "lanternpath", "windturbine", "shipwreck", "balloon", "sundial", "ferris", "carousel", "lhisland", "castleruin", "watermill", "statuefountain", "cabin", "treehouse", "chapel", "station", "farm", "crane", "clockgate", "bigobservatory", "watergate", "winecellar", "dutchmill", "floatisland", "ramptemple", "uwdome", "rocket", "rockcastle", "dam", "cliffgardens", "monastery", "harbor", "stilts", "cablecar", "millhill", "rocktemple", "watercastle", "summitobs", "clifflight", "treevillage", "romanfort", "tenshu", "timbersquare", "ballcourt", "longhouse", "greektheater", "chasmbridge", "circus", "viaduct"].includes(c.type)) return markBlock(ses.player, "axiom:marker", center(ses));
     if (c.anchor === "sel") return; // die Auswahl ist schon sichtbar
     if (c.anchor === "ab") {
       // Punkt A und Linie zum Blickziel
