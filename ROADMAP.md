@@ -215,8 +215,10 @@ Zwei Ausbau-Runden pro Nacht: 23 Uhr Terraform, 0 Uhr Formen. Die Punkte werden 
 - [x] **Hohlweg im Wald** (v0.167): eingeschnittener Weg mit überhängenden Rändern, Wurzeln, Moos und Bäumen
 - [x] **Salzwiesen mit Prielen am Deich** (v0.169): Schafweide, Deich mit Weg, Salzwiese mit Prielen und Lahnungen
 - [x] **Lavaröhre** (v0.169): unterirdischer Basalttunnel mit Lavarändern, Magmaboden und Oberlichtern
-- [ ] **Wasserfallkaskade im Dschungel**: Auswahl am Hang mit mehreren Becken übereinander, Lianen, Bambus und großen Blättern
-- [ ] **Eiszeit-Findlingsfeld mit Toteisseen**: Auswahl mit welligen Moränenhügeln, kleinen runden Seen und großen Findlingen
+- [x] **Wasserfallkaskade im Dschungel** (v0.171): Becken auf Felsstufen mit Wasserfällen, Lianen, Bambus, Urwaldbäume
+- [x] **Eiszeit-Findlingsfeld mit Toteisseen** (v0.171): Moränenhügel, runde Toteisseen mit Schilf, große Findlinge
+- [ ] **Vulkanische Basaltwüste mit Lavafluss**: Pfad-Punkte als glühender Lavastrom mit erstarrten Rändern durch schwarzes Geröll
+- [ ] **Rhododendron-Bergheide**: Auswahl mit Zwergsträuchern in Rosa und Lila, Felsblöcken und kleinen Wasserläufen
 
 ### Formen (Figuren) vertiefen
 - [x] **Vorschau vor dem Setzen** (v0.20): Partikel-Umriss der Form am Blickziel, erst der nächste Klick setzt sie

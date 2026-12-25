@@ -137,6 +137,8 @@ export function defaultSettings() {
     plateauRim: { height: 12, needles: 4 },
     steppe: { hills: 5, rocks: 8, bushes: 6 },
     saltMarsh: { height: 4, creeks: 3 },
+    jungleCascade: { pools: 4, step: 3 },
+    glacialField: { relief: 5, lakes: 3, boulders: 8 },
     landscape: { scale: 32, relief: 80, sea: 30, octaves: 4 },
     paste: { air: true, rotation: 0, mirror: "None", entities: false, offsetY: 0 },
     bulldozer: { radius: 0 },

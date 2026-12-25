@@ -1,5 +1,14 @@
 # Änderungen
 
+## 0.171.0 – 25.12.2026 (nächtlicher Ausbau: Terraform)
+- **Wasserfallkaskade im Dschungel:** neu unter Auswahl bearbeiten – Blickrichtung = bergauf. Der Boden steigt in
+  Felsstufen an, auf jeder liegt ein Becken mit bemoostem Rand, und aus jedem Becken fällt ein Wasserfall über die
+  Kante ins nächste. An den Wänden hängen Lianen, ringsum wachsen Bambus, Dschungelbüsche, Farne und kleine
+  Urwaldbäume. Anzahl Becken und Stufenhöhe einstellbar
+- **Eiszeit-Findlingsfeld mit Toteisseen:** neu unter Auswahl bearbeiten – eine wellige Moränenlandschaft mit Kies-
+  und Geröllflecken, in den Senken runde Toteisseen mit Schilf, überall große, halb eingesunkene Findlinge aus Granit,
+  Diorit und Andesit und ein paar Birken. Hügelhöhe, Anzahl Seen und Findlinge einstellbar
+
 ## 0.170.0 – 25.12.2026 (nächtlicher Ausbau: Formen)
 - **Eisenbahn-Viadukt über ein Tal:** neue Form – auf den Boden zielen, in Blickrichtung senkt sich ein Tal mit einem
   Fluss am Grund. Darüber führt in Bodenhöhe ein Viadukt aus Muster 1 mit hohen Pfeilern und Rundbögen, oben eine

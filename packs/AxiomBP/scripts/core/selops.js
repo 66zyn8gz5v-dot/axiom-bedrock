@@ -3225,6 +3225,271 @@ export function opSaltMarsh(ses, o, view, rand = Math.random) {
 }
 
 /**
+ * Wasserfallkaskade im Dschungel in der Auswahl (Blickrichtung zählt): der Boden steigt in Blickrichtung in mehreren
+ * Felsstufen an. Auf jeder Stufe liegt ein Becken mit bemoostem Rand, und aus jedem Becken fällt in der Mitte ein
+ * Wasserfall über die Stufenkante ins nächste Becken darunter. An den Felswänden hängen Lianen, ringsum wachsen
+ * Bambus, Dschungelbüsche, Farne und kleine Urwaldbäume mit Ranken. Anzahl Becken und Stufenhöhe einstellbar.
+ * @param {import("./state.js").Session} ses
+ * @param {{pools:number, step:number}} o
+ * @param {{x:number, z:number}} view
+ * @param {() => number} [rand]
+ */
+export function opJungleCascade(ses, o, view, rand = Math.random) {
+  const sel = need(ses);
+  if (!sel) return;
+  const { min, max } = sel;
+  const sx = max.x - min.x + 1;
+  const sz = max.z - min.z + 1;
+  if (Math.min(sx, sz) < 16) return err(ses.player, "Die Auswahl ist zu klein – mindestens 16 × 16 Blöcke.");
+  const d = Math.abs(view.x) >= Math.abs(view.z) ? { x: Math.sign(view.x) || 1, z: 0 } : { x: 0, z: Math.sign(view.z) || 1 };
+  const len = d.x ? sx : sz;
+  const wid = d.x ? sz : sx;
+  const n = Math.max(2, Math.min(6, Math.round(o.pools), Math.floor(len / 6)));
+  const st = Math.max(2, Math.min(5, Math.round(o.step)));
+  const Lk = Math.floor(len / n);
+  /** @type {Map<string, BlockPermutation>} */
+  const cache = new Map();
+  const P = (/** @type {string} */ id, /** @type {Record<string, any>} */ stt = {}) => {
+    const k = id + JSON.stringify(stt);
+    let p = cache.get(k);
+    if (!p) {
+      try {
+        p = BlockPermutation.resolve(id, stt);
+      } catch {
+        p = BlockPermutation.resolve(id);
+      }
+      cache.set(k, p);
+    }
+    return p;
+  };
+  const A = air();
+  const seed = Math.floor(rand() * 100000);
+  const along = (/** @type {number} */ x, /** @type {number} */ z) => (d.x > 0 ? x - min.x : d.x < 0 ? max.x - x : d.z > 0 ? z - min.z : max.z - z);
+  const across = (/** @type {number} */ x, /** @type {number} */ z) => (d.x ? z - min.z : x - min.x);
+  const cc = Math.floor(wid / 2);
+  const vine = P("minecraft:vine", { vine_direction_bits: d.x > 0 ? 8 : d.x < 0 ? 2 : d.z > 0 ? 1 : 4 });
+  runEdit(ses.player, { label: "Dschungel-Kaskade", region: { min, max } }, function* (es) {
+    /** @type {Map<string, number>} */
+    const G = new Map();
+    let low = Infinity;
+    for (let x = min.x; x <= max.x; x++)
+      for (let z = min.z; z <= max.z; z++) {
+        const g = groundY(es, x, z, max.y, max.y - min.y);
+        if (g === null) continue;
+        G.set(x + "," + z, g);
+        low = Math.min(low, g);
+      }
+    if (!G.size) return;
+    const base = Math.max(min.y + 4, Math.min(max.y - 10 - st * (n - 1), low));
+    const segOf = (/** @type {number} */ t) => Math.min(n - 1, Math.floor(t / Lk));
+    const hwAt = (/** @type {number} */ t) => Math.max(2, Math.round(wid * 0.22 + Math.sin(t / 2.5 + seed) * 1.2));
+    /** Lage im Becken? @param {number} t @param {number} c */
+    const inPool = (t, c) => {
+      const k = segOf(t);
+      const t0 = k * Lk + 1;
+      const t1 = k === n - 1 ? Math.min(len - 3, (k + 1) * Lk - 2) : (k + 1) * Lk - 1;
+      if (t < t0 || t > t1) return false;
+      const edge = Math.min(t - t0, t1 - t);
+      return Math.abs(c - cc) <= hwAt(t) - (edge < 1 ? 1 : 0);
+    };
+    let cnt = 0;
+    /** @type {[number, number, number][]} */
+    const trees = [];
+    for (const [key, g] of G) {
+      const [x, z] = key.split(",").map(Number);
+      const t = along(x, z);
+      const c = across(x, z);
+      const k = segOf(t);
+      const top = base + st * k;
+      for (let y = Math.min(g, base - 3) + 1; y <= top; y++) es.set(x, y, z, P(y >= top - 1 ? "minecraft:dirt" : hashCell(x, y, z + seed) < 0.3 ? "minecraft:mossy_cobblestone" : "minecraft:stone"));
+      for (let y = top + 1; y <= Math.min(max.y, Math.max(g, top) + 3); y++) es.set(x, y, z, A);
+      const pool = inPool(t, c);
+      // Wasserfall: Rinne an der vorderen Kante jeder höheren Stufe
+      const fall = k > 0 && t === k * Lk && Math.abs(c - cc) <= 0;
+      if (pool) {
+        es.set(x, top, z, P("minecraft:water"));
+        es.set(x, top - 1, z, P("minecraft:water"));
+        es.set(x, top - 2, z, P(hashCell(x, z, seed) < 0.5 ? "minecraft:clay" : "minecraft:gravel"));
+      } else if (fall) {
+        es.set(x, top, z, P("minecraft:water"));
+        es.set(x, top - 1, z, P("minecraft:mossy_cobblestone"));
+      } else {
+        const nearPool = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([ot, oc]) => inPool(t + ot, c + oc));
+        const step = k > 0 && t === k * Lk;
+        es.set(x, top, z, P(nearPool || step ? (hashCell(z, x, seed) < 0.5 ? "minecraft:moss_block" : "minecraft:mossy_cobblestone") : hashCell(x, z, seed + 1) < 0.25 ? "minecraft:podzol" : "minecraft:grass_block"));
+        const r = rand();
+        if (top + 4 <= max.y && !nearPool && !step) {
+          if (r < 0.06) {
+            const h = 2 + Math.floor(rand() * 4);
+            for (let y = 1; y <= h; y++) es.set(x, top + y, z, P("minecraft:bamboo"));
+          } else if (r < 0.1) {
+            es.set(x, top + 1, z, P("minecraft:jungle_log"));
+            for (const [ox, oz] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) if (selContains(sel, x + ox, top + 2, z + oz)) es.set(x + ox, top + 2, z + oz, P("minecraft:jungle_leaves", { persistent_bit: true }));
+          } else if (r < 0.35) es.set(x, top + 1, z, P(r < 0.25 ? "minecraft:fern" : "minecraft:short_grass"));
+          else if (r < 0.355 && top + 9 <= max.y) trees.push([x, top, z]);
+        }
+      }
+      if (++cnt % 256 === 0) yield;
+    }
+    yield;
+    // Lianen an den Stufenwänden (über dem Becken darunter, nicht am Wasserfall)
+    for (const [key] of G) {
+      const [x, z] = key.split(",").map(Number);
+      const t = along(x, z);
+      const c = across(x, z);
+      const k = segOf(t + 1); // Stufe, deren Wand direkt hinter dieser Spalte steht
+      if (k === 0 || t + 1 !== k * Lk || Math.abs(c - cc) <= 1 || hashCell(x, z, seed + 3) < 0.4) continue;
+      const len2 = 1 + Math.floor(hashCell(z, x, seed + 4) * (st - 1));
+      const topHi = base + st * k;
+      for (let i = 0; i < len2; i++) if (es.id(x, topHi - i, z) === "minecraft:air") es.set(x, topHi - i, z, vine);
+    }
+    // Kleine Urwaldbäume mit Ranken
+    for (const [x, y, z] of trees) {
+      const h = 5 + Math.floor(rand() * 3);
+      for (let k = 1; k <= h; k++) es.set(x, y + k, z, P("minecraft:jungle_log"));
+      for (let dx = -2; dx <= 2; dx++)
+        for (let dz = -2; dz <= 2; dz++)
+          for (let dy = 0; dy <= 1; dy++) {
+            if (Math.abs(dx) + Math.abs(dz) > 3 - dy) continue;
+            const px = x + dx;
+            const pz = z + dz;
+            if (!selContains(sel, px, y + h + dy, pz) || es.id(px, y + h + dy, pz) !== "minecraft:air") continue;
+            es.set(px, y + h + dy, pz, P("minecraft:jungle_leaves", { persistent_bit: true }));
+          }
+    }
+  });
+}
+
+/**
+ * Eiszeit-Findlingsfeld mit Toteisseen in der Auswahl: der Boden wird zu einer welligen Moränenlandschaft aus Gras mit
+ * Kies- und Geröllflecken. In Senken liegen kleine, runde Toteisseen mit Schilf am Ufer, und überall liegen große,
+ * halb eingesunkene Findlinge aus Granit, Diorit, Andesit und Stein, dazu ein paar Birken. Hügelhöhe, Anzahl Seen und
+ * Findlinge einstellbar.
+ * @param {import("./state.js").Session} ses
+ * @param {{relief:number, lakes:number, boulders:number}} o
+ * @param {() => number} [rand]
+ */
+export function opGlacialField(ses, o, rand = Math.random) {
+  const sel = need(ses);
+  if (!sel) return;
+  const { min, max } = sel;
+  const sx = max.x - min.x + 1;
+  const sz = max.z - min.z + 1;
+  if (Math.min(sx, sz) < 20) return err(ses.player, "Die Auswahl ist zu klein – mindestens 20 × 20 Blöcke.");
+  const relief = Math.max(2, Math.min(10, Math.round(o.relief)));
+  const nL = Math.max(0, Math.min(8, Math.round(o.lakes)));
+  const nB = Math.max(0, Math.min(20, Math.round(o.boulders)));
+  /** @type {Map<string, BlockPermutation>} */
+  const cache = new Map();
+  const P = (/** @type {string} */ id, /** @type {Record<string, any>} */ st = {}) => {
+    const k = id + JSON.stringify(st);
+    let p = cache.get(k);
+    if (!p) {
+      try {
+        p = BlockPermutation.resolve(id, st);
+      } catch {
+        p = BlockPermutation.resolve(id);
+      }
+      cache.set(k, p);
+    }
+    return p;
+  };
+  const A = air();
+  const seed = Math.floor(rand() * 100000);
+  runEdit(ses.player, { label: "Findlingsfeld", region: { min, max } }, function* (es) {
+    let low = Infinity;
+    for (let x = min.x; x <= max.x; x++)
+      for (let z = min.z; z <= max.z; z++) {
+        const g = groundY(es, x, z, max.y, max.y - min.y);
+        if (g !== null) low = Math.min(low, g);
+      }
+    if (low === Infinity) return;
+    const base = Math.max(min.y + 5, Math.min(max.y - relief - 6, low));
+    // Höhenkarte: wellige Moränenhügel, zum Rand hin auslaufend
+    /** @type {Map<string, number>} */
+    const H = new Map();
+    for (let x = min.x; x <= max.x; x++)
+      for (let z = min.z; z <= max.z; z++) {
+        const e = Math.min(x - min.x, max.x - x, z - min.z, max.z - z);
+        const fade = Math.min(1, e / 4);
+        const f = (fbm(x / 9 + seed, 0.2, z / 9, 2) + 0.6) / 1.2;
+        H.set(x + "," + z, base + Math.round(Math.max(0, f) * relief * fade));
+      }
+    // Toteisseen in Senken
+    /** @type {{x:number, z:number, r:number, wl:number}[]} */
+    const lakes = [];
+    for (let tries = 0; lakes.length < nL && tries < nL * 40; tries++) {
+      const r = 2 + rand() * 3;
+      const x = Math.round(min.x + r + 3 + rand() * (sx - 2 * r - 6));
+      const z = Math.round(min.z + r + 3 + rand() * (sz - 2 * r - 6));
+      if (lakes.some((l) => Math.hypot(l.x - x, l.z - z) < l.r + r + 3)) continue;
+      // Wasserspiegel: tiefster Punkt auf dem Uferring minus 1
+      let rim = Infinity;
+      for (let a = 0; a < 24; a++) {
+        const th = (a / 24) * Math.PI * 2;
+        const hx = Math.round(x + Math.cos(th) * (r + 1.5));
+        const hz = Math.round(z + Math.sin(th) * (r + 1.5));
+        rim = Math.min(rim, H.get(hx + "," + hz) ?? Infinity);
+      }
+      if (rim === Infinity) continue;
+      lakes.push({ x, z, r, wl: rim - 1 });
+    }
+    let cnt = 0;
+    for (const [key, h] of H) {
+      const [x, z] = key.split(",").map(Number);
+      const g = groundY(es, x, z, max.y, max.y - min.y) ?? base;
+      const lake = lakes.find((l) => Math.hypot(x - l.x, z - l.z) <= l.r);
+      const shore = !lake && lakes.find((l) => Math.hypot(x - l.x, z - l.z) <= l.r + 1.6);
+      let top = h;
+      if (shore) top = Math.max(h, shore.wl + 1);
+      if (lake) top = lake.wl - 1 - Math.round(2 * (1 - Math.hypot(x - lake.x, z - lake.z) / lake.r));
+      for (let y = Math.min(g, base - 3) + 1; y <= top; y++) es.set(x, y, z, P(y < top - 2 ? "minecraft:gravel" : "minecraft:dirt"));
+      for (let y = top + 1; y <= Math.min(max.y, Math.max(g, top) + 2); y++) es.set(x, y, z, A);
+      if (lake) {
+        es.set(x, top, z, P(hashCell(x, z, seed) < 0.5 ? "minecraft:mud" : "minecraft:clay"));
+        for (let y = top + 1; y <= lake.wl; y++) es.set(x, y, z, P("minecraft:water"));
+      } else {
+        const f = fbm(x / 4 + seed, 0.9, z / 4, 1);
+        es.set(x, top, z, P(f > 0.4 ? "minecraft:gravel" : f < -0.45 ? "minecraft:coarse_dirt" : "minecraft:grass_block"));
+        const r = rand();
+        if (shore && r < 0.3 && top + 2 <= max.y) for (let y = 1; y <= 2; y++) es.set(x, top + y, z, P("minecraft:reeds"));
+        else if (f <= 0.4 && r < 0.3) es.set(x, top + 1, z, P("minecraft:short_grass"));
+      }
+      if (++cnt % 256 === 0) yield;
+    }
+    yield;
+    // Findlinge: große, halb eingesunkene Felsblöcke
+    const ROCK = ["minecraft:granite", "minecraft:diorite", "minecraft:andesite", "minecraft:stone", "minecraft:granite"];
+    for (let i = 0, tries = 0; i < nB && tries < nB * 20; tries++) {
+      const R = 1.5 + rand() * 1.5;
+      const x = Math.round(min.x + R + 2 + rand() * (sx - 2 * R - 4));
+      const z = Math.round(min.z + R + 2 + rand() * (sz - 2 * R - 4));
+      if (lakes.some((l) => Math.hypot(l.x - x, l.z - z) < l.r + R + 1)) continue;
+      const g = H.get(x + "," + z) ?? base;
+      const kind = ROCK[Math.floor(rand() * ROCK.length)];
+      const cy = g + Math.round(R * 0.4);
+      for (let dx = -3; dx <= 3; dx++)
+        for (let dz = -3; dz <= 3; dz++)
+          for (let dy = -3; dy <= 3; dy++) {
+            if ((dx * dx + dz * dz) / (R * R) + (dy * dy) / (R * R * 0.6) > 1) continue;
+            if (!selContains(sel, x + dx, cy + dy, z + dz)) continue;
+            es.set(x + dx, cy + dy, z + dz, P(hashCell(dx, dy, dz + i) < 0.15 ? "minecraft:mossy_cobblestone" : kind));
+          }
+      i++;
+    }
+    // ein paar Birken
+    for (let i = 0; i < Math.round((sx * sz) / 300); i++) {
+      const x = min.x + 3 + Math.floor(rand() * (sx - 6));
+      const z = min.z + 3 + Math.floor(rand() * (sz - 6));
+      if (lakes.some((l) => Math.hypot(l.x - x, l.z - z) < l.r + 3)) continue;
+      const g = H.get(x + "," + z) ?? base;
+      if (es.id(x, g, z) !== "minecraft:grass_block" || g + 8 > max.y) continue;
+      smallTree(es, sel, x, g, z, "birch", 4 + Math.floor(rand() * 2));
+    }
+  });
+}
+
+/**
  * Bergsturz in der Auswahl (an einem Hang, in Fallrichtung schauen): oben bricht eine Nische mit frischer, heller
  * Abbruchkante aus dem Hang, unten liegt ein fächerförmiger Schuttkegel aus Kies, Geröll und Fels mit großen
  * Felsblöcken, die am weitesten gerollt sind. Tiefe der Nische einstellbar.

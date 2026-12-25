@@ -692,6 +692,36 @@ export async function selectionMenu(ses) {
       },
     },
     {
+      text: "Wasserfallkaskade im Dschungel (Blickrichtung = bergauf)",
+      run: async () => {
+        const c = ses.s.jungleCascade;
+        const r = await new Modal("Dschungel-Kaskade")
+          .slider("pools", "Anzahl Becken", 2, 6, 1, c.pools)
+          .slider("step", "Höhe je Stufe", 2, 5, 1, c.step)
+          .show(p);
+        if (!r) return;
+        Object.assign(c, r);
+        markDirty(ses);
+        const d = p.getViewDirection();
+        ops.opJungleCascade(ses, c, { x: d.x, z: d.z });
+      },
+    },
+    {
+      text: "Eiszeit-Findlingsfeld mit Toteisseen",
+      run: async () => {
+        const c = ses.s.glacialField;
+        const r = await new Modal("Findlingsfeld")
+          .slider("relief", "Höhe der Moränenhügel", 2, 10, 1, c.relief)
+          .slider("lakes", "Toteisseen", 0, 8, 1, c.lakes)
+          .slider("boulders", "Findlinge", 0, 20, 1, c.boulders)
+          .show(p);
+        if (!r) return;
+        Object.assign(c, r);
+        markDirty(ses);
+        ops.opGlacialField(ses, c);
+      },
+    },
+    {
       text: "Lavafeld erzeugen",
       run: async () => {
         const c = ses.s.lavaField;

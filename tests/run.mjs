@@ -3269,6 +3269,55 @@ console.log("Salzwiese & Lavaröhre");
   dim.blocks.clear();
 }
 
+console.log("Dschungel-Kaskade & Findlingsfeld");
+{
+  dim.blocks.clear();
+  let seed = 2412;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const id = (x, y, z) => dim._get(x, y, z).type.id;
+  const scan = (box) => {
+    const m = {};
+    let outside = 0;
+    let leak = 0;
+    for (const [k, p] of dim.blocks) {
+      const [x, y, z] = k.split(",").map(Number);
+      m[p.type.id] = (m[p.type.id] ?? 0) + 1;
+      if (x < box[0] || x > box[1] || z < box[2] || z > box[3] || y < box[4] || y > box[5]) outside++;
+      if (p.type.id === "minecraft:water") for (const [ox, oy, oz] of [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, -1, 0]]) if (id(x + ox, y + oy, z + oz) === "minecraft:air") leak++;
+    }
+    return { L: (s) => m["minecraft:" + s] ?? 0, outside, leak };
+  };
+  ses.sel = boxSel(dim.id, { x: 0, y: 56, z: 0 }, { x: 10, y: 90, z: 10 });
+  ops.opJungleCascade(ses, { pools: 4, step: 3 }, { x: 0, z: 1 }, rnd);
+  check(player.messages.at(-1).includes("klein"), "Dschungel-Kaskade: zu kleine Auswahl wird abgelehnt");
+  // Blick nach +z: 4 Stufen je 8 lang, Becken auf y = 64, 67, 70, 73, Wasserfälle bei z = 8, 16, 24 (x = 12)
+  ses.sel = boxSel(dim.id, { x: 0, y: 56, z: 0 }, { x: 23, y: 90, z: 31 });
+  await roundTrip("Dschungel-Kaskade", () => ops.opJungleCascade(ses, { pools: 4, step: 3 }, { x: 0, z: 1 }, rnd));
+  ops.opJungleCascade(ses, { pools: 4, step: 3 }, { x: 0, z: 1 }, rnd);
+  await drain();
+  let r = scan([0, 23, 0, 31, 56, 90]);
+  check(id(12, 64, 4) === "minecraft:water" && id(12, 63, 4) === "minecraft:water" && id(12, 67, 12) === "minecraft:water" && id(12, 73, 27) === "minecraft:water" && ["minecraft:moss_block", "minecraft:mossy_cobblestone"].includes(id(5, 67, 8)), "Dschungel-Kaskade: Becken auf ansteigenden Felsstufen");
+  check(id(12, 67, 8) === "minecraft:water" && id(12, 70, 16) === "minecraft:water" && r.leak <= 6, "Dschungel-Kaskade: Wasserfälle über die Stufenkanten, sonst dicht (" + r.leak + ")");
+  check(r.L("vine") > 3 && r.L("bamboo") > 5 && r.L("jungle_leaves") > 10 && r.outside === 0, "Dschungel-Kaskade: Lianen, Bambus und Dschungelbüsche, nur in der Auswahl (" + r.L("vine") + ")");
+  await undo();
+  dim.blocks.clear();
+  ses.sel = boxSel(dim.id, { x: 0, y: 56, z: 0 }, { x: 12, y: 85, z: 12 });
+  ops.opGlacialField(ses, { relief: 5, lakes: 3, boulders: 8 }, rnd);
+  check(player.messages.at(-1).includes("klein"), "Findlingsfeld: zu kleine Auswahl wird abgelehnt");
+  ses.sel = boxSel(dim.id, { x: 0, y: 56, z: 0 }, { x: 39, y: 85, z: 39 });
+  await roundTrip("Findlingsfeld", () => ops.opGlacialField(ses, { relief: 5, lakes: 3, boulders: 8 }, rnd));
+  ops.opGlacialField(ses, { relief: 5, lakes: 3, boulders: 8 }, rnd);
+  await drain();
+  r = scan([0, 39, 0, 39, 56, 85]);
+  let hills = 0;
+  for (let x = 0; x <= 39; x++) for (let z = 0; z <= 39; z++) if (id(x, 66, z) !== "minecraft:air" && id(x, 67, z) === "minecraft:air") hills++;
+  check(hills > 40 && r.L("water") > 15 && r.leak === 0 && r.L("reeds") > 0, "Findlingsfeld: wellige Moränenhügel und Toteisseen mit Schilf, dicht (" + hills + "/" + r.L("water") + ")");
+  check(r.L("granite") + r.L("diorite") + r.L("andesite") + r.L("stone") > 60 && r.L("birch_log") > 0 && r.outside === 0, "Findlingsfeld: große Findlinge und Birken, nur in der Auswahl");
+  await undo();
+  ses.sel = undefined;
+  dim.blocks.clear();
+}
+
 console.log("Eishöhle & Blumenfelder");
 {
   dim.blocks.clear();
