@@ -1,5 +1,14 @@
 # Änderungen
 
+## 0.172.0 – 26.12.2026 (nächtlicher Ausbau: Formen)
+- **Burg-Turnierplatz:** neue Form – auf den Boden zielen, in Blickrichtung liegt eine lange Sandbahn mit Schranke in
+  der Mitte und Zaun ringsum. Rechts steht eine Tribüne mit Sitzstufen und gestreiftem Baldachin, in der Mitte eine
+  erhöhte Ehrenloge mit Bannern, und an beiden Enden stehen bunte Rundzelte mit Wimpeln. Radius Z = halbe Bahnlänge
+- **Unterwasser-Tempelruine:** neue Form – aufs Wasser zielen. Auf dem Meeresgrund entsteht eine halb versunkene
+  Säulenhalle aus Muster 1 mit zweistufigem Sockel, teils abgebrochenen Säulen mit Gebälkresten, verfallener Cella,
+  umgestürzten Säulen und Sandverwehungen; Seelaternen leuchten, dazwischen wachsen Korallen, Seegras und Seegurken.
+  Radius X = halbe Breite
+
 ## 0.171.0 – 25.12.2026 (nächtlicher Ausbau: Terraform)
 - **Wasserfallkaskade im Dschungel:** neu unter Auswahl bearbeiten – Blickrichtung = bergauf. Der Boden steigt in
   Felsstufen an, auf jeder liegt ein Becken mit bemoostem Rand, und aus jedem Becken fällt ein Wasserfall über die

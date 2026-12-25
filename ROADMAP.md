@@ -349,8 +349,10 @@ Zwei Ausbau-Runden pro Nacht: 23 Uhr Terraform, 0 Uhr Formen. Die Punkte werden 
 - [x] **Zirkuszelt** (v0.168): gestreiftes Rundzelt mit Kegeldach, Manege, Zuschauerrängen und Laternen
 - [x] **Eisenbahnbrücke (Viadukt) über ein Tal** (v0.170): Tal mit Fluss, Pfeiler und Rundbögen, Gleis, kleiner Zug
 - [x] **Bauernhof mit Scheune und Silo** (v0.170): bestehender Bauernhof um Silo, Koppel mit Tränke und Traktorweg ergänzt
-- [ ] **Burg-Turnierplatz**: lange Turnierbahn mit Trennzaun, Tribüne mit Baldachin und bunten Zelten an den Enden
-- [ ] **Unterwasser-Tempelruine**: halb versunkene Säulenhalle auf dem Meeresgrund mit Korallen, Seegras und Laternen
+- [x] **Burg-Turnierplatz** (v0.172): Sandbahn mit Schranke, Tribüne mit Baldachin und Ehrenloge, bunte Zelte
+- [x] **Unterwasser-Tempelruine** (v0.172): versunkene Säulenhalle mit Sockel, Säulenresten, Seelaternen und Korallen
+- [ ] **Bergbauernhof am Hang**: Holzhaus mit Steinsockel und weit überstehendem Dach, Balkon mit Blumen, Heustadel und Weide
+- [ ] **Ägyptischer Tempel mit Sphinx**: Pylon-Tor, Säulenhof, Obelisken am Eingang und eine liegende Sphinx aus Sandstein
 - [x] **Treppenturm mit Außentreppe** (v0.86): runder Turm, um den außen eine Treppe nach oben läuft
 
 ### Sonstiges

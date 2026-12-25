@@ -7089,6 +7089,52 @@ console.log("Viadukt & Bauernhof mit Silo");
   dim.blocks.clear();
 }
 
+console.log("Turnierplatz & Unterwasser-Tempelruine");
+{
+  dim.blocks.clear();
+  const oldView = player.view;
+  const oldP = ses.s.pattern;
+  player.view = { x: 0, y: 0, z: 1 };
+  const id = (x, y, z) => dim._get(x, y, z).type.id;
+  const count = () => {
+    const m = {};
+    for (const p of dim.blocks.values()) m[p.type.id] = (m[p.type.id] ?? 0) + 1;
+    return (s) => m["minecraft:" + s] ?? 0;
+  };
+  // Turnierplatz: Bahn z = 8 … 32 (Mitte z = 20), Tribüne bei x = 7 … 10
+  Object.assign(ses.s.shape, { type: "joust", rx: 4, ry: 4, rz: 12, anchor: "center" });
+  await roundTrip("Turnierplatz", () => use("axiom:shape", G));
+  await use("axiom:shape", G);
+  let L = count();
+  check(id(3, 64, 20) === "minecraft:sand" && id(0, 65, 20) === "minecraft:oak_planks" && id(0, 66, 20) === "minecraft:red_wool" && id(0, 66, 21) === "minecraft:oak_fence" && id(5, 65, 25) === "minecraft:oak_fence" && id(0, 65, 33) === "minecraft:oak_fence", "Turnierplatz: Sandbahn mit Schranke und Zaun");
+  check(id(7, 65, 26) === "minecraft:oak_stairs" && dim._get(7, 65, 26).getAllStates().weirdo_direction === 0 && id(9, 67, 26) === "minecraft:oak_stairs" && id(10, 68, 26) === "minecraft:spruce_planks" && id(8, 71, 26) === "minecraft:blue_wool", "Turnierplatz: Tribüne mit Sitzstufen und gestreiftem Baldachin");
+  check(id(7, 67, 20) === "minecraft:spruce_planks" && id(8, 72, 20) === "minecraft:red_wool" && id(5, 70, 19) === "minecraft:gold_block", "Turnierplatz: erhöhte Ehrenloge mit Bannern");
+  check(id(8, 70, 37) === "minecraft:oak_fence" && id(8, 71, 38) === "minecraft:blue_wool" && /wool/.test(id(11, 65, 37)) && L("white_wool") > 40, "Turnierplatz: bunte Rundzelte mit Wimpeln an den Enden");
+  await undo();
+  dim.blocks.clear();
+  // Unterwasser-Tempelruine: Wasser y = 55 … 64, Grund y = 54, Sockel bis y = 56
+  const WT = BlockPermutation.resolve("minecraft:water");
+  for (let x = -25; x <= 25; x++) for (let z = -25; z <= 25; z++) for (let y = 55; y <= 64; y++) dim._set(x, y, z, WT);
+  ses.s.pattern = parsePattern("stone_bricks");
+  Object.assign(ses.s.shape, { type: "sunkentemple", rx: 8, ry: 4, rz: 4 });
+  await roundTrip("Unterwasser-Tempelruine", () => use("axiom:shape", G));
+  await use("axiom:shape", G);
+  L = count();
+  const S = "minecraft:stone_bricks";
+  let intact = 0;
+  for (let x = -7; x <= 7; x++) if (id(x, 62, 10) === S) intact++;
+  let above = 0;
+  for (const [k, p] of dim.blocks) if (+k.split(",")[1] >= 64 && p.type.id !== "minecraft:water") above++;
+  check(id(0, 55, 0) === S && id(0, 57, 0) === S && id(0, 58, 0) === "minecraft:sea_lantern" && id(8, 57, -11) === "minecraft:sea_lantern" && L("stone_bricks") > 200, "Unterwasser-Tempelruine: Sockel, Altar und Seelaternen am Grund");
+  check(intact > 0 && id(11, 55, -4) === S && above === 0, "Unterwasser-Tempelruine: Säulen (teils mit Gebälk), umgestürzte Säulen, nichts über Wasser (" + intact + ")");
+  check(L("seagrass") > 10 && L("tube_coral") + L("brain_coral") + L("bubble_coral") + L("fire_coral") + L("horn_coral") + L("tube_coral_block") + L("brain_coral_block") + L("bubble_coral_block") + L("fire_coral_block") + L("horn_coral_block") > 3, "Unterwasser-Tempelruine: Korallen und Seegras");
+  await undo();
+  player.view = oldView;
+  ses.s.pattern = oldP;
+  Object.assign(ses.s.shape, { type: "sphere", rx: 4, ry: 4, rz: 4 });
+  dim.blocks.clear();
+}
+
 console.log("Gespiegelte Kopie & Brücke");
 {
   dim.blocks.clear();
