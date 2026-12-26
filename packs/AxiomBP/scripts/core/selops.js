@@ -3490,6 +3490,103 @@ export function opGlacialField(ses, o, rand = Math.random) {
 }
 
 /**
+ * Rhododendron-Bergheide in der Auswahl: auf dem vorhandenen Boden eine Bergheide aus Gras, Podsol, grober Erde und
+ * Moos mit vielen Zwergsträuchern – Polster aus blühendem Azaleenlaub in Rosa und Grün, blühende Azaleen, Zierlauch in
+ * Lila und rosa Blütenblätter –, dazwischen bemooste Felsblöcke aus Granit und Andesit. Ein schmales Rinnsal zieht vom
+ * höchsten zum tiefsten Randpunkt. Strauchdichte, Felsblöcke und Rinnsal einstellbar.
+ * @param {import("./state.js").Session} ses
+ * @param {{shrubs:number, rocks:number, brook:boolean}} o shrubs = Sträucher in %
+ * @param {() => number} [rand]
+ */
+export function opRhodoHeath(ses, o, rand = Math.random) {
+  const sel = need(ses);
+  if (!sel) return;
+  const { min, max } = sel;
+  const sx = max.x - min.x + 1;
+  const sz = max.z - min.z + 1;
+  if (Math.min(sx, sz) < 16) return err(ses.player, "Die Auswahl ist zu klein – mindestens 16 × 16 Blöcke.");
+  const pct = Math.max(0, Math.min(50, o.shrubs));
+  const nR = Math.max(0, Math.min(20, Math.round(o.rocks)));
+  /** @type {Map<string, BlockPermutation>} */
+  const cache = new Map();
+  const P = (/** @type {string} */ id, /** @type {Record<string, any>} */ st = {}) => {
+    const k = id + JSON.stringify(st);
+    let p = cache.get(k);
+    if (!p) {
+      try {
+        p = BlockPermutation.resolve(id, st);
+      } catch {
+        p = BlockPermutation.resolve(id);
+      }
+      cache.set(k, p);
+    }
+    return p;
+  };
+  const A = air();
+  const seed = Math.floor(rand() * 100000);
+  const GROUND = ["minecraft:grass_block", "minecraft:grass_block", "minecraft:podzol", "minecraft:coarse_dirt", "minecraft:moss_block"];
+  runEdit(ses.player, { label: "Rhododendron-Heide", region: { min, max } }, function* (es) {
+    /** @type {Map<string, number>} */
+    const G = new Map();
+    let hi = { x: 0, z: 0, g: -Infinity };
+    let lo = { x: 0, z: 0, g: Infinity };
+    for (let x = min.x; x <= max.x; x++)
+      for (let z = min.z; z <= max.z; z++) {
+        const g = groundY(es, x, z, max.y, max.y - min.y);
+        if (g === null || g >= max.y - 4) continue;
+        G.set(x + "," + z, g);
+        const edge = x === min.x || x === max.x || z === min.z || z === max.z;
+        if (edge && g > hi.g) hi = { x, z, g };
+        if (edge && g < lo.g) lo = { x, z, g };
+      }
+    if (!G.size) return;
+    let n = 0;
+    const flower = P("minecraft:flowering_azalea_leaves", { persistent_bit: true });
+    const green = P("minecraft:azalea_leaves", { persistent_bit: true });
+    for (const [k, g] of G) {
+      const [x, z] = k.split(",").map(Number);
+      for (let y = g + 1; y <= Math.min(max.y, g + 2); y++) {
+        const a = es.id(x, y, z);
+        if (a !== "minecraft:air" && !(a && isSolidId(a))) es.set(x, y, z, A);
+      }
+      es.set(x, g, z, P(GROUND[Math.floor(hashCell(x, z, seed) * GROUND.length)]));
+      const patch = fbm(x / 5 + seed, 0.4, z / 5, 1) > 0.05; // Strauchgruppen
+      const r = rand() * 100;
+      if (patch && r < pct) {
+        es.set(x, g + 1, z, rand() < 0.65 ? flower : green);
+        if (rand() < 0.3 && g + 2 <= max.y) es.set(x, g + 2, z, flower);
+      } else if (r < pct + 8) es.set(x, g + 1, z, P(r < pct + 3 ? "minecraft:flowering_azalea" : r < pct + 5 ? "minecraft:allium" : "minecraft:pink_petals", { growth: 3 }));
+      else if (r < pct + 30) es.set(x, g + 1, z, P("minecraft:short_grass"));
+      if (++n % 256 === 0) yield;
+    }
+    yield;
+    // Bemooste Felsblöcke
+    const keys = [...G.keys()];
+    for (let i = 0; i < nR; i++) {
+      const [x, z] = keys[Math.floor(rand() * keys.length)].split(",").map(Number);
+      const g = G.get(x + "," + z) ?? 0;
+      const kind = rand() < 0.5 ? "minecraft:granite" : "minecraft:andesite";
+      for (const [ox, oz, dy] of [[0, 0, 1], [1, 0, 1], [0, 1, 1], [1, 1, 1], [0, 0, 2], [1, 0, 2]]) {
+        if (!selContains(sel, x + ox, g + dy, z + oz)) continue;
+        es.set(x + ox, g + dy, z + oz, P(dy === 2 && rand() < 0.5 ? "minecraft:moss_block" : kind));
+      }
+    }
+    // Rinnsal vom höchsten zum tiefsten Randpunkt
+    if (o.brook !== false) {
+      const inner = (/** @type {number} */ v, /** @type {number} */ a, /** @type {number} */ b) => Math.max(a + 4, Math.min(b - 4, v));
+      let p0 = { x: inner(hi.x, min.x, max.x), y: hi.g + 1, z: inner(hi.z, min.z, max.z) };
+      let p1 = { x: inner(lo.x, min.x, max.x), y: lo.g + 1, z: inner(lo.z, min.z, max.z) };
+      if (Math.hypot(p0.x - p1.x, p0.z - p1.z) < 8) {
+        // ebener Boden: einfach quer durch die Auswahl
+        p0 = { x: min.x + 4, y: hi.g + 1, z: Math.round((min.z + max.z) / 2) };
+        p1 = { x: max.x - 4, y: lo.g + 1, z: Math.round((min.z + max.z) / 2) + 3 };
+      }
+      yield* brookGen(es, samplePath([p0, p1], true), { stones: 0, reeds: 0 }, 0.5, seed);
+    }
+  });
+}
+
+/**
  * Bergsturz in der Auswahl (an einem Hang, in Fallrichtung schauen): oben bricht eine Nische mit frischer, heller
  * Abbruchkante aus dem Hang, unten liegt ein fächerförmiger Schuttkegel aus Kies, Geröll und Fels mit großen
  * Felsblöcken, die am weitesten gerollt sind. Tiefe der Nische einstellbar.

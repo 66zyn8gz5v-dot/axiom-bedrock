@@ -972,6 +972,22 @@ export const pathTool = {
         },
       },
       {
+        text: "Lavastrom durch eine Basaltwüste (oben anfangen)",
+        run: async () => {
+          if (ses.pathPoints.length < 2) return err(ses.player, "Mindestens 2 Punkte setzen.");
+          const c = ses.s.lavaFlow;
+          const r = await new Modal("Lavastrom")
+            .slider("width", "Halbe Breite des Stroms", 1, 5, 1, c.width)
+            .slider("desert", "Halbe Breite der Wüste", 5, 20, 1, c.desert)
+            .show(ses.player);
+          if (!r) return;
+          Object.assign(c, r);
+          markDirty(ses);
+          const { lavaFlow } = await import("./terrain.js");
+          lavaFlow(ses, c);
+        },
+      },
+      {
         text: "Vulkanische Spalte mit Lava entlang der Punkte",
         run: async () => {
           if (ses.pathPoints.length < 2) return err(ses.player, "Mindestens 2 Punkte setzen.");

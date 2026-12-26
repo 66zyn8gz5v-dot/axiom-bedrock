@@ -3318,6 +3318,53 @@ console.log("Dschungel-Kaskade & Findlingsfeld");
   dim.blocks.clear();
 }
 
+console.log("Lavastrom & Rhododendron-Heide");
+{
+  const { lavaFlow } = await import("../packs/AxiomBP/scripts/tools/terrain.js");
+  const id = (x, y, z) => dim._get(x, y, z).type.id;
+  const scan = (box, fluid = "minecraft:water") => {
+    const m = {};
+    let outside = 0;
+    let leak = 0;
+    for (const [k, p] of dim.blocks) {
+      const [x, y, z] = k.split(",").map(Number);
+      m[p.type.id] = (m[p.type.id] ?? 0) + 1;
+      if (box && (x < box[0] || x > box[1] || z < box[2] || z > box[3] || y < box[4] || y > box[5])) outside++;
+      if (p.type.id === fluid) for (const [ox, oy, oz] of [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, -1, 0]]) if (id(x + ox, y + oy, z + oz) === "minecraft:air") leak++;
+    }
+    return { L: (s) => m["minecraft:" + s] ?? 0, outside, leak };
+  };
+  dim.blocks.clear();
+  ses.pathPoints = [];
+  lavaFlow(ses, { width: 2, desert: 10 });
+  check(player.messages.at(-1).includes("Pfad"), "Lavastrom: ohne Punkte kommt ein Hinweis");
+  ses.pathPoints = [{ x: -20, y: 65, z: 0 }, { x: 20, y: 65, z: 0 }];
+  await roundTrip("Lavastrom", () => lavaFlow(ses, { width: 2, desert: 10 }));
+  lavaFlow(ses, { width: 2, desert: 10 });
+  await drain();
+  let r = scan(null, "minecraft:lava");
+  check(["minecraft:lava", "minecraft:basalt"].includes(id(0, 64, 0)) && id(0, 63, 0) === "minecraft:lava" && r.L("lava") > 150 && r.leak === 0, "Lavastrom: Lavarinne, dicht (" + r.leak + ")");
+  check(/basalt|blackstone|magma/.test(id(0, 65, 3)) && /basalt|blackstone|magma/.test(id(0, 65, -3)) && /blackstone|basalt|tuff|gravel|magma|campfire/.test(id(0, 64, 7)) && r.L("campfire") > 0, "Lavastrom: erhöhte erstarrte Ränder, schwarzes Geröll mit rauchenden Spalten");
+  await undo();
+  ses.pathPoints = [];
+  dim.blocks.clear();
+  let seed = 1717;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  ses.sel = boxSel(dim.id, { x: 0, y: 56, z: 0 }, { x: 8, y: 80, z: 8 });
+  ops.opRhodoHeath(ses, { shrubs: 20, rocks: 6, brook: true }, rnd);
+  check(player.messages.at(-1).includes("klein"), "Rhododendron-Heide: zu kleine Auswahl wird abgelehnt");
+  ses.sel = boxSel(dim.id, { x: 0, y: 56, z: 0 }, { x: 31, y: 80, z: 31 });
+  await roundTrip("Rhododendron-Heide", () => ops.opRhodoHeath(ses, { shrubs: 20, rocks: 6, brook: true }, rnd));
+  ops.opRhodoHeath(ses, { shrubs: 20, rocks: 6, brook: true }, rnd);
+  await drain();
+  r = scan([0, 31, 0, 31, 56, 80]);
+  check(r.L("flowering_azalea_leaves") > 30 && r.L("azalea_leaves") > 10 && r.L("flowering_azalea") + r.L("allium") + r.L("pink_petals") > 10, "Rhododendron-Heide: Zwergsträucher und Blüten in Rosa und Lila");
+  check(r.L("granite") + r.L("andesite") > 15 && r.L("water") > 5 && r.leak === 0 && r.outside === 0, "Rhododendron-Heide: Felsblöcke und Rinnsal, nur in der Auswahl (" + r.L("water") + ")");
+  await undo();
+  ses.sel = undefined;
+  dim.blocks.clear();
+}
+
 console.log("Eishöhle & Blumenfelder");
 {
   dim.blocks.clear();

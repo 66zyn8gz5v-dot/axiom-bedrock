@@ -217,8 +217,10 @@ Zwei Ausbau-Runden pro Nacht: 23 Uhr Terraform, 0 Uhr Formen. Die Punkte werden 
 - [x] **Lavaröhre** (v0.169): unterirdischer Basalttunnel mit Lavarändern, Magmaboden und Oberlichtern
 - [x] **Wasserfallkaskade im Dschungel** (v0.171): Becken auf Felsstufen mit Wasserfällen, Lianen, Bambus, Urwaldbäume
 - [x] **Eiszeit-Findlingsfeld mit Toteisseen** (v0.171): Moränenhügel, runde Toteisseen mit Schilf, große Findlinge
-- [ ] **Vulkanische Basaltwüste mit Lavafluss**: Pfad-Punkte als glühender Lavastrom mit erstarrten Rändern durch schwarzes Geröll
-- [ ] **Rhododendron-Bergheide**: Auswahl mit Zwergsträuchern in Rosa und Lila, Felsblöcken und kleinen Wasserläufen
+- [x] **Vulkanische Basaltwüste mit Lavafluss** (v0.173): Lavastrom mit erstarrten Rändern, schwarzes Geröll, rauchende Spalten
+- [x] **Rhododendron-Bergheide** (v0.173): blühende Zwergsträucher, Blüten in Rosa und Lila, Felsblöcke, Rinnsal
+- [ ] **Flussinsel mit Burgberg**: Pfad-Punkte als Fluss, der einen steilen Inselberg umfließt, mit Uferwald und Kiesstränden
+- [ ] **Sandsteinschlucht (Slot Canyon)**: Pfad-Punkte, sehr enge, gewundene Schlucht mit gestreiften, ausgewaschenen Wänden
 
 ### Formen (Figuren) vertiefen
 - [x] **Vorschau vor dem Setzen** (v0.20): Partikel-Umriss der Form am Blickziel, erst der nächste Klick setzt sie

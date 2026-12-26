@@ -722,6 +722,21 @@ export async function selectionMenu(ses) {
       },
     },
     {
+      text: "Rhododendron-Bergheide",
+      run: async () => {
+        const c = ses.s.rhodoHeath;
+        const r = await new Modal("Rhododendron-Heide")
+          .slider("shrubs", "Zwergsträucher (%)", 0, 50, 5, c.shrubs)
+          .slider("rocks", "Felsblöcke", 0, 20, 1, c.rocks)
+          .toggle("brook", "Rinnsal anlegen", c.brook)
+          .show(p);
+        if (!r) return;
+        Object.assign(c, r);
+        markDirty(ses);
+        ops.opRhodoHeath(ses, c);
+      },
+    },
+    {
       text: "Lavafeld erzeugen",
       run: async () => {
         const c = ses.s.lavaField;

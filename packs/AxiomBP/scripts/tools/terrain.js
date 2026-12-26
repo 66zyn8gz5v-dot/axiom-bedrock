@@ -2021,6 +2021,89 @@ export function lavaTube(ses, o) {
   });
 }
 
+/**
+ * Lavastrom durch eine Basaltwüste entlang der Pfad-Punkte (vom ersten oben zum letzten unten): ein glühender
+ * Lavafluss folgt dem Gelände (der Spiegel fällt nur), eingefasst von erstarrten, leicht erhöhten Rändern aus Basalt,
+ * Schwarzstein und Magma; auf der Lava treiben einzelne Krustenschollen. Ringsum liegt ein breiter Streifen schwarzes
+ * Geröll aus Basalt, Schwarzstein, Tuff und Kies mit rauchenden Spalten. Breite des Stroms und der Wüste einstellbar.
+ * @param {import("../core/state.js").Session} ses
+ * @param {{width:number, desert:number}} o width = halbe Breite des Lavastroms, desert = halbe Breite der Wüste
+ */
+export function lavaFlow(ses, o) {
+  if (ses.pathPoints.length < 2) return err(ses.player, "Erst mit dem Pfad-Werkzeug mindestens 2 Punkte setzen – oben anfangen, unten aufhören.");
+  const samples = samplePath(ses.pathPoints, true);
+  const W = Math.max(1, Math.min(5, o.width)) + 0.5;
+  const B = Math.max(W + 3, Math.min(20, o.desert));
+  const seed = Math.floor(Math.random() * 100000);
+  runEdit(ses.player, { label: "Lavastrom", symmetry: true }, function* (es) {
+    /** @type {number[]} */
+    const lvl = [];
+    let last = Infinity;
+    for (const s of samples) {
+      const g = groundY(es, Math.round(s.x), Math.round(s.z), Math.round(s.y) + 12, 40);
+      last = Math.min(last, g ?? last);
+      lvl.push(last);
+    }
+    if (lvl[0] === Infinity) return;
+    /** @type {Map<string, {d:number, i:number}>} */
+    const cols = new Map();
+    for (let i = 0; i < samples.length; i++) {
+      const s = samples[i];
+      const R = Math.ceil(B);
+      for (let dx = -R; dx <= R; dx++)
+        for (let dz = -R; dz <= R; dz++) {
+          const x = Math.round(s.x + dx);
+          const z = Math.round(s.z + dz);
+          const d = Math.hypot(x - s.x, z - s.z);
+          if (d > B) continue;
+          const k = x + "," + z;
+          const old = cols.get(k);
+          if (!old || d < old.d) cols.set(k, { d, i });
+        }
+    }
+    yield;
+    const A = air();
+    const rubble = (/** @type {number} */ x, /** @type {number} */ z) => {
+      const h = hash01(x, z, seed);
+      return permOf(h < 0.35 ? "minecraft:blackstone" : h < 0.6 ? "minecraft:basalt" : h < 0.75 ? "minecraft:tuff" : h < 0.9 ? "minecraft:gravel" : "minecraft:smooth_basalt");
+    };
+    let n = 0;
+    for (const [k, c] of cols) {
+      const [x, z] = k.split(",").map(Number);
+      const y = lvl[c.i];
+      const g = groundY(es, x, z, y + 14, 40) ?? y;
+      if (c.d <= W) {
+        // Lavarinne: 2 tief, Krustenschollen
+        for (let yy = Math.max(g, y) + 2; yy > y; yy--) es.set(x, yy, z, A);
+        const crust = c.d < W - 1 && hash01(x, z, seed + 1) < 0.05;
+        es.set(x, y, z, crust ? permOf("minecraft:basalt") : permOf("minecraft:lava"));
+        es.set(x, y - 1, z, permOf("minecraft:lava"));
+        es.set(x, y - 2, z, permOf("minecraft:blackstone"));
+      } else if (c.d <= W + 1.5) {
+        // erstarrter Rand, einen Block erhöht
+        for (let yy = Math.min(g, y) - 2; yy <= y + 1; yy++) es.set(x, yy, z, permOf(hash01(x, yy, z) < 0.15 ? "minecraft:magma" : hash01(z, yy, x) < 0.5 ? "minecraft:basalt" : "minecraft:blackstone"));
+        for (let yy = y + 2; yy <= Math.max(g, y) + 2; yy++) es.set(x, yy, z, A);
+      } else {
+        // schwarzes Geröll, Pflanzen weg, rauchende Spalten
+        const top = Math.max(y, g);
+        for (let yy = Math.min(g, y) + 1; yy < top; yy++) es.set(x, yy, z, permOf("minecraft:blackstone"));
+        es.set(x, top, z, rubble(x, z));
+        for (let yy = top + 1; yy <= top + 2; yy++) {
+          const id = es.id(x, yy, z);
+          if (id && id !== "minecraft:air") es.set(x, yy, z, A);
+        }
+        const h = hash01(z, x, seed + 2);
+        if (h < 0.012) {
+          es.set(x, top - 1, z, permOf("minecraft:hay_block"));
+          es.set(x, top, z, permOf("minecraft:campfire"));
+        } else if (h < 0.04) es.set(x, top, z, permOf("minecraft:magma"));
+        else if (h < 0.06) es.set(x, top + 1, z, permOf(hash01(x, z, seed + 3) < 0.5 ? "minecraft:basalt" : "minecraft:blackstone"));
+      }
+      if (++n % 64 === 0) yield;
+    }
+  });
+}
+
 const TRAILS = /** @type {Record<string, [string, number][]>} */ ({
   dirt: [
     ["minecraft:grass_path", 0.7],

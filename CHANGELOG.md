@@ -1,5 +1,14 @@
 # Änderungen
 
+## 0.173.0 – 26.12.2026 (nächtlicher Ausbau: Terraform)
+- **Lavastrom durch eine Basaltwüste:** neu im Pfad-Menü – Punkte von oben nach unten setzen. Ein glühender
+  Lavafluss folgt dem Gelände, eingefasst von erhöhten, erstarrten Rändern aus Basalt, Schwarzstein und Magma, mit
+  Krustenschollen auf der Lava; ringsum liegt ein breiter Streifen schwarzes Geröll mit rauchenden Spalten. Breite des
+  Stroms und der Wüste einstellbar
+- **Rhododendron-Bergheide:** neu unter Auswahl bearbeiten – eine Bergheide aus Gras, Podsol, grober Erde und Moos mit
+  Polstern aus blühendem Azaleenlaub, blühenden Azaleen, Zierlauch und rosa Blütenblättern, dazwischen bemooste
+  Felsblöcke und ein schmales Rinnsal. Strauchdichte, Felsblöcke und Rinnsal einstellbar
+
 ## 0.172.0 – 26.12.2026 (nächtlicher Ausbau: Formen)
 - **Burg-Turnierplatz:** neue Form – auf den Boden zielen, in Blickrichtung liegt eine lange Sandbahn mit Schranke in
   der Mitte und Zaun ringsum. Rechts steht eine Tribüne mit Sitzstufen und gestreiftem Baldachin, in der Mitte eine
