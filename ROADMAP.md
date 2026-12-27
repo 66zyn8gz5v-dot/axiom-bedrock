@@ -353,8 +353,10 @@ Zwei Ausbau-Runden pro Nacht: 23 Uhr Terraform, 0 Uhr Formen. Die Punkte werden 
 - [x] **Bauernhof mit Scheune und Silo** (v0.170): bestehender Bauernhof um Silo, Koppel mit Tränke und Traktorweg ergänzt
 - [x] **Burg-Turnierplatz** (v0.172): Sandbahn mit Schranke, Tribüne mit Baldachin und Ehrenloge, bunte Zelte
 - [x] **Unterwasser-Tempelruine** (v0.172): versunkene Säulenhalle mit Sockel, Säulenresten, Seelaternen und Korallen
-- [ ] **Bergbauernhof am Hang**: Holzhaus mit Steinsockel und weit überstehendem Dach, Balkon mit Blumen, Heustadel und Weide
-- [ ] **Ägyptischer Tempel mit Sphinx**: Pylon-Tor, Säulenhof, Obelisken am Eingang und eine liegende Sphinx aus Sandstein
+- [x] **Bergbauernhof am Hang** (v0.174): Steinsockel, Holzgeschoss, Balkon mit Blumen, weites Dach, Heustadel, Weide
+- [x] **Ägyptischer Tempel mit Sphinx** (v0.174): Obelisken, Pylon-Tor, Säulenhof, Allerheiligstes, liegende Sphinx
+- [ ] **Chinesische Mauer mit Wachturm**: Pfad-Punkte, breite Mauer mit Zinnen und Weg oben, die dem Gelände folgt, mit Türmen
+- [ ] **Schloss mit Barockgarten**: Schlossbau mit Mittelrisalit und Kuppel, davor symmetrische Beete, Hecken und Brunnen
 - [x] **Treppenturm mit Außentreppe** (v0.86): runder Turm, um den außen eine Treppe nach oben läuft
 
 ### Sonstiges

@@ -7182,6 +7182,50 @@ console.log("Turnierplatz & Unterwasser-Tempelruine");
   dim.blocks.clear();
 }
 
+console.log("Bergbauernhof & Ägyptischer Tempel");
+{
+  dim.blocks.clear();
+  const oldView = player.view;
+  const oldP = ses.s.pattern;
+  const oldP2 = ses.s.pattern2;
+  player.view = { x: 0, y: 0, z: 1 };
+  ses.s.pattern = parsePattern("spruce_planks");
+  ses.s.pattern2 = parsePattern("dark_oak_planks");
+  const id = (x, y, z) => dim._get(x, y, z).type.id;
+  const count = () => {
+    const m = {};
+    for (const p of dim.blocks.values()) m[p.type.id] = (m[p.type.id] ?? 0) + 1;
+    return (s) => m["minecraft:" + s] ?? 0;
+  };
+  // Bergbauernhof: Haus x = -6 … 6, z = 0 … 8, Sockel bis y = 67, Holzgeschoss 69 … 71
+  Object.assign(ses.s.shape, { type: "chalet", rx: 6, ry: 4, rz: 4, anchor: "center" });
+  await roundTrip("Bergbauernhof", () => use("axiom:shape", G));
+  await use("axiom:shape", G);
+  let L = count();
+  const cob = (b) => b === "minecraft:cobblestone" || b === "minecraft:mossy_cobblestone";
+  check(cob(id(2, 66, 0)) && id(0, 65, 0) === "minecraft:air" && id(3, 66, 0) === "minecraft:glass_pane" && id(2, 70, 0) === "minecraft:spruce_planks" && id(6, 70, 0) === "minecraft:spruce_log" && id(0, 69, 0) === "minecraft:air", "Bergbauernhof: Steinsockel mit Tür, Holzgeschoss mit Balkontür");
+  check(id(0, 68, -3) === "minecraft:spruce_planks" && id(0, 69, -3) === "minecraft:spruce_fence" && id(0, 68, -2) === "minecraft:grass_block" && /poppy|dandelion|cornflower|tulip|daisy/.test(id(0, 69, -2)), "Bergbauernhof: Balkon mit Blumenkasten und Geländer");
+  check(id(9, 72, 4) === "minecraft:dark_oak_planks" && id(9, 72, -4) === "minecraft:dark_oak_planks" && L("dark_oak_planks") > 150, "Bergbauernhof: flaches Satteldach mit weitem Überstand");
+  check(id(0, 69, 20) === "minecraft:grass_block" && L("hay_block") > 2 && id(10, 66, 1) === "minecraft:spruce_log" && L("oak_fence") > 20, "Bergbauernhof: Hang dahinter, Heustadel und Weide");
+  await undo();
+  dim.blocks.clear();
+  // Ägyptischer Tempel: Obelisken bei z = 10, Pylon bei z = 15 … 17, Hof bis z = 30, Sphinx bei x = 10 … 14
+  Object.assign(ses.s.shape, { type: "egypt", rx: 4, ry: 4, rz: 12 });
+  await roundTrip("Ägyptischer Tempel", () => use("axiom:shape", G));
+  await use("axiom:shape", G);
+  L = count();
+  check(id(4, 72, 10) === "minecraft:sandstone" && id(4, 75, 10) === "minecraft:gold_block" && id(-4, 75, 10) === "minecraft:gold_block", "Ägyptischer Tempel: zwei Obelisken mit goldener Spitze");
+  check(id(5, 70, 16) === "minecraft:sandstone" && id(5, 75, 16) === "minecraft:blue_terracotta" && id(0, 66, 16) === "minecraft:air" && id(0, 72, 16) === "minecraft:blue_terracotta" && id(10, 66, 16) === "minecraft:sandstone" && id(10, 70, 16) === "minecraft:air", "Ägyptischer Tempel: Pylon mit schmaler werdenden Türmen, Fries und Tor");
+  check(id(6, 69, 22) === "minecraft:chiseled_sandstone" && id(7, 70, 25) === "minecraft:cut_sandstone" && id(9, 68, 25) === "minecraft:sandstone" && id(0, 66, 30) === "minecraft:air" && id(0, 68, 36) === "minecraft:gold_block", "Ägyptischer Tempel: Säulenhof mit Umgang und Allerheiligstes");
+  check(id(12, 66, 8) === "minecraft:sandstone" && id(12, 69, 2) === "minecraft:chiseled_sandstone" && L("blue_terracotta") > 30 && id(13, 65, 1) === "minecraft:smooth_sandstone", "Ägyptischer Tempel: liegende Sphinx mit Kopftuch und Pfoten");
+  await undo();
+  player.view = oldView;
+  ses.s.pattern = oldP;
+  ses.s.pattern2 = oldP2;
+  Object.assign(ses.s.shape, { type: "sphere", rx: 4, ry: 4, rz: 4 });
+  dim.blocks.clear();
+}
+
 console.log("Gespiegelte Kopie & Brücke");
 {
   dim.blocks.clear();

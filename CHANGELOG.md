@@ -1,5 +1,15 @@
 # Änderungen
 
+## 0.174.0 – 27.12.2026 (nächtlicher Ausbau: Formen)
+- **Bergbauernhof am Hang:** neue Form – auf den Boden zielen. Ein Haus mit Bruchsteinsockel, Tür und kleinen
+  Fenstern, darüber ein Holzgeschoss aus Muster 1 mit Balken, ein Balkon mit Blumenkasten über die ganze Front und ein
+  flaches, weit überstehendes Satteldach aus Muster 2 mit Schornstein; dahinter steigt ein Hang an, rechts steht ein
+  Heustadel, links eine eingezäunte Weide mit Blumen. Radius X = halbe Hausbreite
+- **Ägyptischer Tempel mit Sphinx:** neue Form – ein Weg führt zwischen zwei Obelisken mit goldener Spitze zu einem
+  Pylon-Tor aus zwei nach oben schmaler werdenden Türmen mit blauem Fries; dahinter liegen ein Säulenhof mit schattigem
+  Umgang und das dunkle Allerheiligste. Links vom Weg liegt eine große Sphinx mit Kopftuch in Blau und Gold. Radius Z =
+  Länge des Hofs
+
 ## 0.173.0 – 26.12.2026 (nächtlicher Ausbau: Terraform)
 - **Lavastrom durch eine Basaltwüste:** neu im Pfad-Menü – Punkte von oben nach unten setzen. Ein glühender
   Lavafluss folgt dem Gelände, eingefasst von erhöhten, erstarrten Rändern aus Basalt, Schwarzstein und Magma, mit
