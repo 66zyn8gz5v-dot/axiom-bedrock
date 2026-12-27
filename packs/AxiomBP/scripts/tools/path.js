@@ -988,6 +988,39 @@ export const pathTool = {
         },
       },
       {
+        text: "Flussinsel mit Burgberg (oben anfangen)",
+        run: async () => {
+          if (ses.pathPoints.length < 2) return err(ses.player, "Mindestens 2 Punkte setzen.");
+          const c = ses.s.islandHill;
+          const r = await new Modal("Flussinsel mit Burgberg")
+            .slider("width", "Breite jedes Flussarms", 2, 8, 1, c.width)
+            .slider("island", "Halbe Breite der Insel", 4, 12, 1, c.island)
+            .slider("height", "Höhe des Bergs", 4, 30, 1, c.height)
+            .show(ses.player);
+          if (!r) return;
+          Object.assign(c, r);
+          markDirty(ses);
+          const { islandHill } = await import("./terrain.js");
+          islandHill(ses, c);
+        },
+      },
+      {
+        text: "Sandsteinschlucht (Slot Canyon) entlang der Punkte",
+        run: async () => {
+          if (ses.pathPoints.length < 2) return err(ses.player, "Mindestens 2 Punkte setzen.");
+          const c = ses.s.slotCanyon;
+          const r = await new Modal("Sandsteinschlucht")
+            .slider("width", "Halbe Breite unten", 1, 3, 1, c.width)
+            .slider("depth", "Tiefe", 8, 40, 1, c.depth)
+            .show(ses.player);
+          if (!r) return;
+          Object.assign(c, r);
+          markDirty(ses);
+          const { slotCanyon } = await import("./terrain.js");
+          slotCanyon(ses, c);
+        },
+      },
+      {
         text: "Vulkanische Spalte mit Lava entlang der Punkte",
         run: async () => {
           if (ses.pathPoints.length < 2) return err(ses.player, "Mindestens 2 Punkte setzen.");

@@ -1,5 +1,14 @@
 # Änderungen
 
+## 0.175.0 – 27.12.2026 (nächtlicher Ausbau: Terraform)
+- **Flussinsel mit Burgberg:** neu im Pfad-Menü – Punkte von oben nach unten setzen. Der Fluss teilt sich im
+  mittleren Abschnitt um eine Insel, aus der ein steiler Berg aufragt: unten Wald und Gras, oben Fels mit einer
+  Grasfläche auf dem Gipfel. Am Inselrand liegen Kiesstrände, an beiden Ufern wächst Uferwald. Armbreite, Inselgröße
+  und Berghöhe einstellbar
+- **Sandsteinschlucht (Slot Canyon):** neu im Pfad-Menü – eine sehr enge, tiefe Schlucht, die sich zusätzlich hin und
+  her windet, mit wellig ausgewaschenen, nach oben engeren Wänden aus gebändertem rotem Sandstein und Terrakotta; unten
+  liegt Sand mit einzelnen Pfützen, unten ist sie immer begehbar. Breite und Tiefe einstellbar
+
 ## 0.174.0 – 27.12.2026 (nächtlicher Ausbau: Formen)
 - **Bergbauernhof am Hang:** neue Form – auf den Boden zielen. Ein Haus mit Bruchsteinsockel, Tür und kleinen
   Fenstern, darüber ein Holzgeschoss aus Muster 1 mit Balken, ein Balkon mit Blumenkasten über die ganze Front und ein

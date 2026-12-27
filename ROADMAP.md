@@ -219,8 +219,10 @@ Zwei Ausbau-Runden pro Nacht: 23 Uhr Terraform, 0 Uhr Formen. Die Punkte werden 
 - [x] **Eiszeit-Findlingsfeld mit Toteisseen** (v0.171): Moränenhügel, runde Toteisseen mit Schilf, große Findlinge
 - [x] **Vulkanische Basaltwüste mit Lavafluss** (v0.173): Lavastrom mit erstarrten Rändern, schwarzes Geröll, rauchende Spalten
 - [x] **Rhododendron-Bergheide** (v0.173): blühende Zwergsträucher, Blüten in Rosa und Lila, Felsblöcke, Rinnsal
-- [ ] **Flussinsel mit Burgberg**: Pfad-Punkte als Fluss, der einen steilen Inselberg umfließt, mit Uferwald und Kiesstränden
-- [ ] **Sandsteinschlucht (Slot Canyon)**: Pfad-Punkte, sehr enge, gewundene Schlucht mit gestreiften, ausgewaschenen Wänden
+- [x] **Flussinsel mit Burgberg** (v0.175): Fluss um einen steilen Inselberg, Kiesstrände, Uferwald
+- [x] **Sandsteinschlucht (Slot Canyon)** (v0.175): enge, gewundene Schlucht mit ausgewaschenen, gebänderten Wänden
+- [ ] **Schneefeld mit Gletschertor**: Auswahl mit Schneehang, Gletscherzunge und einer Eishöhle als Tor, aus der ein Bach fließt
+- [ ] **Mangroven-Lagune**: Auswahl mit flachem Wasser, Mangrovenwurzeln, Schlammbänken und schmalen Wasserwegen
 
 ### Formen (Figuren) vertiefen
 - [x] **Vorschau vor dem Setzen** (v0.20): Partikel-Umriss der Form am Blickziel, erst der nächste Klick setzt sie

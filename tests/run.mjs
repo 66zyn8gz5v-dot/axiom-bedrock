@@ -3365,6 +3365,57 @@ console.log("Lavastrom & Rhododendron-Heide");
   dim.blocks.clear();
 }
 
+console.log("Flussinsel mit Burgberg & Sandsteinschlucht");
+{
+  const { islandHill, slotCanyon } = await import("../packs/AxiomBP/scripts/tools/terrain.js");
+  const id = (x, y, z) => dim._get(x, y, z).type.id;
+  const scan = () => {
+    const m = {};
+    let leak = 0;
+    for (const [k, p] of dim.blocks) {
+      const [x, y, z] = k.split(",").map(Number);
+      m[p.type.id] = (m[p.type.id] ?? 0) + 1;
+      if (p.type.id === "minecraft:water") for (const [ox, oy, oz] of [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, -1, 0]]) if (id(x + ox, y + oy, z + oz) === "minecraft:air") leak++;
+    }
+    return { L: (s) => m["minecraft:" + s] ?? 0, leak };
+  };
+  dim.blocks.clear();
+  ses.pathPoints = [];
+  islandHill(ses, { width: 4, island: 7, height: 14 });
+  check(player.messages.at(-1).includes("Pfad"), "Flussinsel mit Burgberg: ohne Punkte kommt ein Hinweis");
+  // Fluss entlang x, Insel in der Mitte bis |z| = 7, Berg bis y = 78
+  ses.pathPoints = [{ x: -25, y: 65, z: 0 }, { x: 25, y: 65, z: 0 }];
+  await roundTrip("Flussinsel mit Burgberg", () => islandHill(ses, { width: 4, island: 7, height: 14 }));
+  islandHill(ses, { width: 4, island: 7, height: 14 });
+  await drain();
+  let r = scan();
+  check(id(0, 78, 0) === "minecraft:grass_block" && id(0, 79, 0) === "minecraft:air" && /stone|andesite/.test(id(0, 72, 3)) && ["minecraft:gravel", "minecraft:sand"].includes(id(0, 65, 7)), "Flussinsel mit Burgberg: steiler Inselberg mit Felsen und Kiesstrand");
+  check(id(0, 64, 9) === "minecraft:water" && id(0, 63, 9) === "minecraft:water" && id(0, 64, -9) === "minecraft:water" && r.leak === 0 && r.L("oak_log") + r.L("birch_log") > 10, "Flussinsel mit Burgberg: Flussarme um die Insel, Wald, dicht (" + r.leak + ")");
+  await undo();
+  dim.blocks.clear();
+  ses.pathPoints = [];
+  slotCanyon(ses, { width: 1, depth: 16 });
+  check(player.messages.at(-1).includes("Pfad"), "Sandsteinschlucht: ohne Punkte kommt ein Hinweis");
+  // Schlucht entlang x, Grund y = 48
+  ses.pathPoints = [{ x: -20, y: 65, z: 0 }, { x: 20, y: 65, z: 0 }];
+  await roundTrip("Sandsteinschlucht", () => slotCanyon(ses, { width: 1, depth: 16 }));
+  slotCanyon(ses, { width: 1, depth: 16 });
+  await drain();
+  r = scan();
+  const open = (y) => {
+    let n = 0;
+    for (let x = -15; x <= 15; x++) for (let z = -6; z <= 6; z++) if (id(x, y, z) === "minecraft:air") n++;
+    return n;
+  };
+  let through = 0;
+  for (let x = -15; x <= 15; x++) if ([...Array(13).keys()].some((k) => id(x, 50, k - 6) === "minecraft:air" && id(x, 49, k - 6) === "minecraft:air")) through++;
+  check(through === 31 && open(51) > open(61) && r.L("sand") > 30 && r.leak === 0, "Sandsteinschlucht: enge, tiefe Schlucht, oben enger (" + open(51) + "/" + open(61) + ")");
+  check(r.L("red_sandstone") + r.L("smooth_red_sandstone") + r.L("orange_terracotta") + r.L("hardened_clay") + r.L("red_terracotta") > 400 && r.L("orange_terracotta") > 30, "Sandsteinschlucht: gebänderte Wände aus Sandstein und Terrakotta");
+  await undo();
+  ses.pathPoints = [];
+  dim.blocks.clear();
+}
+
 console.log("Eishöhle & Blumenfelder");
 {
   dim.blocks.clear();
@@ -7484,5 +7535,6 @@ for (const name of ["axiom:tools", "axiom:undo", "axiom:menu"]) {
 console.log(`\n${passed} bestanden, ${failures} fehlgeschlagen`);
 console.log(`Verlaufseinträge: ${getHistory(player.id).undo.length}`);
 process.exit(failures ? 1 : 0);
+
 
 

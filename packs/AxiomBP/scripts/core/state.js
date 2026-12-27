@@ -70,6 +70,8 @@ export function defaultSettings() {
     sunkenLane: { width: 1, depth: 4 },
     lavaTube: { radius: 3, cover: 4 },
     lavaFlow: { width: 2, desert: 10 },
+    islandHill: { width: 4, island: 7, height: 14 },
+    slotCanyon: { width: 1, depth: 16 },
     seaCliffs: { width: 10, side: "right", cliff: 12 },
     pier: { width: 1, rail: true },
     boardwalk: { width: 1, rail: true },

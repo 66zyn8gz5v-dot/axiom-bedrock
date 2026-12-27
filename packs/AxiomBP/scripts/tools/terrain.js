@@ -2104,6 +2104,181 @@ export function lavaFlow(ses, o) {
   });
 }
 
+/**
+ * Flussinsel mit Burgberg entlang der Pfad-Punkte (vom ersten oben zum letzten unten): ein Fluss teilt sich im
+ * mittleren Abschnitt um eine Insel, aus der ein steiler, felsiger Berg aufragt – unten Wald und Gras, oben nackter Fels
+ * mit einer kleinen Grasfläche auf dem Gipfel. Am Inselrand liegen Kiesstrände, und an beiden Ufern wächst ein
+ * Uferwald. Breite der Flussarme, Inselgröße und Berghöhe einstellbar.
+ * @param {import("../core/state.js").Session} ses
+ * @param {{width:number, island:number, height:number}} o
+ */
+export function islandHill(ses, o) {
+  if (ses.pathPoints.length < 2) return err(ses.player, "Erst mit dem Pfad-Werkzeug mindestens 2 Punkte setzen – oben anfangen, unten aufhören.");
+  const samples = samplePath(ses.pathPoints, true);
+  const W = Math.max(2, Math.min(8, o.width));
+  const Iw = Math.max(4, Math.min(12, o.island));
+  const Hh = Math.max(4, Math.min(30, o.height));
+  const seed = Math.floor(Math.random() * 100000);
+  const cum = [0];
+  for (let i = 1; i < samples.length; i++) cum.push(cum[i - 1] + Math.hypot(samples[i].x - samples[i - 1].x, samples[i].z - samples[i - 1].z));
+  const total = cum[cum.length - 1] || 1;
+  if (total < 20) return err(ses.player, "Der Flusslauf ist zu kurz – mindestens 20 Blöcke von erstem bis letztem Punkt.");
+  const iwAt = (/** @type {number} */ t) => (t <= 0.15 || t >= 0.85 ? 0 : Iw * Math.sin((Math.PI * (t - 0.15)) / 0.7));
+  const reach = Iw + W + 5;
+  runEdit(ses.player, { label: "Flussinsel mit Burgberg", symmetry: true }, function* (es) {
+    /** @type {number[]} */
+    const lvl = [];
+    let last = Infinity;
+    for (const s of samples) {
+      const g = groundY(es, Math.round(s.x), Math.round(s.z), Math.round(s.y) + 12, 40);
+      last = Math.min(last, g ?? last);
+      lvl.push(last);
+    }
+    if (lvl[0] === Infinity) return;
+    /** @type {Map<string, {d:number, i:number}>} */
+    const cols = new Map();
+    for (let i = 0; i < samples.length; i++) {
+      const s = samples[i];
+      const Rb = Math.ceil(reach);
+      for (let dx = -Rb; dx <= Rb; dx++)
+        for (let dz = -Rb; dz <= Rb; dz++) {
+          const x = Math.round(s.x + dx);
+          const z = Math.round(s.z + dz);
+          const d = Math.hypot(x - s.x, z - s.z);
+          if (d > reach) continue;
+          const k = x + "," + z;
+          const old = cols.get(k);
+          if (!old || d < old.d) cols.set(k, { d, i });
+        }
+    }
+    yield;
+    const kind = (/** @type {{d:number, i:number}} */ c) => {
+      const iw = iwAt(cum[c.i] / total);
+      if (iw >= 1 && c.d <= iw) return "island";
+      if (c.d <= iw + W) return "water";
+      return "bank";
+    };
+    const A = air();
+    const Wt = permOf("minecraft:water");
+    /** @type {[number, number, number][]} */
+    const trees = [];
+    let n = 0;
+    for (const [k, c] of cols) {
+      const [x, z] = k.split(",").map(Number);
+      const y = lvl[c.i];
+      const g = groundY(es, x, z, y + Hh + 12, Hh + 30) ?? y;
+      const t = kind(c);
+      if (t === "water") {
+        for (let yy = Math.max(g, y + 2) + 1; yy > y; yy--) es.set(x, yy, z, A);
+        es.set(x, y, z, Wt);
+        es.set(x, y - 1, z, Wt);
+        es.set(x, y - 2, z, permOf(hash01(x, z, seed) < 0.6 ? "minecraft:gravel" : "minecraft:sand"));
+      } else if (t === "island") {
+        // Burgberg: steiler Kegel mit Gipfelfläche
+        const tt = cum[c.i] / total;
+        const iw = iwAt(tt);
+        const rel = c.d / iw;
+        const peak = Math.sin((Math.PI * (tt - 0.15)) / 0.7);
+        const h = rel > 0.8 ? 1 : Math.max(1, Math.round(Hh * peak * Math.min(1, ((0.8 - rel) / 0.55) ** 0.6)));
+        const top = y + h;
+        for (let yy = Math.min(g, y) + 1; yy <= top; yy++) es.set(x, yy, z, permOf(yy === top ? (rel > 0.8 ? (hash01(x, z, seed + 1) < 0.7 ? "minecraft:gravel" : "minecraft:sand") : h > Hh * 0.55 && rel > 0.15 ? "minecraft:stone" : "minecraft:grass_block") : hash01(x, yy, z) < 0.3 ? "minecraft:andesite" : "minecraft:stone"));
+        for (let yy = top + 1; yy <= Math.max(g, top) + 2; yy++) es.set(x, yy, z, A);
+        if (rel <= 0.8 && h <= Hh * 0.55 && hash01(z, x, seed + 2) < 0.07) trees.push([x, top + 1, z]);
+      } else {
+        // Ufer: dicht bis zur Wasserhöhe, Uferwald
+        let need = -Infinity;
+        for (let dx = -1; dx <= 1; dx++)
+          for (let dz = -1; dz <= 1; dz++) {
+            const nb = cols.get(x + dx + "," + (z + dz));
+            if (nb && kind(nb) === "water") need = Math.max(need, lvl[nb.i] + 1);
+          }
+        const top = need === -Infinity ? g : Math.max(g, need);
+        for (let yy = g + 1; yy <= top; yy++) es.set(x, yy, z, permOf(yy === top ? "minecraft:grass_block" : "minecraft:dirt"));
+        if (c.d > iwAt(cum[c.i] / total) + W + 2 && hash01(x, z, seed + 3) < 0.05) trees.push([x, top + 1, z]);
+      }
+      if (++n % 64 === 0) yield;
+    }
+    yield;
+    for (const [x, y, z] of trees) growTree(es, x, y, z, hash01(x, z, seed + 4) < 0.6 ? "oak" : "birch", hash01(z, x, seed + 5));
+  });
+}
+
+/**
+ * Sandsteinschlucht (Slot Canyon) entlang der Pfad-Punkte: eine sehr enge, tiefe Schlucht, die sich zusätzlich hin und
+ * her windet. Die Wände aus gebändertem rotem Sandstein, glattem Sandstein, Terrakotta und roter Terrakotta sind vom
+ * Wasser in geschwungenen Wellen ausgewaschen und nach oben enger, sodass nur ein schmaler Lichtspalt bleibt. Unten
+ * liegt Sand mit einzelnen Pfützen. Breite und Tiefe einstellbar.
+ * @param {import("../core/state.js").Session} ses
+ * @param {{width:number, depth:number}} o width = halbe Breite unten, depth = Tiefe
+ */
+export function slotCanyon(ses, o) {
+  if (ses.pathPoints.length < 2) return err(ses.player, "Erst mit dem Pfad-Werkzeug mindestens 2 Punkte entlang der Schlucht setzen.");
+  const samples = samplePath(ses.pathPoints, true);
+  const w = Math.max(1, Math.min(3, o.width)) + 0.3;
+  const D = Math.max(8, Math.min(40, o.depth));
+  const seed = Math.floor(Math.random() * 100000);
+  const cum = [0];
+  for (let i = 1; i < samples.length; i++) cum.push(cum[i - 1] + Math.hypot(samples[i].x - samples[i - 1].x, samples[i].z - samples[i - 1].z));
+  const BANDS = ["minecraft:red_sandstone", "minecraft:orange_terracotta", "minecraft:smooth_red_sandstone", "minecraft:hardened_clay", "minecraft:red_sandstone", "minecraft:red_terracotta"];
+  runEdit(ses.player, { label: "Sandsteinschlucht", symmetry: true }, function* (es) {
+    /** @type {number[]} */
+    const lvl = samples.map((s) => groundY(es, Math.round(s.x), Math.round(s.z), Math.round(s.y) + 12, 40) ?? Math.round(s.y) - 1);
+    /** @type {Map<string, {u:number, i:number}>} */
+    const cols = new Map();
+    const reach = w + 4;
+    for (let i = 0; i < samples.length; i++) {
+      const s = samples[i];
+      const a = samples[Math.max(0, i - 1)];
+      const b = samples[Math.min(samples.length - 1, i + 1)];
+      const tl = Math.hypot(b.x - a.x, b.z - a.z) || 1;
+      // Schlängeln: Mittellinie seitlich versetzt
+      const off = Math.sin(cum[i] / 4.5 + seed) * 1.6;
+      const cx = s.x - ((b.z - a.z) / tl) * off;
+      const cz = s.z + ((b.x - a.x) / tl) * off;
+      const R = Math.ceil(reach);
+      for (let dx = -R; dx <= R; dx++)
+        for (let dz = -R; dz <= R; dz++) {
+          const x = Math.round(cx + dx);
+          const z = Math.round(cz + dz);
+          const u = Math.hypot(x - cx, z - cz);
+          if (u > reach) continue;
+          const k = x + "," + z;
+          const old = cols.get(k);
+          if (!old || u < old.u) cols.set(k, { u, i });
+        }
+    }
+    yield;
+    const A = air();
+    let n = 0;
+    for (const [k, c] of cols) {
+      const [x, z] = k.split(",").map(Number);
+      const floor = lvl[c.i] - D;
+      const g = Math.max(floor + 2, groundY(es, x, z, lvl[c.i] + 12, D + 30) ?? lvl[c.i]);
+      const along = cum[c.i];
+      let open = false;
+      for (let y = floor; y <= g; y++) {
+        const h = (y - floor) / D;
+        const wave = w * (1 - 0.45 * h) + 0.9 * Math.sin(y / 2.2 + along / 3.1 + seed);
+        const hw = y - floor <= 3 ? Math.max(0.8, wave) : Math.max(0.3, wave); // unten immer begehbar
+        if (y > floor && c.u <= hw) {
+          es.set(x, y, z, A);
+          open = true;
+        } else if (c.u <= hw + 2.5 || y === floor) {
+          es.set(x, y, z, permOf(BANDS[((Math.floor(y / 2) % BANDS.length) + BANDS.length) % BANDS.length]));
+        }
+      }
+      if (open) {
+        es.set(x, floor, z, permOf("minecraft:sand"));
+        if (hash01(x, z, seed) < 0.04) {
+          es.set(x, floor, z, permOf("minecraft:water"));
+          es.set(x, floor - 1, z, permOf("minecraft:sand"));
+        }
+      } else if (c.u <= w + 3) es.set(x, g, z, permOf("minecraft:red_sand"));
+      if (++n % 64 === 0) yield;
+    }
+  });
+}
+
 const TRAILS = /** @type {Record<string, [string, number][]>} */ ({
   dirt: [
     ["minecraft:grass_path", 0.7],
