@@ -357,8 +357,10 @@ Zwei Ausbau-Runden pro Nacht: 23 Uhr Terraform, 0 Uhr Formen. Die Punkte werden 
 - [x] **Unterwasser-Tempelruine** (v0.172): versunkene Säulenhalle mit Sockel, Säulenresten, Seelaternen und Korallen
 - [x] **Bergbauernhof am Hang** (v0.174): Steinsockel, Holzgeschoss, Balkon mit Blumen, weites Dach, Heustadel, Weide
 - [x] **Ägyptischer Tempel mit Sphinx** (v0.174): Obelisken, Pylon-Tor, Säulenhof, Allerheiligstes, liegende Sphinx
-- [ ] **Chinesische Mauer mit Wachturm**: Pfad-Punkte, breite Mauer mit Zinnen und Weg oben, die dem Gelände folgt, mit Türmen
-- [ ] **Schloss mit Barockgarten**: Schlossbau mit Mittelrisalit und Kuppel, davor symmetrische Beete, Hecken und Brunnen
+- [x] **Chinesische Mauer mit Wachturm** (v0.176): geländefolgende Mauer mit Wehrgang, Zinnen und Wachtürmen (Pfad-Menü)
+- [x] **Schloss mit Barockgarten** (v0.176): Schloss mit Risalit, Flügeln, Kuppel und symmetrischem Garten mit Brunnen
+- [ ] **Hobbit-Höhlen im Hügel**: grasbewachsener Hügel mit runden Türen, kleinen Fenstern, Schornsteinen und Gärtchen
+- [ ] **Eisbrecher-Schiff im Packeis**: großes Schiff mit rotem Rumpf, Aufbauten und Schornstein, ringsum Eisschollen
 - [x] **Treppenturm mit Außentreppe** (v0.86): runder Turm, um den außen eine Treppe nach oben läuft
 
 ### Sonstiges

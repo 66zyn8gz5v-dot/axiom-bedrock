@@ -1,5 +1,17 @@
 # Änderungen
 
+## 0.176.0 – 28.12.2026 (nächtlicher Ausbau: Formen)
+- **Chinesische Mauer mit Wachtürmen:** neu im Pfad-Menü – eine breite Mauer aus Muster 1, die dem Gelände Block für
+  Block folgt, mit gepflastertem Wehrgang, der in einzelnen Stufen steigt und fällt, Zinnen außen und Brüstung innen.
+  In regelmäßigen Abständen und an den Enden stehen quadratische Wachtürme mit Durchgängen, Fenstern und Zinnenkranz.
+  Mauerhöhe und Turmabstand einstellbar
+- **Schloss mit Barockgarten:** neue Form – in Blickrichtung zuerst ein symmetrischer Barockgarten mit Kiesachse,
+  Querweg, vier Beeten mit Buchsbaumhecken und Tulpenornamenten, kegelförmigen Formbäumen, rundem Springbrunnen und
+  hoher Hecke; dahinter das Schloss aus Muster 1 mit zwei Fensterreihen, vorspringenden Seitenflügeln, Mittelrisalit
+  mit Giebel, Portal und Freitreppe sowie Mansarddach und Kuppel mit Laterne aus Muster 2. Radius X = halbe
+  Schlossbreite, Radius Z × 2 = Gartenlänge
+- Test „Karawanenweg“ mit festem Zufallsstart abgesichert
+
 ## 0.175.0 – 27.12.2026 (nächtlicher Ausbau: Terraform)
 - **Flussinsel mit Burgberg:** neu im Pfad-Menü – Punkte von oben nach unten setzen. Der Fluss teilt sich im
   mittleren Abschnitt um eine Insel, aus der ein steiler Berg aufragt: unten Wald und Gras, oben Fels mit einer

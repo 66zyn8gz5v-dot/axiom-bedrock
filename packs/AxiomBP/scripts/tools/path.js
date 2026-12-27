@@ -1021,6 +1021,24 @@ export const pathTool = {
         },
       },
       {
+        text: "Chinesische Mauer mit Wachtürmen (folgt dem Gelände)",
+        run: async () => {
+          if (ses.pathPoints.length < 2) return err(ses.player, "Mindestens 2 Punkte setzen.");
+          const c = ses.s.greatWall;
+          const r = await new Modal("Chinesische Mauer")
+            .slider("height", "Höhe der Mauer", 4, 16, 1, c.height)
+            .slider("spacing", "Abstand der Wachtürme", 10, 40, 1, c.spacing)
+            .toggle("pat", "Danach Block wählen (Muster 1)", false)
+            .show(ses.player);
+          if (!r) return;
+          Object.assign(c, { height: r.height, spacing: r.spacing });
+          markDirty(ses);
+          if (r.pat) await patternMenu(ses);
+          const { greatWall } = await import("./terrain.js");
+          greatWall(ses, c);
+        },
+      },
+      {
         text: "Vulkanische Spalte mit Lava entlang der Punkte",
         run: async () => {
           if (ses.pathPoints.length < 2) return err(ses.player, "Mindestens 2 Punkte setzen.");

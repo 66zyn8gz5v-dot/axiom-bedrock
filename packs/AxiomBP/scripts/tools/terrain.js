@@ -1,7 +1,7 @@
 // Terrain (Höhenkarte): Anheben, Absenken, Einebnen, Glätten, Hügel (Rauschen), Terrassen.
 import { BlockPermutation } from "@minecraft/server";
 import { runEdit } from "../core/edit.js";
-import { air, isSolidId } from "../core/pattern.js";
+import { air, isSolidId, picker } from "../core/pattern.js";
 import { fbm } from "../core/noise.js";
 import { markDirty } from "../core/state.js";
 import { err, msg, now, target } from "../core/util.js";
@@ -2275,6 +2275,102 @@ export function slotCanyon(ses, o) {
         }
       } else if (c.u <= w + 3) es.set(x, g, z, permOf("minecraft:red_sand"));
       if (++n % 64 === 0) yield;
+    }
+  });
+}
+
+/**
+ * Chinesische Mauer mit Wachtürmen entlang der Pfad-Punkte: eine breite Mauer aus Muster 1, die dem Gelände folgt
+ * (oben ein gepflasterter Wehrgang, der in einzelnen Stufen steigt und fällt), außen mit Zinnen, innen mit niedriger
+ * Brüstung. In regelmäßigen Abständen und an beiden Enden steht ein quadratischer Wachturm mit Durchgängen für den
+ * Wehrgang, Fenstern, flachem Dach und Zinnenkranz. Mauerhöhe und Turmabstand einstellbar.
+ * @param {import("../core/state.js").Session} ses
+ * @param {{height:number, spacing:number}} o
+ */
+export function greatWall(ses, o) {
+  if (ses.pathPoints.length < 2) return err(ses.player, "Erst mit dem Pfad-Werkzeug mindestens 2 Punkte entlang der Mauer setzen.");
+  const samples = samplePath(ses.pathPoints, true);
+  const H = Math.max(4, Math.min(16, o.height));
+  const sp = Math.max(10, Math.min(40, o.spacing));
+  const wallP = picker(ses.s.pattern);
+  const cum = [0];
+  for (let i = 1; i < samples.length; i++) cum.push(cum[i - 1] + Math.hypot(samples[i].x - samples[i - 1].x, samples[i].z - samples[i - 1].z));
+  const total = cum[cum.length - 1] || 1;
+  runEdit(ses.player, { label: "Chinesische Mauer", symmetry: true }, function* (es) {
+    // Wehrgang-Höhe: Boden + Höhe, höchstens ein Block Unterschied je Stützpunkt
+    /** @type {number[]} */
+    const tops = samples.map((s) => (groundY(es, Math.round(s.x), Math.round(s.z), Math.round(s.y) + 16, 48) ?? Math.round(s.y) - 1) + H);
+    for (let pass = 0; pass < 2; pass++) {
+      for (let i = 1; i < tops.length; i++) tops[i] = Math.max(tops[i - 1] - 1, Math.min(tops[i - 1] + 1, tops[i]));
+      for (let i = tops.length - 2; i >= 0; i--) tops[i] = Math.max(tops[i + 1] - 1, Math.min(tops[i + 1] + 1, tops[i]));
+    }
+    /** @type {Map<string, {d:number, i:number, u:number}>} */
+    const cols = new Map();
+    for (let i = 0; i < samples.length; i++) {
+      const s = samples[i];
+      const a = samples[Math.max(0, i - 1)];
+      const b = samples[Math.min(samples.length - 1, i + 1)];
+      const tl = Math.hypot(b.x - a.x, b.z - a.z) || 1;
+      for (let dx = -3; dx <= 3; dx++)
+        for (let dz = -3; dz <= 3; dz++) {
+          const x = Math.round(s.x + dx);
+          const z = Math.round(s.z + dz);
+          const d = Math.hypot(x - s.x, z - s.z);
+          if (d > 2.6) continue;
+          const k = x + "," + z;
+          const old = cols.get(k);
+          const u = ((b.x - a.x) * (z - s.z) - (b.z - a.z) * (x - s.x)) / tl;
+          if (!old || d < old.d) cols.set(k, { d, i, u });
+        }
+    }
+    yield;
+    const A = air();
+    let n = 0;
+    for (const [k, c] of cols) {
+      const [x, z] = k.split(",").map(Number);
+      const top = tops[c.i];
+      const g = groundY(es, x, z, top + 10, H + 40) ?? top - H;
+      for (let y = Math.min(g, top - H) + 1; y <= top; y++) es.set(x, y, z, wallP());
+      for (let y = top + 1; y <= top + 3; y++) es.set(x, y, z, A);
+      if (c.d > 1.6) {
+        es.set(x, top + 1, z, wallP());
+        if (c.u > 0 && Math.floor(cum[c.i]) % 2 === 0) es.set(x, top + 2, z, wallP()); // Zinnen außen
+      } else es.set(x, top, z, permOf("minecraft:polished_andesite")); // Wehrgang
+      if (++n % 64 === 0) yield;
+    }
+    yield;
+    // Wachtürme
+    const at = [];
+    for (let t = 0; t <= total + 0.01; t += sp) at.push(t);
+    if (total - at[at.length - 1] > sp / 2) at.push(total);
+    for (const tt of at) {
+      let bi = cum.findIndex((cv) => cv >= tt - 0.01);
+      if (bi < 0) bi = samples.length - 1;
+      const s = samples[bi];
+      const cx = Math.round(s.x);
+      const cz = Math.round(s.z);
+      const top = tops[bi];
+      for (let dx = -3; dx <= 3; dx++)
+        for (let dz = -3; dz <= 3; dz++) {
+          const x = cx + dx;
+          const z = cz + dz;
+          const ring = Math.max(Math.abs(dx), Math.abs(dz)) === 3;
+          const g = groundY(es, x, z, top + 12, H + 40) ?? top - H;
+          for (let y = Math.min(g, top - H) + 1; y <= top; y++) es.set(x, y, z, wallP());
+          es.set(x, top, z, permOf("minecraft:polished_andesite"));
+          // Durchgang dort, wo der Wehrgang durch den Turm läuft
+          let walk = false;
+          for (let j = Math.max(0, bi - 6); j <= Math.min(samples.length - 1, bi + 6); j++) if (Math.hypot(x - samples[j].x, z - samples[j].z) <= 1.6) walk = true;
+          for (let y = 1; y <= 5; y++) {
+            let b = ring ? wallP() : A;
+            if (ring && walk && y <= 3) b = A;
+            else if (ring && y === 3 && (dx === 0 || dz === 0)) b = A; // Fenster
+            es.set(x, top + y, z, b);
+          }
+          es.set(x, top + 6, z, wallP());
+          if (ring && (dx + dz) % 2 === 0) es.set(x, top + 7, z, wallP());
+        }
+      yield;
     }
   });
 }

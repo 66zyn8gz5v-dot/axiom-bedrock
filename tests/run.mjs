@@ -2906,9 +2906,13 @@ console.log("Karawanenweg & Kratersee");
   check(player.messages.at(-1).includes("Pfad"), "Karawanenweg: ohne Punkte kommt ein Hinweis");
   // Weg entlang x, Oase am ersten Punkt links (z +7), am zweiten rechts (z -7)
   ses.pathPoints = [{ x: -20, y: 65, z: 0 }, { x: 20, y: 65, z: 0 }];
+  const oldRandomC = Math.random;
+  let cseed = 777;
+  Math.random = () => ((cseed = (cseed * 16807) % 2147483647) / 2147483647);
   await roundTrip("Karawanenweg", () => caravanDunes(ses, { width: 14, dune: 5, oasis: 3 }));
   caravanDunes(ses, { width: 14, dune: 5, oasis: 3 });
   await drain();
+  Math.random = oldRandomC;
   let r = scan();
   let dunes = 0;
   for (let x = -12; x <= 12; x++) for (let z = -12; z <= 12; z++) if (Math.abs(z) >= 4 && id(x, 66, z) === "minecraft:sand") dunes++;
@@ -7269,6 +7273,53 @@ console.log("Bergbauernhof & Ägyptischer Tempel");
   check(id(5, 70, 16) === "minecraft:sandstone" && id(5, 75, 16) === "minecraft:blue_terracotta" && id(0, 66, 16) === "minecraft:air" && id(0, 72, 16) === "minecraft:blue_terracotta" && id(10, 66, 16) === "minecraft:sandstone" && id(10, 70, 16) === "minecraft:air", "Ägyptischer Tempel: Pylon mit schmaler werdenden Türmen, Fries und Tor");
   check(id(6, 69, 22) === "minecraft:chiseled_sandstone" && id(7, 70, 25) === "minecraft:cut_sandstone" && id(9, 68, 25) === "minecraft:sandstone" && id(0, 66, 30) === "minecraft:air" && id(0, 68, 36) === "minecraft:gold_block", "Ägyptischer Tempel: Säulenhof mit Umgang und Allerheiligstes");
   check(id(12, 66, 8) === "minecraft:sandstone" && id(12, 69, 2) === "minecraft:chiseled_sandstone" && L("blue_terracotta") > 30 && id(13, 65, 1) === "minecraft:smooth_sandstone", "Ägyptischer Tempel: liegende Sphinx mit Kopftuch und Pfoten");
+  await undo();
+  player.view = oldView;
+  ses.s.pattern = oldP;
+  ses.s.pattern2 = oldP2;
+  Object.assign(ses.s.shape, { type: "sphere", rx: 4, ry: 4, rz: 4 });
+  dim.blocks.clear();
+}
+
+console.log("Chinesische Mauer & Barockschloss");
+{
+  const { greatWall } = await import("../packs/AxiomBP/scripts/tools/terrain.js");
+  dim.blocks.clear();
+  const oldView = player.view;
+  const oldP = ses.s.pattern;
+  const oldP2 = ses.s.pattern2;
+  player.view = { x: 0, y: 0, z: 1 };
+  ses.s.pattern = parsePattern("stone_bricks");
+  ses.s.pattern2 = parsePattern("gray_concrete");
+  const id = (x, y, z) => dim._get(x, y, z).type.id;
+  const S = "minecraft:stone_bricks";
+  ses.pathPoints = [];
+  greatWall(ses, { height: 7, spacing: 20 });
+  check(player.messages.at(-1).includes("Pfad"), "Chinesische Mauer: ohne Punkte kommt ein Hinweis");
+  // Mauer entlang x, Wehrgang auf y = 71, Türme bei x = -20, 0, 20
+  ses.pathPoints = [{ x: -20, y: 65, z: 0 }, { x: 20, y: 65, z: 0 }];
+  await roundTrip("Chinesische Mauer", () => greatWall(ses, { height: 7, spacing: 20 }));
+  greatWall(ses, { height: 7, spacing: 20 });
+  await drain();
+  check(id(10, 68, 0) === S && id(10, 71, 0) === "minecraft:polished_andesite" && id(10, 72, 0) === "minecraft:air" && id(10, 72, 2) === S && id(10, 73, 2) === S && id(11, 73, 2) === "minecraft:air" && id(10, 72, -2) === S && id(10, 73, -2) === "minecraft:air", "Chinesische Mauer: Wehrgang mit Zinnen außen und Brüstung innen");
+  check(id(3, 74, 3) === S && id(3, 72, 0) === "minecraft:air" && id(3, 75, 0) === S && id(0, 74, 3) === "minecraft:air" && id(0, 77, 0) === S && id(3, 78, 3) === S && id(20, 77, 0) === S && id(-20, 77, 0) === S, "Chinesische Mauer: Wachtürme mit Durchgang, Fenstern und Zinnen");
+  await undo();
+  ses.pathPoints = [];
+  dim.blocks.clear();
+  // Barockschloss: Garten z = 0 … 18 (Brunnen bei z = 8), Schlossfront z = 19, Mittelrisalit z = 17
+  ses.s.pattern = parsePattern("white_concrete");
+  const Wc = "minecraft:white_concrete";
+  const Gr = "minecraft:gray_concrete";
+  Object.assign(ses.s.shape, { type: "baroque", rx: 14, ry: 4, rz: 8, anchor: "center" });
+  await roundTrip("Barockschloss", () => use("axiom:shape", G));
+  await use("axiom:shape", G);
+  const m = {};
+  for (const p of dim.blocks.values()) m[p.type.id] = (m[p.type.id] ?? 0) + 1;
+  const L = (s) => m["minecraft:" + s] ?? 0;
+  check(id(0, 64, 2) === "minecraft:gravel" && id(15, 66, 5) === "minecraft:oak_leaves" && id(0, 66, -1) === "minecraft:air" && id(5, 66, -1) === "minecraft:oak_leaves" && id(-5, 65, 2) === "minecraft:oak_leaves" && id(-2, 68, 2) === "minecraft:spruce_leaves" && L("red_tulip") + L("orange_tulip") > 20, "Barockschloss: Garten mit Achse, Hecken, Beeten und Formbäumen");
+  check(id(2, 65, 8) === "minecraft:water" && id(3, 65, 8) === "minecraft:stone_brick_wall" && id(0, 66, 8) === "minecraft:stone_bricks" && id(0, 67, 8) === "minecraft:water", "Barockschloss: Springbrunnen in der Mitte");
+  check(id(8, 66, 19) === Wc && id(8, 67, 19) === "minecraft:glass_pane" && id(12, 66, 18) === Wc && id(4, 66, 18) === Wc && id(0, 65, 17) === "minecraft:air" && id(0, 65, 16) === "minecraft:stone_brick_stairs", "Barockschloss: Fassade mit Fenstern, Seitenflügeln, Risalit, Portal und Freitreppe");
+  check(id(0, 79, 17) === Gr && id(0, 76, 17) === Wc && id(4, 75, 23) === Gr && id(0, 79, 23) === Gr && id(0, 81, 23) === "minecraft:lantern" && id(0, 83, 23) === "minecraft:gold_block", "Barockschloss: Giebel und Kuppel mit Laterne");
   await undo();
   player.view = oldView;
   ses.s.pattern = oldP;

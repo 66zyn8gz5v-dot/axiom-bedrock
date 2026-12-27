@@ -72,6 +72,7 @@ export function defaultSettings() {
     lavaFlow: { width: 2, desert: 10 },
     islandHill: { width: 4, island: 7, height: 14 },
     slotCanyon: { width: 1, depth: 16 },
+    greatWall: { height: 7, spacing: 20 },
     seaCliffs: { width: 10, side: "right", cliff: 12 },
     pier: { width: 1, rail: true },
     boardwalk: { width: 1, rail: true },
