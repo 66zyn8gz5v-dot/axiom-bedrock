@@ -67,6 +67,8 @@ export const SHAPES = /** @type {[string,string][]} */ ([
   ["chalet", "Bergbauernhof am Hang (Steinsockel, Balkon, Heustadel, Weide)"],
   ["egypt", "Ägyptischer Tempel mit Sphinx (Pylon, Säulenhof, Obelisken)"],
   ["baroque", "Schloss mit Barockgarten (Mittelrisalit, Kuppel, Parterre, Brunnen)"],
+  ["hillhomes", "Erdhäuser im Hügel (runde Türen, Fenster, Schornsteine, Gärtchen)"],
+  ["icebreaker", "Eisbrecher im Packeis (roter Rumpf, Aufbauten, Fahrrinne)"],
   ["ramptemple", "Zikkurat mit Rampe (drei Terrassen, gerade Freitreppe zu dir, Schrein oben)"],
   ["uwdome", "Unterwasser-Kuppel (aufs Wasser zielen: Glaskuppel am Grund, trocken innen, Schacht nach oben)"],
   ["dutchmill", "Holländische Windmühle (achteckig, Galerie, Kappe, Gitterflügel mit Segeln – zu dir)"],
@@ -848,7 +850,7 @@ export function shapeBetween(c, A, B) {
 }
 
 /** Formen, die sich nicht zwischen zwei Punkte legen lassen. */
-const NO_AB = ["pillar", "disk", "spiral", "torus", "winding", "tower", "lighthouse", "well", "windmill", "straight", "pavilion", "temple", "lanterndome", "maya", "gate", "pagoda", "aqueduct", "cloister", "portal", "chandelier", "fountain", "outstair", "pantheon", "tunnel", "keep", "waterwheel", "campanile", "triumph", "amphitheater", "colonnade", "observatory", "stepwell", "greenhouse", "adcolumn", "drawbridge", "wellhouse", "ruin", "boathouse", "henge", "gardens", "stonebridge", "plaza", "market", "moat", "gardenlantern", "torii", "jpbridge", "tsukubai", "teahouse", "zengarden", "cherryalley", "lanternpath", "windturbine", "shipwreck", "balloon", "sundial", "ferris", "maze", "carousel", "lhisland", "castleruin", "watermill", "statuefountain", "cabin", "treehouse", "chapel", "station", "farm", "crane", "clockgate", "arcadecourt", "bigobservatory", "watergate", "winecellar", "dutchmill", "floatisland", "ramptemple", "uwdome", "rocket", "rockcastle", "dam", "cliffgardens", "monastery", "harbor", "stilts", "cablecar", "millhill", "rocktemple", "watercastle", "summitobs", "clifflight", "treevillage", "romanfort", "tenshu", "timbersquare", "ballcourt", "longhouse", "greektheater", "chasmbridge", "circus", "viaduct", "joust", "sunkentemple", "chalet", "egypt", "baroque"];
+const NO_AB = ["pillar", "disk", "spiral", "torus", "winding", "tower", "lighthouse", "well", "windmill", "straight", "pavilion", "temple", "lanterndome", "maya", "gate", "pagoda", "aqueduct", "cloister", "portal", "chandelier", "fountain", "outstair", "pantheon", "tunnel", "keep", "waterwheel", "campanile", "triumph", "amphitheater", "colonnade", "observatory", "stepwell", "greenhouse", "adcolumn", "drawbridge", "wellhouse", "ruin", "boathouse", "henge", "gardens", "stonebridge", "plaza", "market", "moat", "gardenlantern", "torii", "jpbridge", "tsukubai", "teahouse", "zengarden", "cherryalley", "lanternpath", "windturbine", "shipwreck", "balloon", "sundial", "ferris", "maze", "carousel", "lhisland", "castleruin", "watermill", "statuefountain", "cabin", "treehouse", "chapel", "station", "farm", "crane", "clockgate", "arcadecourt", "bigobservatory", "watergate", "winecellar", "dutchmill", "floatisland", "ramptemple", "uwdome", "rocket", "rockcastle", "dam", "cliffgardens", "monastery", "harbor", "stilts", "cablecar", "millhill", "rocktemple", "watercastle", "summitobs", "clifflight", "treevillage", "romanfort", "tenshu", "timbersquare", "ballcourt", "longhouse", "greektheater", "chasmbridge", "circus", "viaduct", "joust", "sunkentemple", "chalet", "egypt", "baroque", "hillhomes", "icebreaker"];
 
 /**
  * Zwei-Punkte-Modus: 1. Benutzen = Punkt A, 2. Benutzen = Punkt B und bauen.
@@ -4456,6 +4458,193 @@ function buildBaroquePalace(ses, c) {
       for (const [l, a] of [[-1, kc - 1], [1, kc - 1], [-1, kc + 1], [1, kc + 1]]) put(l, a, ky + y, y === 7 ? roofP() : P("minecraft:oak_fence"));
     put(0, kc, ky + 6, P("minecraft:lantern"));
     put(0, kc, ky + 8, P("minecraft:gold_block"));
+  });
+}
+
+/**
+ * Erdhäuser im Hügel: auf den Boden zielen. In Blickrichtung erhebt sich ein langer, grasbewachsener Hügel mit
+ * steiler Vorderseite. In die Front sind mehrere kleine Wohnhöhlen gebaut: jede mit runder, farbiger Tür in einem
+ * Holzrahmen, runden Fenstern daneben, einem gemütlichen Raum mit Holzboden, Laterne, Tisch und Fass dahinter und einem
+ * Schornstein, der oben aus dem Gras raucht. Vor jeder Tür liegt ein Gärtchen mit Weg, Blumen und Zaun mit Gatter.
+ * Radius X = halbe Hügellänge, Radius Y = Hügelhöhe.
+ * @param {import("../core/state.js").Session} ses
+ * @param {import("../core/state.js").Settings["shape"]} c
+ */
+function buildHillHomes(ses, c) {
+  const t = targetOrAir(ses.player, ses.s);
+  const base = t.hit ? t.adjacent : t.pos;
+  const d = cardinal(ses.player.getViewDirection(), true);
+  const Rl = Math.max(10, Math.min(26, c.rx));
+  const H = Math.max(6, Math.min(12, c.ry + 2));
+  const Ra = 10;
+  const P = (/** @type {string} */ id) => BlockPermutation.resolve(id);
+  const A = air();
+  const sx = -d.z;
+  const sz = d.x;
+  const at = (/** @type {number} */ l, /** @type {number} */ a) => [base.x + sx * l + d.x * a, base.z + sz * l + d.z * a];
+  const g0 = base.y - 1;
+  const F = 5; // Front des Hügels (a)
+  const hAt = (/** @type {number} */ l, /** @type {number} */ a) => {
+    const q = 1 - (l / Rl) ** 2 - ((a - F) / Ra) ** 2 * 0.8;
+    return a < F || q <= 0 ? 0 : Math.round(H * Math.sqrt(q));
+  };
+  const DOORS = ["minecraft:green_concrete", "minecraft:yellow_concrete", "minecraft:blue_concrete", "minecraft:red_concrete"];
+  const FLOWERS = ["minecraft:poppy", "minecraft:dandelion", "minecraft:cornflower", "minecraft:oxeye_daisy", "minecraft:allium"];
+  runEdit(ses.player, { label: "Erdhäuser", symmetry: true }, function* (es) {
+    const put = (/** @type {number} */ l, /** @type {number} */ a, /** @type {number} */ y, /** @type {BlockPermutation} */ b) => {
+      const [x, z] = at(l, a);
+      es.set(x, y, z, b);
+    };
+    // Hügel
+    for (let l = -Rl - 1; l <= Rl + 1; l++) {
+      for (let a = 0; a <= F + Ra + 1; a++) {
+        const h = hAt(l, a);
+        put(l, a, g0, P("minecraft:grass_block"));
+        for (let y = 1; y <= H + 4; y++) put(l, a, g0 + y, y < h ? P("minecraft:dirt") : y === h ? P("minecraft:grass_block") : A);
+        if (h > 0 && hashAt(l, a, 1) < 0.15) put(l, a, g0 + h + 1, P(hashAt(a, l, 2) < 0.7 ? "minecraft:short_grass" : FLOWERS[Math.floor(hashAt(l, a, 3) * 5)]));
+      }
+      yield;
+    }
+    // Wohnhöhlen in der Front
+    const n = Math.max(1, Math.floor((2 * Rl - 6) / 9));
+    for (let i = 0; i < n; i++) {
+      const cl = Math.round(-Rl + 4 + (i + 0.5) * ((2 * Rl - 8) / n));
+      const doorP = P(DOORS[i % DOORS.length]);
+      // Raum hinter der Tür
+      for (let l = cl - 4; l <= cl + 4; l++)
+        for (let a = F + 1; a <= F + 5; a++) {
+          put(l, a, g0, P("minecraft:spruce_planks"));
+          for (let y = 1; y <= 3; y++) put(l, a, g0 + y, A);
+          put(l, a, g0 + 4, P("minecraft:spruce_planks"));
+        }
+      put(cl - 2, F + 5, g0 + 3, P("minecraft:lantern"));
+      put(cl + 1, F + 4, g0 + 1, P("minecraft:oak_fence"));
+      put(cl + 1, F + 4, g0 + 2, P("minecraft:oak_pressure_plate"));
+      put(cl - 2, F + 4, g0 + 1, P("minecraft:barrel"));
+      // Runde Tür im Holzrahmen, Durchgang in der Mitte
+      for (let dl = -2; dl <= 2; dl++)
+        for (let y = 1; y <= 4; y++) {
+          const r = Math.hypot(dl, (y - 2) * 1.1);
+          let b = null;
+          if (r <= 1.3) b = doorP;
+          else if (r <= 2.3) b = P("minecraft:stripped_oak_log");
+          if (dl === 0 && (y === 1 || y === 2)) b = A;
+          if (b) put(cl + dl, F, g0 + y, b);
+        }
+      put(cl + 1, F, g0 + 2, P("minecraft:gold_block")); // Türknauf
+      // Runde Fenster links und rechts
+      for (const s of [-1, 1]) {
+        const wl = cl + s * 4;
+        put(wl, F, g0 + 2, P("minecraft:glass"));
+        for (const [ol, oy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) put(wl + ol, F, g0 + 2 + oy, P("minecraft:stripped_oak_log"));
+      }
+      // Schornstein durch den Hügel
+      const top = hAt(cl + 3, F + 5);
+      for (let y = 1; y <= Math.max(top, 4) + 2; y++) put(cl + 3, F + 5, g0 + y, P("minecraft:cobblestone"));
+      put(cl + 3, F + 5, g0 + Math.max(top, 4) + 3, P("minecraft:campfire"));
+      // Gärtchen mit Weg, Blumen und Zaun
+      for (let l = cl - 3; l <= cl + 3; l++)
+        for (let a = 0; a < F; a++) {
+          const border = Math.abs(l - cl) === 3 || a === 0;
+          if (border) put(l, a, g0 + 1, a === 0 && l === cl ? P("minecraft:fence_gate") : P("minecraft:oak_fence"));
+          else if (l === cl) put(l, a, g0, P("minecraft:grass_path"));
+          else if (hashAt(l, a, 4 + i) < 0.6) put(l, a, g0 + 1, P(FLOWERS[Math.floor(hashAt(a, l, 5 + i) * 5)]));
+        }
+      yield;
+    }
+  });
+}
+
+/**
+ * Eisbrecher im Packeis: auf den Boden zielen, in Blickrichtung liegt ein zugefrorenes Meeresbecken. Darin steckt ein
+ * großer Eisbrecher mit rotem Rumpf, schwarzem Wasserpass und spitzem Bug, der sich in die Eisdecke schiebt; mittschiffs
+ * stehen weiße Aufbauten mit Brücke und Fensterreihen, dahinter ein Schornstein, vorne ein Mast mit Laternen und an Deck
+ * eine Reling. Hinter dem Schiff liegt eine offene Fahrrinne mit treibenden Eisschollen, ringsum Packeis mit Rissen.
+ * Radius Z = Länge des Beckens (× 2).
+ * @param {import("../core/state.js").Session} ses
+ * @param {import("../core/state.js").Settings["shape"]} c
+ */
+function buildIcebreaker(ses, c) {
+  const t = targetOrAir(ses.player, ses.s);
+  const base = t.hit ? t.adjacent : t.pos;
+  const d = cardinal(ses.player.getViewDirection(), true);
+  const Lb = Math.max(36, Math.min(60, 2 * c.rz));
+  const Wb = 14;
+  const P = (/** @type {string} */ id) => BlockPermutation.resolve(id);
+  const A = air();
+  const sx = -d.z;
+  const sz = d.x;
+  const at = (/** @type {number} */ l, /** @type {number} */ a) => [base.x + sx * l + d.x * a, base.z + sz * l + d.z * a];
+  const wl = base.y - 1; // Wasserspiegel = Boden
+  const b0 = 3;
+  const b1 = b0 + Lb;
+  const s0 = b0 + Math.round(Lb * 0.3); // Heck
+  const LEN = 25;
+  const bowA = s0 + LEN - 1;
+  const halfW = (/** @type {number} */ a) => {
+    const k = a - s0;
+    if (k < 0 || k >= LEN) return -1;
+    if (k >= LEN - 7) return Math.max(0, Math.round((3 * (LEN - 1 - k)) / 6));
+    if (k < 2) return 2;
+    return 3;
+  };
+  runEdit(ses.player, { label: "Eisbrecher", symmetry: true }, function* (es) {
+    const put = (/** @type {number} */ l, /** @type {number} */ a, /** @type {number} */ y, /** @type {BlockPermutation} */ b) => {
+      const [x, z] = at(l, a);
+      es.set(x, y, z, b);
+    };
+    // Becken mit Eisdecke, Fahrrinne hinter dem Schiff
+    for (let l = -Wb - 1; l <= Wb + 1; l++) {
+      for (let a = b0 - 1; a <= b1 + 1; a++) {
+        const inside = Math.abs(l) <= Wb && a >= b0 && a <= b1;
+        for (let y = wl - 6; y <= wl + 14; y++) {
+          let b = A;
+          if (!inside) b = y <= wl ? P(y === wl ? "minecraft:snow" : "minecraft:stone") : A;
+          else if (y === wl - 6) b = P("minecraft:gravel");
+          else if (y < wl) b = P("minecraft:water");
+          else if (y === wl) {
+            const lane = Math.abs(l) <= 5 && a < s0 + 2;
+            const h = hashAt(l, a, 1);
+            b = lane ? (h < 0.18 ? P("minecraft:packed_ice") : P("minecraft:water")) : h < 0.08 ? P("minecraft:water") : h < 0.3 ? P("minecraft:packed_ice") : P("minecraft:ice");
+          } else if (y === wl + 1 && Math.abs(l) > 5 && hashAt(a, l, 2) < 0.05) b = P("minecraft:packed_ice"); // aufgetürmte Schollen
+          put(l, a, y, b);
+        }
+      }
+      yield;
+    }
+    // Rumpf: rot, schwarzer Wasserpass, Deck
+    const deck = wl + 2;
+    for (let a = s0; a < s0 + LEN; a++) {
+      const w = halfW(a);
+      for (let l = -w; l <= w; l++)
+        for (let y = wl - 3; y <= deck; y++) put(l, a, y, P(y === deck ? "minecraft:gray_concrete" : y === wl ? "minecraft:black_concrete" : "minecraft:red_concrete"));
+      // Reling
+      for (const s of [-1, 1]) if (w > 0) put(s * w, a, deck + 1, P("minecraft:iron_bars"));
+      // zerbrochenes Eis um den Bug
+      if (a >= bowA - 5) for (const s of [-1, 1]) for (let k = 1; k <= 2; k++) put(s * (w + k), a, wl, P(k === 1 ? "minecraft:water" : "minecraft:packed_ice"));
+    }
+    put(0, bowA, deck + 1, P("minecraft:iron_bars"));
+    put(0, bowA + 1, wl, P("minecraft:water"));
+    yield;
+    // Aufbauten mittschiffs mit Brücke
+    for (let a = s0 + 9; a <= s0 + 16; a++)
+      for (let l = -2; l <= 2; l++)
+        for (let y = 1; y <= 7; y++) {
+          const lvl = y <= 3 ? 0 : y <= 6 ? 1 : 2;
+          if (lvl === 1 && (a < s0 + 11 || a > s0 + 16)) continue;
+          if (lvl === 2 && (a < s0 + 13 || a > s0 + 16)) continue;
+          const win = (y === 2 || y === 5) && (Math.abs(l) === 2 || a === s0 + 16) && (a + l) % 2 === 0;
+          put(l, a, deck + y, P(y === 7 || y === 4 ? "minecraft:white_concrete" : win ? "minecraft:glass_pane" : "minecraft:white_concrete"));
+        }
+    for (let l = -3; l <= 3; l++) put(l, s0 + 16, deck + 4, P("minecraft:white_concrete")); // Brückennock
+    // Schornstein
+    for (let y = 1; y <= 10; y++) for (const l of [-1, 0, 1]) for (const a of [s0 + 6, s0 + 7]) put(l, a, deck + y, P(y >= 9 ? "minecraft:black_concrete" : "minecraft:orange_concrete"));
+    put(0, s0 + 6, deck + 11, P("minecraft:campfire"));
+    // Mast vorne mit Laternen
+    for (let y = 1; y <= 9; y++) put(0, s0 + 19, deck + y, P("minecraft:iron_bars"));
+    put(0, s0 + 19, deck + 10, P("minecraft:lantern"));
+    put(1, s0 + 19, deck + 7, P("minecraft:lantern"));
+    put(-1, s0 + 19, deck + 7, P("minecraft:lantern"));
   });
 }
 
@@ -9073,6 +9262,8 @@ export const shapeTool = {
     if (c.type === "chalet") return buildChalet(ses, c);
     if (c.type === "egypt") return buildEgyptTemple(ses, c);
     if (c.type === "baroque") return buildBaroquePalace(ses, c);
+    if (c.type === "hillhomes") return buildHillHomes(ses, c);
+    if (c.type === "icebreaker") return buildIcebreaker(ses, c);
     if (c.type === "lanterndome") return buildLanternDome(ses, c);
     if (c.type === "maya") return buildMaya(ses, c);
     if (c.type === "gate") return buildGate(ses, c);
@@ -9130,7 +9321,7 @@ export const shapeTool = {
     const c = ses.s.shape;
     if (["straight", "aqueduct", "tunnel", "colonnade", "stonebridge", "jpbridge", "cherryalley", "lanternpath"].includes(c.type) && ses.shapeA) markBlock(ses.player, "axiom:pos1", ses.shapeA);
     if (["temple", "cloister", "amphitheater", "greenhouse", "moat", "zengarden", "maze", "arcadecourt"].includes(c.type)) return; // die Auswahl ist schon sichtbar
-    if (["pillar", "winding", "tower", "lighthouse", "well", "windmill", "straight", "pavilion", "lanterndome", "maya", "gate", "pagoda", "aqueduct", "portal", "chandelier", "fountain", "outstair", "pantheon", "tunnel", "keep", "waterwheel", "campanile", "triumph", "colonnade", "observatory", "stepwell", "adcolumn", "drawbridge", "wellhouse", "ruin", "boathouse", "henge", "gardens", "stonebridge", "plaza", "market", "gardenlantern", "torii", "jpbridge", "tsukubai", "teahouse", "cherryalley", "lanternpath", "windturbine", "shipwreck", "balloon", "sundial", "ferris", "carousel", "lhisland", "castleruin", "watermill", "statuefountain", "cabin", "treehouse", "chapel", "station", "farm", "crane", "clockgate", "bigobservatory", "watergate", "winecellar", "dutchmill", "floatisland", "ramptemple", "uwdome", "rocket", "rockcastle", "dam", "cliffgardens", "monastery", "harbor", "stilts", "cablecar", "millhill", "rocktemple", "watercastle", "summitobs", "clifflight", "treevillage", "romanfort", "tenshu", "timbersquare", "ballcourt", "longhouse", "greektheater", "chasmbridge", "circus", "viaduct", "joust", "sunkentemple", "chalet", "egypt", "baroque"].includes(c.type)) return markBlock(ses.player, "axiom:marker", center(ses));
+    if (["pillar", "winding", "tower", "lighthouse", "well", "windmill", "straight", "pavilion", "lanterndome", "maya", "gate", "pagoda", "aqueduct", "portal", "chandelier", "fountain", "outstair", "pantheon", "tunnel", "keep", "waterwheel", "campanile", "triumph", "colonnade", "observatory", "stepwell", "adcolumn", "drawbridge", "wellhouse", "ruin", "boathouse", "henge", "gardens", "stonebridge", "plaza", "market", "gardenlantern", "torii", "jpbridge", "tsukubai", "teahouse", "cherryalley", "lanternpath", "windturbine", "shipwreck", "balloon", "sundial", "ferris", "carousel", "lhisland", "castleruin", "watermill", "statuefountain", "cabin", "treehouse", "chapel", "station", "farm", "crane", "clockgate", "bigobservatory", "watergate", "winecellar", "dutchmill", "floatisland", "ramptemple", "uwdome", "rocket", "rockcastle", "dam", "cliffgardens", "monastery", "harbor", "stilts", "cablecar", "millhill", "rocktemple", "watercastle", "summitobs", "clifflight", "treevillage", "romanfort", "tenshu", "timbersquare", "ballcourt", "longhouse", "greektheater", "chasmbridge", "circus", "viaduct", "joust", "sunkentemple", "chalet", "egypt", "baroque", "hillhomes", "icebreaker"].includes(c.type)) return markBlock(ses.player, "axiom:marker", center(ses));
     if (c.anchor === "sel") return; // die Auswahl ist schon sichtbar
     if (c.anchor === "ab") {
       // Punkt A und Linie zum Blickziel

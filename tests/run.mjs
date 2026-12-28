@@ -7375,6 +7375,41 @@ console.log("Chinesische Mauer & Barockschloss");
   dim.blocks.clear();
 }
 
+console.log("Erdhäuser & Eisbrecher");
+{
+  dim.blocks.clear();
+  const oldView = player.view;
+  player.view = { x: 0, y: 0, z: 1 };
+  const id = (x, y, z) => dim._get(x, y, z).type.id;
+  const count = () => {
+    const m = {};
+    for (const p of dim.blocks.values()) m[p.type.id] = (m[p.type.id] ?? 0) + 1;
+    return (s) => m["minecraft:" + s] ?? 0;
+  };
+  // Erdhäuser: Hügel ab z = 5 (Höhe 8), eine Wohnhöhle bei x = 0
+  Object.assign(ses.s.shape, { type: "hillhomes", rx: 10, ry: 6, rz: 4, anchor: "center" });
+  await roundTrip("Erdhäuser", () => use("axiom:shape", G));
+  await use("axiom:shape", G);
+  check(id(0, 70, 12) === "minecraft:grass_block" && id(0, 71, 12) !== "minecraft:dirt", "Erdhäuser: grasbewachsener Hügel");
+  check(id(0, 65, 5) === "minecraft:air" && id(0, 66, 5) === "minecraft:air" && id(-1, 66, 5) === "minecraft:gold_block" && id(0, 67, 5) === "minecraft:green_concrete" && id(2, 66, 5) === "minecraft:stripped_oak_log" && id(4, 66, 5) === "minecraft:glass" && id(4, 67, 5) === "minecraft:stripped_oak_log", "Erdhäuser: runde Tür mit Rahmen und Knauf, runde Fenster");
+  check(id(0, 65, 8) === "minecraft:air" && id(0, 64, 8) === "minecraft:spruce_planks" && id(2, 67, 10) === "minecraft:lantern" && id(-3, 66, 10) === "minecraft:cobblestone" && id(-3, 74, 10) === "minecraft:campfire", "Erdhäuser: Raum mit Laterne und rauchendem Schornstein");
+  check(id(0, 65, 0) === "minecraft:fence_gate" && id(0, 64, 2) === "minecraft:grass_path" && id(3, 65, 2) === "minecraft:oak_fence", "Erdhäuser: Gärtchen mit Weg und Zaun");
+  await undo();
+  dim.blocks.clear();
+  // Eisbrecher: Becken z = 3 … 43, Heck z = 15, Bug z = 39, Wasser bis y = 64, Deck y = 66
+  Object.assign(ses.s.shape, { type: "icebreaker", rx: 4, ry: 4, rz: 20 });
+  await roundTrip("Eisbrecher", () => use("axiom:shape", G));
+  await use("axiom:shape", G);
+  const L = count();
+  check(L("ice") > 300 && L("packed_ice") > 50 && ["minecraft:water", "minecraft:packed_ice"].includes(id(0, 64, 8)) && id(0, 60, 30) === "minecraft:water", "Eisbrecher: zugefrorenes Becken mit Fahrrinne");
+  check(id(0, 62, 20) === "minecraft:red_concrete" && id(0, 64, 20) === "minecraft:black_concrete" && id(0, 66, 20) === "minecraft:gray_concrete" && id(3, 67, 20) === "minecraft:iron_bars" && id(1, 65, 38) === "minecraft:red_concrete" && id(2, 65, 38) !== "minecraft:red_concrete", "Eisbrecher: roter Rumpf mit Wasserpass, Reling und spitzem Bug");
+  check(id(0, 70, 26) === "minecraft:white_concrete" && id(2, 71, 28) === "minecraft:glass_pane" && id(0, 70, 21) === "minecraft:orange_concrete" && id(0, 75, 21) === "minecraft:black_concrete" && id(0, 77, 21) === "minecraft:campfire" && id(0, 72, 34) === "minecraft:iron_bars" && id(0, 76, 34) === "minecraft:lantern", "Eisbrecher: Aufbauten mit Brücke, Schornstein und Mast");
+  await undo();
+  player.view = oldView;
+  Object.assign(ses.s.shape, { type: "sphere", rx: 4, ry: 4, rz: 4 });
+  dim.blocks.clear();
+}
+
 console.log("Gespiegelte Kopie & Brücke");
 {
   dim.blocks.clear();

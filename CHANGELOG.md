@@ -1,5 +1,14 @@
 # Änderungen
 
+## 0.178.0 – 29.12.2026 (nächtlicher Ausbau: Formen)
+- **Erdhäuser im Hügel:** neue Form – auf den Boden zielen, in Blickrichtung erhebt sich ein langer Grashügel mit
+  steiler Front. Darin liegen Wohnhöhlen mit runder, farbiger Tür im Holzrahmen und Türknauf, runden Fenstern, einem
+  Raum mit Holzboden, Laterne, Tisch und Fass und einem Schornstein, der oben aus dem Gras raucht; vor jeder Tür ein
+  Gärtchen mit Weg, Blumen und Zaun. Radius X = halbe Hügellänge, Radius Y = Hügelhöhe
+- **Eisbrecher im Packeis:** neue Form – in Blickrichtung ein zugefrorenes Meeresbecken mit Rissen und Schollen, darin
+  ein Eisbrecher mit rotem Rumpf, schwarzem Wasserpass und spitzem Bug, weißen Aufbauten mit Brücke und Fensterreihen,
+  Schornstein, Mast mit Laternen und Reling; hinter ihm liegt eine offene Fahrrinne. Radius Z × 2 = Beckenlänge
+
 ## 0.177.0 – 28.12.2026 (nächtlicher Ausbau: Terraform)
 - **Schneefeld mit Gletschertor:** neu unter Auswahl bearbeiten – Blickrichtung = bergauf. Vorne liegt ein Vorfeld aus
   Kies und Geröll, dahinter steigt ein verschneiter Hang an. In der Mitte endet eine Gletscherzunge aus Packeis mit
