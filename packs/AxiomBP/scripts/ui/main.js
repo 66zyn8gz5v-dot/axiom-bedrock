@@ -737,6 +737,35 @@ export async function selectionMenu(ses) {
       },
     },
     {
+      text: "Schneefeld mit Gletschertor (Blickrichtung = bergauf)",
+      run: async () => {
+        const c = ses.s.glacierGate;
+        const r = await new Modal("Gletschertor")
+          .slider("height", "Höhe des Hangs", 4, 20, 1, c.height)
+          .slider("thick", "Eisdicke", 5, 12, 1, c.thick)
+          .show(p);
+        if (!r) return;
+        Object.assign(c, r);
+        markDirty(ses);
+        const d = p.getViewDirection();
+        ops.opGlacierGate(ses, c, { x: d.x, z: d.z });
+      },
+    },
+    {
+      text: "Mangroven-Lagune",
+      run: async () => {
+        const c = ses.s.mangroveLagoon;
+        const r = await new Modal("Mangroven-Lagune")
+          .slider("trees", "Mangroven", 0, 20, 1, c.trees)
+          .slider("banks", "Schlammbänke (%)", 5, 60, 5, c.banks)
+          .show(p);
+        if (!r) return;
+        Object.assign(c, r);
+        markDirty(ses);
+        ops.opMangroveLagoon(ses, c);
+      },
+    },
+    {
       text: "Lavafeld erzeugen",
       run: async () => {
         const c = ses.s.lavaField;

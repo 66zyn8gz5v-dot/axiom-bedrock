@@ -3420,6 +3420,53 @@ console.log("Flussinsel mit Burgberg & Sandsteinschlucht");
   dim.blocks.clear();
 }
 
+console.log("Gletschertor & Mangroven-Lagune");
+{
+  dim.blocks.clear();
+  let seed = 5150;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const id = (x, y, z) => dim._get(x, y, z).type.id;
+  const scan = (box) => {
+    const m = {};
+    let outside = 0;
+    let leak = 0;
+    for (const [k, p] of dim.blocks) {
+      const [x, y, z] = k.split(",").map(Number);
+      m[p.type.id] = (m[p.type.id] ?? 0) + 1;
+      if (x < box[0] || x > box[1] || z < box[2] || z > box[3] || y < box[4] || y > box[5]) outside++;
+      if (p.type.id === "minecraft:water") for (const [ox, oy, oz] of [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, -1, 0]]) if (id(x + ox, y + oy, z + oz) === "minecraft:air") leak++;
+    }
+    return { L: (s) => m["minecraft:" + s] ?? 0, outside, leak };
+  };
+  ses.sel = boxSel(dim.id, { x: 0, y: 56, z: 0 }, { x: 10, y: 95, z: 10 });
+  ops.opGlacierGate(ses, { height: 10, thick: 8 }, { x: 0, z: 1 }, rnd);
+  check(player.messages.at(-1).includes("klein"), "Gletschertor: zu kleine Auswahl wird abgelehnt");
+  // Blick nach +z: Vorfeld bis z = 15, Gletscherstirn bei z = 16 (Mitte x = 16), Tor bis z = 24
+  ses.sel = boxSel(dim.id, { x: 0, y: 56, z: 0 }, { x: 31, y: 95, z: 39 });
+  await roundTrip("Gletschertor", () => ops.opGlacierGate(ses, { height: 10, thick: 8 }, { x: 0, z: 1 }, rnd));
+  ops.opGlacierGate(ses, { height: 10, thick: 8 }, { x: 0, z: 1 }, rnd);
+  await drain();
+  let r = scan([0, 31, 0, 39, 56, 95]);
+  check(/gravel|cobblestone/.test(id(5, 64, 5)) && id(16, 64, 5) === "minecraft:water" && id(2, 72, 35) === "minecraft:snow", "Gletschertor: Kies-Vorfeld mit Bach, verschneiter Hang");
+  check(id(16, 72, 16) === "minecraft:snow" && /ice/.test(id(10, 68, 16)) && r.L("packed_ice") > 300, "Gletschertor: Gletscherzunge mit steiler Eiswand");
+  check(id(16, 66, 16) === "minecraft:air" && id(16, 69, 16) === "minecraft:blue_ice" && id(16, 64, 20) === "minecraft:water" && id(16, 66, 25) === "minecraft:stone" && r.leak === 0 && r.outside === 0, "Gletschertor: Eishöhle mit Blaueis, Schmelzwasserbach, dicht (" + r.leak + ")");
+  await undo();
+  dim.blocks.clear();
+  ses.sel = boxSel(dim.id, { x: 0, y: 56, z: 0 }, { x: 8, y: 85, z: 8 });
+  ops.opMangroveLagoon(ses, { trees: 6, banks: 30 }, rnd);
+  check(player.messages.at(-1).includes("klein"), "Mangroven-Lagune: zu kleine Auswahl wird abgelehnt");
+  ses.sel = boxSel(dim.id, { x: 0, y: 56, z: 0 }, { x: 31, y: 85, z: 31 });
+  await roundTrip("Mangroven-Lagune", () => ops.opMangroveLagoon(ses, { trees: 6, banks: 30 }, rnd));
+  ops.opMangroveLagoon(ses, { trees: 6, banks: 30 }, rnd);
+  await drain();
+  r = scan([0, 31, 0, 31, 56, 85]);
+  check(r.L("water") > 150 && r.L("mud") > 100 && r.leak === 0 && r.outside === 0, "Mangroven-Lagune: flaches Wasser mit Schlammbänken, dicht, nur in der Auswahl (" + r.L("water") + "/" + r.leak + ")");
+  check(r.L("mangrove_log") > 10 && r.L("mangrove_roots") > 10 && r.L("mangrove_leaves") > 50 && r.L("waterlily") + r.L("seagrass") > 5, "Mangroven-Lagune: Mangroven mit Stelzwurzeln, Seerosen und Seegras");
+  await undo();
+  ses.sel = undefined;
+  dim.blocks.clear();
+}
+
 console.log("Eishöhle & Blumenfelder");
 {
   dim.blocks.clear();

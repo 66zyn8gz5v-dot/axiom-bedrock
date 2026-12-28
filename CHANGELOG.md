@@ -1,5 +1,14 @@
 # Änderungen
 
+## 0.177.0 – 28.12.2026 (nächtlicher Ausbau: Terraform)
+- **Schneefeld mit Gletschertor:** neu unter Auswahl bearbeiten – Blickrichtung = bergauf. Vorne liegt ein Vorfeld aus
+  Kies und Geröll, dahinter steigt ein verschneiter Hang an. In der Mitte endet eine Gletscherzunge aus Packeis mit
+  Schneedecke in einer steilen Eiswand; darin öffnet sich ein gewölbtes Gletschertor mit Wänden aus Blaueis, aus dem
+  ein Schmelzwasserbach über das Vorfeld fließt. Hanghöhe und Eisdicke einstellbar
+- **Mangroven-Lagune:** neu unter Auswahl bearbeiten – flaches Wasser über Schlammgrund mit Schlammbänken, auf denen
+  Mangroven mit Stelzwurzeln und flacher Krone wachsen; dazwischen winden sich schmale, tiefere Wasserwege, im
+  Flachwasser stehen Seegras und Seerosen, am Rand liegt ein Schlammufer. Anzahl Mangroven und Anteil Bänke einstellbar
+
 ## 0.176.0 – 28.12.2026 (nächtlicher Ausbau: Formen)
 - **Chinesische Mauer mit Wachtürmen:** neu im Pfad-Menü – eine breite Mauer aus Muster 1, die dem Gelände Block für
   Block folgt, mit gepflastertem Wehrgang, der in einzelnen Stufen steigt und fällt, Zinnen außen und Brüstung innen.

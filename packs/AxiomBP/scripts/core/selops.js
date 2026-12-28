@@ -8,7 +8,7 @@ import { copySelection, freeClip, getClip, pasteClip, rotatedSize } from "./clip
 import { err, fmtNum, msg } from "./util.js";
 import { v, vmax, vmin } from "./vec.js";
 import { fbm } from "./noise.js";
-import { brookGen, FLOWER_SETS, groundY, MESA_BANDS, STAIR_DIRS, surfaceFor } from "../tools/terrain.js";
+import { brookGen, FLOWER_SETS, groundY, growMangrove, MESA_BANDS, STAIR_DIRS, surfaceFor } from "../tools/terrain.js";
 import { samplePath } from "../tools/path.js";
 
 /** @param {import("./state.js").Session} ses */
@@ -3582,6 +3582,172 @@ export function opRhodoHeath(ses, o, rand = Math.random) {
         p1 = { x: max.x - 4, y: lo.g + 1, z: Math.round((min.z + max.z) / 2) + 3 };
       }
       yield* brookGen(es, samplePath([p0, p1], true), { stones: 0, reeds: 0 }, 0.5, seed);
+    }
+  });
+}
+
+/**
+ * Schneefeld mit Gletschertor in der Auswahl (Blickrichtung = bergauf): vorne ein Vorfeld aus Kies und Geröll, dahinter
+ * steigt ein verschneiter Hang an. In der Mitte liegt eine Gletscherzunge aus Packeis mit Schneedecke, die zu dir hin
+ * mit einer steilen Eiswand endet. In der Wand öffnet sich ein Gletschertor – eine gewölbte Eishöhle mit Wänden aus
+ * Blaueis –, aus der ein Schmelzwasserbach über das Vorfeld fließt. Hanghöhe und Eisdicke einstellbar.
+ * @param {import("./state.js").Session} ses
+ * @param {{height:number, thick:number}} o
+ * @param {{x:number, z:number}} view
+ * @param {() => number} [rand]
+ */
+export function opGlacierGate(ses, o, view, rand = Math.random) {
+  const sel = need(ses);
+  if (!sel) return;
+  const { min, max } = sel;
+  const sx = max.x - min.x + 1;
+  const sz = max.z - min.z + 1;
+  if (Math.min(sx, sz) < 20) return err(ses.player, "Die Auswahl ist zu klein – mindestens 20 × 20 Blöcke.");
+  const d = Math.abs(view.x) >= Math.abs(view.z) ? { x: Math.sign(view.x) || 1, z: 0 } : { x: 0, z: Math.sign(view.z) || 1 };
+  const len = d.x ? sx : sz;
+  const wid = d.x ? sz : sx;
+  /** @type {Map<string, BlockPermutation>} */
+  const cache = new Map();
+  const P = (/** @type {string} */ id) => {
+    let p = cache.get(id);
+    if (!p) cache.set(id, (p = BlockPermutation.resolve(id)));
+    return p;
+  };
+  const A = air();
+  const seed = Math.floor(rand() * 100000);
+  const along = (/** @type {number} */ x, /** @type {number} */ z) => (d.x > 0 ? x - min.x : d.x < 0 ? max.x - x : d.z > 0 ? z - min.z : max.z - z);
+  const across = (/** @type {number} */ x, /** @type {number} */ z) => (d.x ? z - min.z : x - min.x);
+  const cc = Math.floor(wid / 2);
+  const t0 = Math.round(len * 0.4); // Gletscherstirn
+  const gw = Math.max(4, Math.round(wid * 0.28));
+  const Hs = Math.max(4, Math.min(20, Math.round(o.height)));
+  const Th = Math.max(5, Math.min(12, Math.round(o.thick)));
+  const caveDepth = Math.min(8, len - t0 - 3);
+  runEdit(ses.player, { label: "Gletschertor", region: { min, max } }, function* (es) {
+    let low = Infinity;
+    for (let x = min.x; x <= max.x; x++)
+      for (let z = min.z; z <= max.z; z++) {
+        const g = groundY(es, x, z, max.y, max.y - min.y);
+        if (g !== null) low = Math.min(low, g);
+      }
+    if (low === Infinity) return;
+    const base = Math.max(min.y + 3, Math.min(max.y - Hs - Th - 3, low));
+    const slopeAt = (/** @type {number} */ t) => (t < t0 ? 0 : Math.round(((t - t0) / Math.max(1, len - t0)) * Hs));
+    let n = 0;
+    for (let x = min.x; x <= max.x; x++)
+      for (let z = min.z; z <= max.z; z++) {
+        const t = along(x, z);
+        const c = across(x, z);
+        const g = groundY(es, x, z, max.y, max.y - min.y) ?? base;
+        const ground = base + slopeAt(t);
+        const dc = Math.abs(c - cc);
+        const iceH = t >= t0 && dc <= gw ? Math.round(Th * Math.sqrt(Math.max(0, 1 - (dc / (gw + 0.5)) ** 2))) : 0;
+        const top = ground + iceH;
+        for (let y = Math.min(g, base - 2) + 1; y <= Math.min(max.y, Math.max(g, top) + 2); y++) {
+          let b = A;
+          if (y <= ground) b = y === ground ? P(t < t0 ? (hashCell(x, z, seed) < 0.6 ? "minecraft:gravel" : "minecraft:cobblestone") : iceH > 0 ? "minecraft:stone" : "minecraft:snow") : P("minecraft:stone");
+          else if (y <= top) b = P(y === top ? "minecraft:snow" : t === t0 && hashCell(c, y, seed) < 0.4 ? "minecraft:blue_ice" : "minecraft:packed_ice");
+          es.set(x, y, z, b);
+        }
+        // Gletschertor: gewölbte Höhle in der Stirn, Wände aus Blaueis
+        if (t >= t0 && t <= t0 + caveDepth && dc <= 3) {
+          for (let y = base + 1; y <= base + 5; y++) {
+            const inside = (dc / 2.6) ** 2 + ((y - base) / 4.6) ** 2 <= 1;
+            const shell = (dc / 3.6) ** 2 + ((y - base) / 5.6) ** 2 <= 1;
+            if (inside) es.set(x, y, z, A);
+            else if (shell && y <= top) es.set(x, y, z, P("minecraft:blue_ice"));
+          }
+          es.set(x, base, z, P("minecraft:gravel"));
+        }
+        // Schmelzwasserbach aus dem Tor über das Vorfeld
+        if (dc === 0 && t >= 1 && t <= t0 + caveDepth) {
+          es.set(x, base, z, P("minecraft:water"));
+          es.set(x, base - 1, z, P("minecraft:gravel"));
+        }
+        if (++n % 256 === 0) yield;
+      }
+    yield;
+    // Findlinge und Geröll auf dem Vorfeld
+    for (let i = 0; i < Math.round(wid / 3); i++) {
+      const t = 2 + Math.floor(rand() * (t0 - 4));
+      const c = 1 + Math.floor(rand() * (wid - 2));
+      if (Math.abs(c - cc) <= 2) continue;
+      const [x, z] = d.x ? [d.x > 0 ? min.x + t : max.x - t, min.z + c] : [min.x + c, d.z > 0 ? min.z + t : max.z - t];
+      es.set(x, base + 1, z, P(rand() < 0.5 ? "minecraft:andesite" : "minecraft:cobblestone"));
+    }
+  });
+}
+
+/**
+ * Mangroven-Lagune in der Auswahl: flaches Wasser über Schlammgrund auf Höhe des tiefsten Bodens, dazwischen
+ * Schlammbänke, auf denen Mangroven mit Stelzwurzeln und flacher Krone wachsen. Zwischen den Bänken winden sich
+ * schmale, tiefere Wasserwege, im Flachwasser stehen Seegras und Seerosen, am Rand liegt ein Schlammufer.
+ * Anzahl der Mangroven und Anteil der Schlammbänke einstellbar.
+ * @param {import("./state.js").Session} ses
+ * @param {{trees:number, banks:number}} o trees = Anzahl Mangroven, banks = Schlammbänke in %
+ * @param {() => number} [rand]
+ */
+export function opMangroveLagoon(ses, o, rand = Math.random) {
+  const sel = need(ses);
+  if (!sel) return;
+  const { min, max } = sel;
+  const sx = max.x - min.x + 1;
+  const sz = max.z - min.z + 1;
+  if (Math.min(sx, sz) < 16) return err(ses.player, "Die Auswahl ist zu klein – mindestens 16 × 16 Blöcke.");
+  const nT = Math.max(0, Math.min(20, Math.round(o.trees)));
+  const bankThr = 0.35 - (Math.max(5, Math.min(60, o.banks)) / 100) * 0.7; // mehr Bänke = niedrigere Schwelle
+  /** @type {Map<string, BlockPermutation>} */
+  const cache = new Map();
+  const P = (/** @type {string} */ id) => {
+    let p = cache.get(id);
+    if (!p) cache.set(id, (p = BlockPermutation.resolve(id)));
+    return p;
+  };
+  const A = air();
+  const seed = Math.floor(rand() * 100000);
+  runEdit(ses.player, { label: "Mangroven-Lagune", region: { min, max } }, function* (es) {
+    let low = Infinity;
+    for (let x = min.x; x <= max.x; x++)
+      for (let z = min.z; z <= max.z; z++) {
+        const g = groundY(es, x, z, max.y, max.y - min.y);
+        if (g !== null) low = Math.min(low, g);
+      }
+    if (low === Infinity) return;
+    const wl = Math.max(min.y + 5, Math.min(max.y - 12, low));
+    /** @type {[number, number][]} */
+    const banks = [];
+    let n = 0;
+    for (let x = min.x; x <= max.x; x++)
+      for (let z = min.z; z <= max.z; z++) {
+        const g = groundY(es, x, z, max.y, max.y - min.y) ?? wl;
+        const edge = x === min.x || x === max.x || z === min.z || z === max.z;
+        const f = fbm(x / 7 + seed, 0.3, z / 7, 2);
+        const channel = Math.abs(fbm(x / 11 + seed, 4.1, z / 11, 1)) < 0.07;
+        const bank = edge || (!channel && f > bankThr);
+        const depth = channel ? 3 : f > bankThr - 0.15 ? 1 : 2;
+        for (let y = Math.min(g, wl - 4) + 1; y <= Math.min(max.y, Math.max(g, wl + 1) + 2); y++) {
+          let b = A;
+          if (bank) b = y <= wl + 1 ? P(y === wl + 1 ? (hashCell(x, z, seed) < 0.2 ? "minecraft:moss_block" : "minecraft:mud") : "minecraft:mud") : A;
+          else if (y <= wl - depth) b = P(y === wl - depth ? (hashCell(x, z, seed + 1) < 0.7 ? "minecraft:mud" : "minecraft:clay") : "minecraft:dirt");
+          else if (y <= wl) b = P("minecraft:water");
+          es.set(x, y, z, b);
+        }
+        if (!bank && hashCell(z, x, seed + 2) < 0.08) es.set(x, wl + 1, z, P("minecraft:waterlily"));
+        else if (!bank && depth >= 2 && hashCell(x, z, seed + 3) < 0.15) es.set(x, wl - depth + 1, z, P("minecraft:seagrass"));
+        if (bank && !edge && x > min.x + 4 && x < max.x - 4 && z > min.z + 4 && z < max.z - 4) banks.push([x, z]);
+        if (++n % 256 === 0) yield;
+      }
+    yield;
+    // Mangroven auf den Bänken, mit Abstand
+    /** @type {[number, number][]} */
+    const placed = [];
+    for (let tries = 0; placed.length < nT && tries < nT * 30 && banks.length; tries++) {
+      const [x, z] = banks[Math.floor(rand() * banks.length)];
+      if (placed.some(([px, pz]) => Math.abs(px - x) + Math.abs(pz - z) < 6)) continue;
+      if (wl + 11 > max.y) break;
+      growMangrove(es, x, wl, z, rand());
+      placed.push([x, z]);
+      yield;
     }
   });
 }

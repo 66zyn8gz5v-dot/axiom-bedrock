@@ -1133,7 +1133,7 @@ export function coast(ses, o) {
  * @param {import("../core/edit.js").EditSession} es
  * @param {number} x @param {number} sea Wasserspiegel @param {number} z @param {number} r Zufall 0..1
  */
-function growMangrove(es, x, sea, z, r) {
+export function growMangrove(es, x, sea, z, r) {
   const log = permOf("minecraft:mangrove_log");
   const roots = permOf("minecraft:mangrove_roots");
   const leaves = BlockPermutation.resolve("minecraft:mangrove_leaves", { persistent_bit: true });

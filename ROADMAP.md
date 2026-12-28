@@ -221,8 +221,10 @@ Zwei Ausbau-Runden pro Nacht: 23 Uhr Terraform, 0 Uhr Formen. Die Punkte werden 
 - [x] **Rhododendron-Bergheide** (v0.173): blühende Zwergsträucher, Blüten in Rosa und Lila, Felsblöcke, Rinnsal
 - [x] **Flussinsel mit Burgberg** (v0.175): Fluss um einen steilen Inselberg, Kiesstrände, Uferwald
 - [x] **Sandsteinschlucht (Slot Canyon)** (v0.175): enge, gewundene Schlucht mit ausgewaschenen, gebänderten Wänden
-- [ ] **Schneefeld mit Gletschertor**: Auswahl mit Schneehang, Gletscherzunge und einer Eishöhle als Tor, aus der ein Bach fließt
-- [ ] **Mangroven-Lagune**: Auswahl mit flachem Wasser, Mangrovenwurzeln, Schlammbänken und schmalen Wasserwegen
+- [x] **Schneefeld mit Gletschertor** (v0.177): Vorfeld, Schneehang, Gletscherzunge mit Eiswand, Gletschertor mit Bach
+- [x] **Mangroven-Lagune** (v0.177): Flachwasser, Schlammbänke mit Mangroven, schmale Wasserwege, Seegras und Seerosen
+- [ ] **Terrassierte Teeplantage am Hang**: Auswahl am Hang mit schmalen Terrassen und Reihen grüner Teebüsche, Pfaden und Hütte
+- [ ] **Wüstenoase mit Felsbögen und Dattelpalmen**: Auswahl mit Sand, roten Felsbögen, Quellteich und Palmenhain
 
 ### Formen (Figuren) vertiefen
 - [x] **Vorschau vor dem Setzen** (v0.20): Partikel-Umriss der Form am Blickziel, erst der nächste Klick setzt sie

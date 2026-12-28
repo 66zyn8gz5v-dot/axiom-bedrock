@@ -144,6 +144,8 @@ export function defaultSettings() {
     jungleCascade: { pools: 4, step: 3 },
     glacialField: { relief: 5, lakes: 3, boulders: 8 },
     rhodoHeath: { shrubs: 20, rocks: 6, brook: true },
+    glacierGate: { height: 10, thick: 8 },
+    mangroveLagoon: { trees: 6, banks: 30 },
     landscape: { scale: 32, relief: 80, sea: 30, octaves: 4 },
     paste: { air: true, rotation: 0, mirror: "None", entities: false, offsetY: 0 },
     bulldozer: { radius: 0 },
