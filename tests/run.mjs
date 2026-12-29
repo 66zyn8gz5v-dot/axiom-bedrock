@@ -7456,6 +7456,48 @@ console.log("Erdhäuser & Eisbrecher");
   dim.blocks.clear();
 }
 
+console.log("Pilzhöhle & Sternfestung");
+{
+  dim.blocks.clear();
+  const oldView = player.view;
+  const oldP = ses.s.pattern;
+  const oldP2 = ses.s.pattern2;
+  player.view = { x: 0, y: 0, z: 1 };
+  ses.s.pattern = parsePattern("stone_bricks");
+  ses.s.pattern2 = parsePattern("dark_oak_planks");
+  const id = (x, y, z) => dim._get(x, y, z).type.id;
+  const count = () => {
+    const m = {};
+    for (const p of dim.blocks.values()) m[p.type.id] = (m[p.type.id] ?? 0) + 1;
+    return (s) => m["minecraft:" + s] ?? 0;
+  };
+  const S = "minecraft:stone_bricks";
+  // Pilzhöhle: Mitte z = 16, Boden y = 50, Teich in der Mitte, Treppe ab z = 0
+  Object.assign(ses.s.shape, { type: "mushcave", rx: 10, ry: 5, rz: 4, anchor: "center" });
+  await roundTrip("Pilzhöhle", () => use("axiom:shape", G));
+  await use("axiom:shape", G);
+  let L = count();
+  check(id(0, 55, 16) === "minecraft:air" && id(0, 50, 16) === "minecraft:water" && id(0, 48, 16) === "minecraft:clay" && id(0, 63, 16) !== "minecraft:air" && /moss_block|mycelium/.test(id(6, 50, 16)), "Pilzhöhle: große Höhle unter geschlossener Decke, Moosboden, Teich");
+  check(L("brown_mushroom_block") > 10 && L("red_mushroom_block") > 10 && L("shroomlight") > 10, "Pilzhöhle: Riesenpilze mit Pilzlichtern (" + L("shroomlight") + ")");
+  check(id(0, 64, 0) === "minecraft:stone_brick_stairs" && id(0, 60, 4) === "minecraft:stone_brick_stairs" && id(0, 62, 4) === "minecraft:air" && id(-2, 66, 0) === "minecraft:lantern", "Pilzhöhle: beleuchtete Treppe hinunter");
+  await undo();
+  dim.blocks.clear();
+  // Sternfestung: R = 14, Mitte z = 23, Tor bei z ≈ 14 … 18, Spitze vorne bei z = 37
+  Object.assign(ses.s.shape, { type: "starfort", rx: 14, ry: 4, rz: 4 });
+  await roundTrip("Sternfestung", () => use("axiom:shape", G));
+  await use("axiom:shape", G);
+  L = count();
+  check(id(0, 66, 37) === S && id(0, 70, 37) === S && id(0, 63, 39) === "minecraft:water" && L("water") > 300 && L("grass_block") > 200, "Sternfestung: gemauerte Bastionen mit Wallgang und Wassergraben");
+  check(id(0, 65, 16) === "minecraft:air" && id(0, 69, 16) === "minecraft:grass_block" && id(0, 65, 12) === "minecraft:spruce_planks" && id(1, 66, 12) === "minecraft:spruce_fence" && id(0, 63, 12) === "minecraft:water", "Sternfestung: Tor durch den Wall und Holzbrücke über den Graben");
+  check(id(0, 66, 32) === "minecraft:air" && id(0, 65, 32) === "minecraft:barrel" && id(0, 65, 20) === "minecraft:air" && id(4, 66, 20) === S && id(0, 73, 23) === "minecraft:dark_oak_planks" && id(-1, 78, 29) === "minecraft:red_wool", "Sternfestung: Kasematten, Kommandantenhaus und Fahne");
+  await undo();
+  player.view = oldView;
+  ses.s.pattern = oldP;
+  ses.s.pattern2 = oldP2;
+  Object.assign(ses.s.shape, { type: "sphere", rx: 4, ry: 4, rz: 4 });
+  dim.blocks.clear();
+}
+
 console.log("Gespiegelte Kopie & Brücke");
 {
   dim.blocks.clear();

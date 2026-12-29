@@ -1,5 +1,15 @@
 # Änderungen
 
+## 0.180.0 – 30.12.2026 (nächtlicher Ausbau: Formen)
+- **Leuchtende Pilzhöhle:** neue Form – auf den Boden zielen, eine beleuchtete Treppe führt in Blickrichtung hinunter
+  in eine große, gewölbte Höhle unter geschlossener Decke. Auf ihrem Boden aus Moos und Myzel stehen riesige rote und
+  braune Pilze mit leuchtenden Pilzlichtern unter den Hüten, dazu kleine Pilze, Moosteppiche und Sporenblüten an der
+  Decke; in der Mitte liegt ein Teich. Radius X = Höhlenradius, Radius Y × 2 = Höhe
+- **Sternförmige Festung:** neue Form – eine Festung mit fünf spitzen Bastionen: gemauerte Wälle aus Muster 1 mit
+  grasbedecktem Wallgang und Brüstung, davor ein Wassergraben und ein Glacis. Auf deiner Seite führt eine Holzbrücke
+  zum Tor durch den Wall, in den Spitzen liegen Kasematten, in der Mitte stehen ein Kommandantenhaus mit Dach aus
+  Muster 2 und ein Fahnenmast. Radius X = Größe
+
 ## 0.179.0 – 29.12.2026 (nächtlicher Ausbau: Terraform)
 - **Teeplantage am Hang:** neu unter Auswahl bearbeiten – Blickrichtung = bergauf. Der Boden wird zu schmalen
   Terrassen, die Stufe um Stufe ansteigen, mit Reihen grüner Teebüsche, Pfaden aus Erdweg und gemauerten Kanten; in der

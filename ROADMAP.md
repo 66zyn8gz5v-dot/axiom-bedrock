@@ -365,8 +365,10 @@ Zwei Ausbau-Runden pro Nacht: 23 Uhr Terraform, 0 Uhr Formen. Die Punkte werden 
 - [x] **Schloss mit Barockgarten** (v0.176): Schloss mit Risalit, Flügeln, Kuppel und symmetrischem Garten mit Brunnen
 - [x] **Erdhäuser im Hügel** (v0.178): Grashügel mit Wohnhöhlen, runden Türen und Fenstern, Schornsteinen und Gärtchen
 - [x] **Eisbrecher-Schiff im Packeis** (v0.178): roter Rumpf, Aufbauten, Schornstein, Mast, Eisdecke mit Fahrrinne
-- [ ] **Leuchtende Pilzhöhle**: große Höhle mit riesigen Pilzen, Leuchtpilzen (Shroomlight), Moos und einem unterirdischen Teich
-- [ ] **Sternförmige Festung**: Festung mit fünf spitzen Bastionen, Wassergraben, Tor mit Brücke und Kasematten
+- [x] **Leuchtende Pilzhöhle** (v0.180): Höhle mit Riesenpilzen, Pilzlichtern, Moosboden, Teich und Treppe hinunter
+- [x] **Sternförmige Festung** (v0.180): fünf Bastionen, Wassergraben, Tor mit Brücke, Kasematten, Kommandantenhaus
+- [ ] **Uhrturm mit Glockenspiel am Platz**: hoher Turm mit vier Zifferblättern, Balkon mit Figuren und kleinem Platz davor
+- [ ] **Pyramidenstadt in der Wüste**: drei unterschiedlich große Pyramiden, Prozessionsstraße mit Statuen und kleine Tempel
 - [x] **Treppenturm mit Außentreppe** (v0.86): runder Turm, um den außen eine Treppe nach oben läuft
 
 ### Sonstiges
