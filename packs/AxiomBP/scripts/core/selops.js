@@ -8,7 +8,7 @@ import { copySelection, freeClip, getClip, pasteClip, rotatedSize } from "./clip
 import { err, fmtNum, msg } from "./util.js";
 import { v, vmax, vmin } from "./vec.js";
 import { fbm } from "./noise.js";
-import { brookGen, FLOWER_SETS, groundY, growMangrove, MESA_BANDS, STAIR_DIRS, surfaceFor } from "../tools/terrain.js";
+import { brookGen, FLOWER_SETS, groundY, growMangrove, growPalm, MESA_BANDS, STAIR_DIRS, surfaceFor } from "../tools/terrain.js";
 import { samplePath } from "../tools/path.js";
 
 /** @param {import("./state.js").Session} ses */
@@ -3748,6 +3748,217 @@ export function opMangroveLagoon(ses, o, rand = Math.random) {
       growMangrove(es, x, wl, z, rand());
       placed.push([x, z]);
       yield;
+    }
+  });
+}
+
+/**
+ * Terrassierte Teeplantage am Hang in der Auswahl (Blickrichtung = bergauf): der Boden wird zu schmalen Terrassen, die
+ * in Blickrichtung Stufe um Stufe ansteigen. Jede Terrasse trägt Reihen grüner Teebüsche, dazwischen Pfade aus
+ * Erdweg; die Stufenkanten sind mit Bruchstein gemauert. In der Mitte führt eine Treppe bis ganz nach oben, und auf der
+ * obersten Terrasse steht eine kleine Holzhütte. Stufenhöhe einstellbar.
+ * @param {import("./state.js").Session} ses
+ * @param {{step:number}} o
+ * @param {{x:number, z:number}} view
+ * @param {() => number} [rand]
+ */
+export function opTeaPlantation(ses, o, view, rand = Math.random) {
+  const sel = need(ses);
+  if (!sel) return;
+  const { min, max } = sel;
+  const sx = max.x - min.x + 1;
+  const sz = max.z - min.z + 1;
+  if (Math.min(sx, sz) < 16) return err(ses.player, "Die Auswahl ist zu klein – mindestens 16 × 16 Blöcke.");
+  const d = Math.abs(view.x) >= Math.abs(view.z) ? { x: Math.sign(view.x) || 1, z: 0 } : { x: 0, z: Math.sign(view.z) || 1 };
+  const len = d.x ? sx : sz;
+  const wid = d.x ? sz : sx;
+  const st = Math.max(1, Math.min(3, Math.round(o.step)));
+  const Lt = 4; // Tiefe einer Terrasse
+  const n = Math.floor(len / Lt);
+  /** @type {Map<string, BlockPermutation>} */
+  const cache = new Map();
+  const P = (/** @type {string} */ id, /** @type {Record<string, any>} */ stt = {}) => {
+    const k = id + JSON.stringify(stt);
+    let p = cache.get(k);
+    if (!p) {
+      try {
+        p = BlockPermutation.resolve(id, stt);
+      } catch {
+        p = BlockPermutation.resolve(id);
+      }
+      cache.set(k, p);
+    }
+    return p;
+  };
+  const A = air();
+  const seed = Math.floor(rand() * 100000);
+  const along = (/** @type {number} */ x, /** @type {number} */ z) => (d.x > 0 ? x - min.x : d.x < 0 ? max.x - x : d.z > 0 ? z - min.z : max.z - z);
+  const across = (/** @type {number} */ x, /** @type {number} */ z) => (d.x ? z - min.z : x - min.x);
+  const toXZ = (/** @type {number} */ t, /** @type {number} */ c) => (d.x ? [d.x > 0 ? min.x + t : max.x - t, min.z + c] : [min.x + c, d.z > 0 ? min.z + t : max.z - t]);
+  const cc = Math.floor(wid / 2);
+  const bush = P("minecraft:azalea_leaves", { persistent_bit: true });
+  const stair = P("minecraft:stone_brick_stairs", { weirdo_direction: STAIR_DIRS.find(([x, z]) => x === d.x && z === d.z)?.[2] ?? 0, upside_down_bit: false });
+  runEdit(ses.player, { label: "Teeplantage", region: { min, max } }, function* (es) {
+    let low = Infinity;
+    for (let x = min.x; x <= max.x; x++)
+      for (let z = min.z; z <= max.z; z++) {
+        const g = groundY(es, x, z, max.y, max.y - min.y);
+        if (g !== null) low = Math.min(low, g);
+      }
+    if (low === Infinity) return;
+    const base = Math.max(min.y + 2, Math.min(max.y - 8 - st * (n - 1), low));
+    let cnt = 0;
+    for (let x = min.x; x <= max.x; x++)
+      for (let z = min.z; z <= max.z; z++) {
+        const t = along(x, z);
+        const c = across(x, z);
+        const k = Math.min(n - 1, Math.floor(t / Lt));
+        const j = t - k * Lt;
+        const top = base + st * k;
+        const g = groundY(es, x, z, max.y, max.y - min.y) ?? base;
+        for (let y = Math.min(g, base - 2) + 1; y <= top; y++) es.set(x, y, z, P(j === 0 && k > 0 && y > top - st ? (hashCell(x, y, z + seed) < 0.3 ? "minecraft:mossy_cobblestone" : "minecraft:cobblestone") : "minecraft:dirt"));
+        for (let y = top + 1; y <= Math.min(max.y, Math.max(g, top) + 2); y++) es.set(x, y, z, A);
+        const path = Math.abs(c - cc) <= 1 || j % 2 === 0 || c === 0 || c === wid - 1;
+        es.set(x, top, z, P(path ? "minecraft:grass_path" : "minecraft:grass_block"));
+        if (!path && top + 1 <= max.y) es.set(x, top + 1, z, bush);
+        if (++cnt % 256 === 0) yield;
+      }
+    yield;
+    // Treppe in der Mitte bis nach oben
+    for (let k = 1; k < n; k++)
+      for (let i = 0; i < st; i++) {
+        const t = k * Lt - st + i;
+        const y = base + st * (k - 1) + 1 + i;
+        for (const dc of [0, 1]) {
+          const [x, z] = toXZ(t, cc - 1 + dc);
+          for (let yy = base + st * (k - 1) + 1; yy < y; yy++) es.set(x, yy, z, P("minecraft:stone_bricks"));
+          es.set(x, y, z, stair);
+          if (y + 1 <= max.y) es.set(x, y + 1, z, A);
+        }
+      }
+    yield;
+    // Kleine Hütte auf der obersten Terrasse (am Rand)
+    const top = base + st * (n - 1);
+    const t0 = (n - 1) * Lt;
+    if (top + 6 <= max.y)
+      for (let t = t0; t <= Math.min(len - 1, t0 + 3); t++)
+        for (let c = 1; c <= 5; c++) {
+          const [x, z] = toXZ(t, c);
+          const edge = t === t0 || t === Math.min(len - 1, t0 + 3) || c === 1 || c === 5;
+          es.set(x, top, z, P("minecraft:spruce_planks"));
+          for (let y = 1; y <= 3; y++) {
+            let b = edge ? P((c === 1 || c === 5) && (t === t0 || t === Math.min(len - 1, t0 + 3)) ? "minecraft:spruce_log" : "minecraft:spruce_planks") : A;
+            if (t === t0 && c === 3 && y <= 2) b = A; // Tür zu dir
+            if (edge && y === 2 && (c === 1 || c === 5) && t === t0 + 1) b = P("minecraft:glass_pane");
+            es.set(x, top + y, z, b);
+          }
+          es.set(x, top + 4, z, P("minecraft:dark_oak_planks"));
+          if (c >= 2 && c <= 4) es.set(x, top + 5, z, P("minecraft:dark_oak_planks"));
+        }
+  });
+}
+
+/**
+ * Wüstenoase mit Felsbögen und Dattelpalmen in der Auswahl: der Boden wird zu Wüstensand mit flachen Dünenwellen. In
+ * der Mitte liegt ein Quellteich mit Grasrand, Schilf und Seerosen, ringsum ein Hain aus Dattelpalmen. Am Rand stehen
+ * zwei große Felsbögen und einzelne Felsnadeln aus gebändertem rotem Sandstein. Anzahl Palmen und Teichgröße einstellbar.
+ * @param {import("./state.js").Session} ses
+ * @param {{palms:number, pond:number}} o
+ * @param {() => number} [rand]
+ */
+export function opDesertOasis(ses, o, rand = Math.random) {
+  const sel = need(ses);
+  if (!sel) return;
+  const { min, max } = sel;
+  const sx = max.x - min.x + 1;
+  const sz = max.z - min.z + 1;
+  if (Math.min(sx, sz) < 24) return err(ses.player, "Die Auswahl ist zu klein – mindestens 24 × 24 Blöcke.");
+  const nP = Math.max(0, Math.min(20, Math.round(o.palms)));
+  const Rp = Math.max(2, Math.min(Math.min(sx, sz) / 4, o.pond));
+  /** @type {Map<string, BlockPermutation>} */
+  const cache = new Map();
+  const P = (/** @type {string} */ id) => {
+    let p = cache.get(id);
+    if (!p) cache.set(id, (p = BlockPermutation.resolve(id)));
+    return p;
+  };
+  const A = air();
+  const seed = Math.floor(rand() * 100000);
+  const cx = (min.x + max.x) / 2;
+  const cz = (min.z + max.z) / 2;
+  const BANDS = ["minecraft:red_sandstone", "minecraft:orange_terracotta", "minecraft:smooth_red_sandstone", "minecraft:red_sandstone", "minecraft:hardened_clay"];
+  const band = (/** @type {number} */ y) => P(BANDS[((Math.floor(y / 2) % BANDS.length) + BANDS.length) % BANDS.length]);
+  runEdit(ses.player, { label: "Wüstenoase", region: { min, max } }, function* (es) {
+    let low = Infinity;
+    for (let x = min.x; x <= max.x; x++)
+      for (let z = min.z; z <= max.z; z++) {
+        const g = groundY(es, x, z, max.y, max.y - min.y);
+        if (g !== null) low = Math.min(low, g);
+      }
+    if (low === Infinity) return;
+    const base = Math.max(min.y + 4, Math.min(max.y - 14, low));
+    let n = 0;
+    /** @type {[number, number][]} */
+    const ring = [];
+    for (let x = min.x; x <= max.x; x++)
+      for (let z = min.z; z <= max.z; z++) {
+        const g = groundY(es, x, z, max.y, max.y - min.y) ?? base;
+        const r = Math.hypot(x - cx, z - cz) + (hashCell(x, z, seed) - 0.5) * 0.8;
+        const edge = Math.min(x - min.x, max.x - x, z - min.z, max.z - z);
+        const dune = r > Rp + 5 ? Math.round(Math.max(0, fbm(x / 7 + seed, 0.2, z / 7, 1) + 0.2) * 2 * Math.min(1, edge / 3)) : 0;
+        const top = r <= Rp ? base : base + dune;
+        for (let y = Math.min(g, base - 3) + 1; y <= Math.min(max.y, Math.max(g, top + 1) + 2); y++) {
+          let b = A;
+          if (r <= Rp) {
+            const depth = 1 + Math.round(2 * (1 - r / Rp));
+            b = y < base - depth ? P("minecraft:sand") : y === base - depth ? P("minecraft:clay") : y <= base ? P("minecraft:water") : A;
+          } else if (y < top) b = P(y < top - 2 ? "minecraft:sandstone" : "minecraft:sand");
+          else if (y === top) b = P(r <= Rp + 3 ? "minecraft:grass_block" : "minecraft:sand");
+          es.set(x, y, z, b);
+        }
+        if (r <= Rp && r > Rp - 1.5 && hashCell(z, x, seed + 1) < 0.15) es.set(x, base + 1, z, P("minecraft:waterlily"));
+        else if (r > Rp && r <= Rp + 1.5 && hashCell(x, z, seed + 2) < 0.3 && base + 2 <= max.y) for (let y = 1; y <= 2; y++) es.set(x, base + y, z, P("minecraft:reeds"));
+        else if (r > Rp + 1.5 && r <= Rp + 3 && hashCell(x, z, seed + 3) < 0.3) es.set(x, base + 1, z, P("minecraft:short_grass"));
+        else if (r > Rp + 5 && hashCell(z, x, seed + 4) < 0.01) es.set(x, top + 1, z, P("minecraft:deadbush"));
+        if (r > Rp + 1.5 && r <= Rp + 6 && edge >= 4) ring.push([x, z]);
+        if (++n % 256 === 0) yield;
+      }
+    yield;
+    // Felsbögen und Felsnadeln am Rand
+    const spots = [
+      { x: min.x + Math.round(sx * 0.2), z: min.z + Math.round(sz * 0.25), axisX: true },
+      { x: min.x + Math.round(sx * 0.78), z: min.z + Math.round(sz * 0.75), axisX: false },
+    ];
+    for (const s of spots) {
+      const span = Math.min(10, Math.floor(Math.min(sx, sz) / 5));
+      const hA = Math.min(max.y - base - 2, span + 2);
+      for (let u = -span / 2 - 1; u <= span / 2 + 1; u++)
+        for (let w = -1; w <= 1; w++) {
+          const x = s.axisX ? s.x + u : s.x + w;
+          const z = s.axisX ? s.z + w : s.z + u;
+          if (!selContains(sel, x, base + 1, z)) continue;
+          const leg = Math.abs(u) >= span / 2 - 0.5;
+          const under = Math.round(Math.sqrt(Math.max(0, 1 - (u / (span / 2)) ** 2)) * (hA - 2));
+          for (let y = base + 1; y <= base + hA; y++) if (leg || y > base + under) es.set(x, y, z, band(y));
+        }
+      yield;
+    }
+    for (let i = 0; i < 3; i++) {
+      const x = min.x + 3 + Math.floor(rand() * (sx - 6));
+      const z = min.z + 3 + Math.floor(rand() * (sz - 6));
+      if (Math.hypot(x - cx, z - cz) < Rp + 7) continue;
+      const h = 4 + Math.floor(rand() * Math.min(8, max.y - base - 3));
+      for (let y = base + 1; y <= base + h; y++) for (const [ox, oz] of [[0, 0], [1, 0], [0, 1], [1, 1]]) if (y <= base + h - 2 || (ox === 0 && oz === 0)) if (selContains(sel, x + ox, y, z + oz)) es.set(x + ox, y, z + oz, band(y));
+    }
+    // Dattelpalmen ringsum
+    /** @type {[number, number][]} */
+    const placed = [];
+    for (let tries = 0; placed.length < nP && tries < nP * 30 && ring.length; tries++) {
+      const [x, z] = ring[Math.floor(rand() * ring.length)];
+      if (placed.some(([px, pz]) => Math.abs(px - x) + Math.abs(pz - z) < 4)) continue;
+      if (base + 11 > max.y) break;
+      growPalm(es, x, base + 1, z, rand());
+      placed.push([x, z]);
     }
   });
 }

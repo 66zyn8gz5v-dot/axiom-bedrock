@@ -223,8 +223,10 @@ Zwei Ausbau-Runden pro Nacht: 23 Uhr Terraform, 0 Uhr Formen. Die Punkte werden 
 - [x] **Sandsteinschlucht (Slot Canyon)** (v0.175): enge, gewundene Schlucht mit ausgewaschenen, gebänderten Wänden
 - [x] **Schneefeld mit Gletschertor** (v0.177): Vorfeld, Schneehang, Gletscherzunge mit Eiswand, Gletschertor mit Bach
 - [x] **Mangroven-Lagune** (v0.177): Flachwasser, Schlammbänke mit Mangroven, schmale Wasserwege, Seegras und Seerosen
-- [ ] **Terrassierte Teeplantage am Hang**: Auswahl am Hang mit schmalen Terrassen und Reihen grüner Teebüsche, Pfaden und Hütte
-- [ ] **Wüstenoase mit Felsbögen und Dattelpalmen**: Auswahl mit Sand, roten Felsbögen, Quellteich und Palmenhain
+- [x] **Terrassierte Teeplantage am Hang** (v0.179): Terrassen mit Teebuschreihen, Pfaden, Treppe und Hütte
+- [x] **Wüstenoase mit Felsbögen und Dattelpalmen** (v0.179): Quellteich, Dattelpalmen, Felsbögen und Felsnadeln im Sand
+- [ ] **Vulkanische Insel mit Strand**: Auswahl im Meer, Insel mit Vulkankegel, Lavarinnen, schwarzem Sandstrand und Palmen
+- [ ] **Herbstlicher Ahornhain mit Bach**: Auswahl mit roten und orangen Baumkronen, Laubteppich, Steinen und einem Bach
 
 ### Formen (Figuren) vertiefen
 - [x] **Vorschau vor dem Setzen** (v0.20): Partikel-Umriss der Form am Blickziel, erst der nächste Klick setzt sie

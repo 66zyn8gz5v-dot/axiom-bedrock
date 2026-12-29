@@ -537,7 +537,7 @@ function oasis(ses, t, c) {
  * @param {import("../core/edit.js").EditSession} es
  * @param {number} x @param {number} y Boden + 1 @param {number} z @param {number} r Zufall 0..1
  */
-function growPalm(es, x, y, z, r) {
+export function growPalm(es, x, y, z, r) {
   const log = permOf("minecraft:jungle_log");
   const leaves = BlockPermutation.resolve("minecraft:jungle_leaves", { persistent_bit: true });
   const H = 5 + Math.floor(r * 3);

@@ -3467,6 +3467,52 @@ console.log("Gletschertor & Mangroven-Lagune");
   dim.blocks.clear();
 }
 
+console.log("Teeplantage & Wüstenoase");
+{
+  dim.blocks.clear();
+  let seed = 8181;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const id = (x, y, z) => dim._get(x, y, z).type.id;
+  const scan = (box) => {
+    const m = {};
+    let outside = 0;
+    let leak = 0;
+    for (const [k, p] of dim.blocks) {
+      const [x, y, z] = k.split(",").map(Number);
+      m[p.type.id] = (m[p.type.id] ?? 0) + 1;
+      if (x < box[0] || x > box[1] || z < box[2] || z > box[3] || y < box[4] || y > box[5]) outside++;
+      if (p.type.id === "minecraft:water") for (const [ox, oy, oz] of [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, -1, 0]]) if (id(x + ox, y + oy, z + oz) === "minecraft:air") leak++;
+    }
+    return { L: (s) => m["minecraft:" + s] ?? 0, outside, leak };
+  };
+  ses.sel = boxSel(dim.id, { x: 0, y: 56, z: 0 }, { x: 10, y: 90, z: 10 });
+  ops.opTeaPlantation(ses, { step: 2 }, { x: 0, z: 1 }, rnd);
+  check(player.messages.at(-1).includes("klein"), "Teeplantage: zu kleine Auswahl wird abgelehnt");
+  // Blick nach +z: 8 Terrassen je 4 tief, je 2 höher (oben y = 78), Treppe bei x = 11/12
+  ses.sel = boxSel(dim.id, { x: 0, y: 56, z: 0 }, { x: 23, y: 90, z: 31 });
+  await roundTrip("Teeplantage", () => ops.opTeaPlantation(ses, { step: 2 }, { x: 0, z: 1 }, rnd));
+  ops.opTeaPlantation(ses, { step: 2 }, { x: 0, z: 1 }, rnd);
+  await drain();
+  let r = scan([0, 23, 0, 31, 56, 90]);
+  check(id(5, 64, 1) === "minecraft:grass_block" && id(5, 65, 1) === "minecraft:azalea_leaves" && id(5, 64, 2) === "minecraft:grass_path" && id(5, 66, 5) === "minecraft:grass_block" && /cobblestone/.test(id(5, 65, 4)) && id(5, 66, 4) === "minecraft:grass_path", "Teeplantage: ansteigende Terrassen mit Teebüschen, Pfaden und gemauerten Kanten");
+  check(id(11, 65, 2) === "minecraft:stone_brick_stairs" && id(12, 66, 3) === "minecraft:stone_brick_stairs" && id(3, 78, 28) === "minecraft:spruce_planks" && id(3, 79, 28) === "minecraft:air" && id(2, 79, 28) === "minecraft:spruce_planks" && id(3, 83, 29) === "minecraft:dark_oak_planks" && r.outside === 0, "Teeplantage: Treppe nach oben und Hütte auf der obersten Terrasse");
+  await undo();
+  dim.blocks.clear();
+  ses.sel = boxSel(dim.id, { x: 0, y: 56, z: 0 }, { x: 12, y: 85, z: 12 });
+  ops.opDesertOasis(ses, { palms: 8, pond: 5 }, rnd);
+  check(player.messages.at(-1).includes("klein"), "Wüstenoase: zu kleine Auswahl wird abgelehnt");
+  ses.sel = boxSel(dim.id, { x: 0, y: 56, z: 0 }, { x: 31, y: 85, z: 31 });
+  await roundTrip("Wüstenoase", () => ops.opDesertOasis(ses, { palms: 8, pond: 5 }, rnd));
+  ops.opDesertOasis(ses, { palms: 8, pond: 5 }, rnd);
+  await drain();
+  r = scan([0, 31, 0, 31, 56, 85]);
+  check(r.L("water") > 30 && r.leak === 0 && r.L("sand") > 300 && r.L("reeds") > 0 && id(16, 64, 16) === "minecraft:water", "Wüstenoase: Wüstensand, Quellteich mit Grasrand und Schilf, dicht (" + r.leak + ")");
+  check(r.L("red_sandstone") + r.L("smooth_red_sandstone") + r.L("orange_terracotta") > 40 && r.L("jungle_log") > 10 && r.outside === 0, "Wüstenoase: Felsbögen, Felsnadeln und Dattelpalmen, nur in der Auswahl (" + r.L("jungle_log") + ")");
+  await undo();
+  ses.sel = undefined;
+  dim.blocks.clear();
+}
+
 console.log("Eishöhle & Blumenfelder");
 {
   dim.blocks.clear();

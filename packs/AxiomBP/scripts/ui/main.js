@@ -766,6 +766,32 @@ export async function selectionMenu(ses) {
       },
     },
     {
+      text: "Teeplantage am Hang (Blickrichtung = bergauf)",
+      run: async () => {
+        const c = ses.s.teaPlantation;
+        const r = await new Modal("Teeplantage").slider("step", "Höhe je Terrasse", 1, 3, 1, c.step).show(p);
+        if (!r) return;
+        Object.assign(c, r);
+        markDirty(ses);
+        const d = p.getViewDirection();
+        ops.opTeaPlantation(ses, c, { x: d.x, z: d.z });
+      },
+    },
+    {
+      text: "Wüstenoase mit Felsbögen und Dattelpalmen",
+      run: async () => {
+        const c = ses.s.desertOasis;
+        const r = await new Modal("Wüstenoase")
+          .slider("palms", "Dattelpalmen", 0, 20, 1, c.palms)
+          .slider("pond", "Radius des Quellteichs", 2, 10, 1, c.pond)
+          .show(p);
+        if (!r) return;
+        Object.assign(c, r);
+        markDirty(ses);
+        ops.opDesertOasis(ses, c);
+      },
+    },
+    {
       text: "Lavafeld erzeugen",
       run: async () => {
         const c = ses.s.lavaField;

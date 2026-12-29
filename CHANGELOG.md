@@ -1,5 +1,13 @@
 # Änderungen
 
+## 0.179.0 – 29.12.2026 (nächtlicher Ausbau: Terraform)
+- **Teeplantage am Hang:** neu unter Auswahl bearbeiten – Blickrichtung = bergauf. Der Boden wird zu schmalen
+  Terrassen, die Stufe um Stufe ansteigen, mit Reihen grüner Teebüsche, Pfaden aus Erdweg und gemauerten Kanten; in der
+  Mitte führt eine Treppe nach oben, auf der obersten Terrasse steht eine Holzhütte. Stufenhöhe einstellbar
+- **Wüstenoase mit Felsbögen und Dattelpalmen:** neu unter Auswahl bearbeiten – Wüstensand mit flachen Dünen, in der
+  Mitte ein Quellteich mit Grasrand, Schilf und Seerosen, ringsum ein Hain aus Dattelpalmen und am Rand zwei große
+  Felsbögen und Felsnadeln aus gebändertem rotem Sandstein. Anzahl Palmen und Teichgröße einstellbar
+
 ## 0.178.0 – 29.12.2026 (nächtlicher Ausbau: Formen)
 - **Erdhäuser im Hügel:** neue Form – auf den Boden zielen, in Blickrichtung erhebt sich ein langer Grashügel mit
   steiler Front. Darin liegen Wohnhöhlen mit runder, farbiger Tür im Holzrahmen und Türknauf, runden Fenstern, einem
