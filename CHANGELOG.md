@@ -1,5 +1,14 @@
 # Änderungen
 
+## 0.182.0 – 31.12.2026 (nächtlicher Ausbau: Formen)
+- **Uhrturm mit Glockenspiel am Platz:** neue Form – in Blickrichtung ein gepflasterter Platz mit Bänken und
+  Laternen, in der Mitte ein hoher Turm aus Muster 1 mit Tür und Fenstern. Oben hat er an allen vier Seiten ein rundes
+  Zifferblatt mit Zeigern und Goldrand, darunter vorne eine Glockennische und einen Balkon mit bunten Figuren, ganz
+  oben ein Spitzdach aus Muster 2 mit goldener Kugel. Radius Y = Turmhöhe
+- **Pyramidenstadt in der Wüste:** neue Form – eine Prozessionsstraße führt zwischen sitzenden Statuen auf eine große
+  Pyramide zu, daneben stehen eine mittlere und eine kleine. Alle sind aus Sandstein mit glatter Verkleidung und
+  goldener Spitze, vor jeder steht ein Säulentempel, und in die große führt ein Gang. Radius X = Größe
+
 ## 0.181.0 – 30.12.2026 (nächtlicher Ausbau: Terraform)
 - **Vulkaninsel mit schwarzem Strand:** die Vulkaninsel unter Auswahl bearbeiten hat jetzt auf Wunsch (Schalter
   „Schwarzer Sandstrand mit Palmen“, standardmäßig an) einen schwarzen Sandstrand an der Küste und Palmen auf dem

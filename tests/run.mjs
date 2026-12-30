@@ -7520,6 +7520,42 @@ console.log("Pilzhöhle & Sternfestung");
   dim.blocks.clear();
 }
 
+console.log("Uhrturm & Pyramidenstadt");
+{
+  dim.blocks.clear();
+  const oldView = player.view;
+  const oldP = ses.s.pattern;
+  const oldP2 = ses.s.pattern2;
+  player.view = { x: 0, y: 0, z: 1 };
+  ses.s.pattern = parsePattern("stone_bricks");
+  ses.s.pattern2 = parsePattern("dark_oak_planks");
+  const id = (x, y, z) => dim._get(x, y, z).type.id;
+  // Uhrturm: Platz z = 2 … 20, Turm z = 8 … 14, Zifferblätter bei y = 82, Dach bis y = 95
+  Object.assign(ses.s.shape, { type: "clocktower", rx: 4, ry: 4, rz: 4, anchor: "center" });
+  await roundTrip("Uhrturm", () => use("axiom:shape", G));
+  await use("axiom:shape", G);
+  check(id(0, 64, 2) === "minecraft:stone_bricks" && id(8, 68, 3) === "minecraft:lantern" && id(0, 65, 5) === "minecraft:spruce_stairs" && id(0, 65, 8) === "minecraft:air" && id(2, 70, 8) === "minecraft:stone_bricks" && id(3, 70, 8) === "minecraft:polished_andesite" && id(0, 73, 8) === "minecraft:glass_pane", "Uhrturm: Platz mit Laternen und Bänken, Turm mit Tür und Fenstern");
+  check(id(0, 82, 7) === "minecraft:black_concrete" && id(1, 81, 7) === "minecraft:white_concrete" && id(-1, 84, 7) === "minecraft:gold_block" && id(0, 82, 15) === "minecraft:black_concrete" && id(-4, 82, 11) === "minecraft:black_concrete" && id(4, 82, 11) === "minecraft:black_concrete", "Uhrturm: vier Zifferblätter mit Zeigern und Goldrand");
+  check(id(0, 78, 8) === "minecraft:bell" && id(0, 77, 8) === "minecraft:air" && id(0, 76, 6) === "minecraft:smooth_stone_slab" && id(0, 77, 6) === "minecraft:dark_oak_fence" && id(3, 77, 7) === "minecraft:red_wool" && id(3, 78, 7) === "minecraft:white_concrete", "Uhrturm: Glockennische und Balkon mit Figuren");
+  check(id(4, 89, 11) === "minecraft:dark_oak_planks" && id(0, 93, 11) === "minecraft:dark_oak_planks" && id(0, 95, 11) === "minecraft:gold_block", "Uhrturm: Spitzdach mit goldener Kugel");
+  await undo();
+  dim.blocks.clear();
+  // Pyramidenstadt: große Pyramide z = 22 … 42 (Spitze y = 75), mittlere bei x = 22, kleine bei x = -20
+  Object.assign(ses.s.shape, { type: "pyramidcity", rx: 10, ry: 4, rz: 4 });
+  await roundTrip("Pyramidenstadt", () => use("axiom:shape", G));
+  await use("axiom:shape", G);
+  check(id(0, 75, 32) === "minecraft:gold_block" && id(10, 65, 32) === "minecraft:smooth_sandstone" && id(5, 65, 32) === "minecraft:sandstone" && id(22, 72, 36) === "minecraft:gold_block" && id(-20, 70, 34) === "minecraft:gold_block" && id(30, 64, 10) === "minecraft:sand", "Pyramidenstadt: drei Pyramiden mit Goldspitze im Wüstensand");
+  check(id(0, 65, 24) === "minecraft:air" && id(0, 67, 25) === "minecraft:air" && id(0, 68, 25) === "minecraft:chiseled_sandstone", "Pyramidenstadt: Gang in die große Pyramide");
+  check(id(0, 64, 5) === "minecraft:smooth_sandstone" && id(2, 64, 5) === "minecraft:cut_sandstone" && id(-4, 65, 2) === "minecraft:cut_sandstone" && id(-4, 67, 2) === "minecraft:chiseled_sandstone" && id(-5, 67, 2) === "minecraft:blue_terracotta" && id(4, 67, 14) === "minecraft:chiseled_sandstone", "Pyramidenstadt: Prozessionsstraße mit Statuen auf beiden Seiten");
+  check(id(0, 64, 18) === "minecraft:cut_sandstone" && id(0, 69, 18) === "minecraft:cut_sandstone" && id(3, 66, 18) === "minecraft:smooth_sandstone" && id(3, 68, 18) === "minecraft:chiseled_sandstone" && id(0, 66, 18) === "minecraft:air", "Pyramidenstadt: Tempel mit Säulen vor der Pyramide");
+  await undo();
+  player.view = oldView;
+  ses.s.pattern = oldP;
+  ses.s.pattern2 = oldP2;
+  Object.assign(ses.s.shape, { type: "sphere", rx: 4, ry: 4, rz: 4 });
+  dim.blocks.clear();
+}
+
 console.log("Gespiegelte Kopie & Brücke");
 {
   dim.blocks.clear();

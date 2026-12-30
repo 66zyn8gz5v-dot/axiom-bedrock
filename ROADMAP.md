@@ -369,8 +369,10 @@ Zwei Ausbau-Runden pro Nacht: 23 Uhr Terraform, 0 Uhr Formen. Die Punkte werden 
 - [x] **Eisbrecher-Schiff im Packeis** (v0.178): roter Rumpf, Aufbauten, Schornstein, Mast, Eisdecke mit Fahrrinne
 - [x] **Leuchtende Pilzhöhle** (v0.180): Höhle mit Riesenpilzen, Pilzlichtern, Moosboden, Teich und Treppe hinunter
 - [x] **Sternförmige Festung** (v0.180): fünf Bastionen, Wassergraben, Tor mit Brücke, Kasematten, Kommandantenhaus
-- [ ] **Uhrturm mit Glockenspiel am Platz**: hoher Turm mit vier Zifferblättern, Balkon mit Figuren und kleinem Platz davor
-- [ ] **Pyramidenstadt in der Wüste**: drei unterschiedlich große Pyramiden, Prozessionsstraße mit Statuen und kleine Tempel
+- [x] **Uhrturm mit Glockenspiel am Platz** (v0.182): vier Zifferblätter, Glockennische, Balkon mit Figuren, Platz mit Bänken
+- [x] **Pyramidenstadt in der Wüste** (v0.182): drei Pyramiden, Statuen-Straße, Säulentempel, Gang in die große Pyramide
+- [ ] **Schwebende Insel mit Wasserfall**: Felsinsel in der Luft mit Wiese, Baum, kleinem Teich und einem Wasserfall über den Rand
+- [ ] **Hafenkran und Lagerhäuser am Kai**: Kaimauer, großer Portalkran, Lagerhäuser mit Satteldach und Kisten
 - [x] **Treppenturm mit Außentreppe** (v0.86): runder Turm, um den außen eine Treppe nach oben läuft
 
 ### Sonstiges
