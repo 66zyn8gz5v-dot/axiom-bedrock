@@ -225,8 +225,10 @@ Zwei Ausbau-Runden pro Nacht: 23 Uhr Terraform, 0 Uhr Formen. Die Punkte werden 
 - [x] **Mangroven-Lagune** (v0.177): Flachwasser, Schlammbänke mit Mangroven, schmale Wasserwege, Seegras und Seerosen
 - [x] **Terrassierte Teeplantage am Hang** (v0.179): Terrassen mit Teebuschreihen, Pfaden, Treppe und Hütte
 - [x] **Wüstenoase mit Felsbögen und Dattelpalmen** (v0.179): Quellteich, Dattelpalmen, Felsbögen und Felsnadeln im Sand
-- [ ] **Vulkanische Insel mit Strand**: Auswahl im Meer, Insel mit Vulkankegel, Lavarinnen, schwarzem Sandstrand und Palmen
-- [ ] **Herbstlicher Ahornhain mit Bach**: Auswahl mit roten und orangen Baumkronen, Laubteppich, Steinen und einem Bach
+- [x] **Vulkanische Insel mit Strand** (v0.181): bestehende Vulkaninsel um schwarzen Sandstrand und Palmen ergänzt
+- [x] **Herbstlicher Ahornhain mit Bach** (v0.181): bestehender Herbstwald um Bach und bemooste Felsbrocken ergänzt
+- [ ] **Bergsee mit Bootshaus und Steg**: Auswahl zwischen Bergen mit klarem See, kleinem Bootshaus, Steg und Fichten am Ufer
+- [ ] **Zerklüftete Fjordküste mit Inseln**: Auswahl am Meer mit tief eingeschnittenen Buchten, Schären und Felsklippen
 
 ### Formen (Figuren) vertiefen
 - [x] **Vorschau vor dem Setzen** (v0.20): Partikel-Umriss der Form am Blickziel, erst der nächste Klick setzt sie

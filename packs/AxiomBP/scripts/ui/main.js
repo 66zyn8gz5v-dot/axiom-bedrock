@@ -234,13 +234,15 @@ export async function selectionMenu(ses) {
       },
     },
     {
-      text: "Herbstwald pflanzen (bunte Kronen, Laub am Boden)",
+      text: "Herbstwald / Ahornhain mit Bach (bunte Kronen, Laub am Boden)",
       run: async () => {
         const c = ses.s.autumnForest;
         const r = await new Modal("Herbstwald")
           .slider("density", "Walddichte in %", 20, 100, 10, c.density)
           .slider("fallen", "Umgefallene Stämme in %", 0, 100, 10, c.fallen)
           .slider("litter", "Laubteppich am Boden in %", 0, 100, 10, c.litter)
+          .slider("rocks", "Bemooste Felsbrocken", 0, 20, 1, c.rocks ?? 0)
+          .toggle("brook", "Bach durch den Hain", c.brook === true)
           .show(p);
         if (!r) return;
         Object.assign(c, r);
@@ -1123,12 +1125,13 @@ export async function selectionMenu(ses) {
       },
     },
     {
-      text: "Vulkaninsel mit Lavaströmen erzeugen",
+      text: "Vulkaninsel mit Lavaströmen und schwarzem Strand",
       run: async () => {
         const c = ses.s.volcanoIsland;
         const r = await new Modal("Vulkaninsel")
           .slider("size", "Größe der Insel in %", 40, 100, 5, c.size)
           .slider("flows", "Anzahl Lavaströme", 1, 8, 1, c.flows)
+          .toggle("beach", "Schwarzer Sandstrand mit Palmen", c.beach !== false)
           .show(p);
         if (!r) return;
         Object.assign(c, r);

@@ -1163,9 +1163,10 @@ export function opForestClearing(ses, o, rand = Math.random) {
 /**
  * Herbstwald in der Auswahl: auf dem vorhandenen Boden wachsen Bäume mit bunten Kronen – rot (Netherwarzenblock),
  * orange (Honigwabenblock), gelb (Birkenlaub) und ein paar noch grüne (Eichenlaub). Am Boden liegt ein Laubteppich
- * mit Podsol und grober Erde, dazwischen umgefallene, teils bemooste Stämme, Pilze und vereinzelt Kürbisse.
+ * mit Podsol und grober Erde, dazwischen umgefallene, teils bemooste Stämme, Pilze und vereinzelt Kürbisse. Auf Wunsch
+ * (Ahornhain) zieht ein Bach vom höchsten zum tiefsten Randpunkt hindurch, und bemooste Felsbrocken liegen verstreut.
  * @param {import("./state.js").Session} ses
- * @param {{density:number, fallen:number, litter:number}} o density = Walddichte in %, fallen = umgefallene Stämme in %, litter = Laubteppich in %
+ * @param {{density:number, fallen:number, litter:number, rocks?:number, brook?:boolean}} o density = Walddichte in %, fallen = umgefallene Stämme in %, litter = Laubteppich in %, rocks = Felsbrocken, brook = Bach (Ahornhain)
  * @param {() => number} [rand]
  */
 export function opAutumnForest(ses, o, rand = Math.random) {
@@ -1232,6 +1233,39 @@ export function opAutumnForest(ses, o, rand = Math.random) {
       if (++n % 256 === 0) yield;
     }
     yield;
+    // Bach (Ahornhain): vom höchsten zum tiefsten Randpunkt, die Bäume halten Abstand
+    /** @type {{x:number, y:number, z:number}[]} */
+    let brook = [];
+    if (o.brook && sx >= 16 && sz >= 16) {
+      let hi = { x: min.x, z: min.z, g: -Infinity };
+      let lo = { x: max.x, z: max.z, g: Infinity };
+      for (const [k, g] of G) {
+        const [x, z] = k.split(",").map(Number);
+        if (!(x === min.x || x === max.x || z === min.z || z === max.z)) continue;
+        if (g > hi.g) hi = { x, z, g };
+        if (g < lo.g) lo = { x, z, g };
+      }
+      const inner = (/** @type {number} */ v, /** @type {number} */ a, /** @type {number} */ b) => Math.max(a + 4, Math.min(b - 4, v));
+      let p0 = { x: inner(hi.x, min.x, max.x), y: hi.g + 1, z: inner(hi.z, min.z, max.z) };
+      let p1 = { x: inner(lo.x, min.x, max.x), y: lo.g + 1, z: inner(lo.z, min.z, max.z) };
+      if (Math.hypot(p0.x - p1.x, p0.z - p1.z) < 8) {
+        p0 = { x: min.x + 4, y: hi.g + 1, z: Math.round((min.z + max.z) / 2) - 2 };
+        p1 = { x: max.x - 4, y: lo.g + 1, z: Math.round((min.z + max.z) / 2) + 2 };
+      }
+      brook = samplePath([p0, p1], true);
+      yield* brookGen(es, brook, { stones: 8, reeds: 0 }, 0.8, Math.floor(rand() * 100000));
+    }
+    const nearBrook = (/** @type {number} */ x, /** @type {number} */ z) => brook.some((b) => Math.hypot(b.x - x, b.z - z) < 3.5);
+    // Bemooste Felsbrocken
+    for (let i = 0; i < Math.round(o.rocks ?? 0); i++) {
+      const x = min.x + 1 + Math.floor(rand() * (sx - 2));
+      const z = min.z + 1 + Math.floor(rand() * (sz - 2));
+      const g = G.get(x + "," + z);
+      if (g === undefined || nearBrook(x, z)) continue;
+      put(x, g + 1, z, P(rand() < 0.5 ? "minecraft:mossy_cobblestone" : "minecraft:andesite"));
+      if (rand() < 0.5) put(x + 1, g + 1, z, P("minecraft:cobblestone"));
+      if (rand() < 0.3) put(x, g + 2, z, P("minecraft:moss_carpet"));
+    }
     // Bäume auf einem verwackelten Raster
     const step = 4;
     for (let gx = min.x + 2; gx <= max.x - 2; gx += step)
@@ -1240,7 +1274,7 @@ export function opAutumnForest(ses, o, rand = Math.random) {
         const x = Math.min(max.x - 1, gx + Math.floor(rand() * 2));
         const z = Math.min(max.z - 1, gz + Math.floor(rand() * 2));
         const g = G.get(x + "," + z);
-        if (g === undefined || !SOIL.test(es.id(x, g, z))) continue;
+        if (g === undefined || !SOIL.test(es.id(x, g, z)) || nearBrook(x, z)) continue;
         const h = 4 + Math.floor(rand() * 3);
         if (g + h + 3 > max.y) continue;
         const crown = CROWNS[Math.floor(rand() * CROWNS.length)];
@@ -6953,9 +6987,10 @@ export function opRiceTerraces(ses, o) {
 /**
  * Vulkaninsel in der Auswahl: Meer mit einem großen Vulkankegel in der Mitte, oben ein Krater mit Lavasee. Mehrere
  * Lavaströme laufen in Rinnen den Hang hinab und erstarren an der Küste zu Basalt, der ein Stück ins Meer ragt.
- * Unten Gras, weiter oben Tuff und Schwarzstein, oben Basalt. Die Auswahl wird komplett neu gefüllt.
+ * Unten Gras, weiter oben Tuff und Schwarzstein, oben Basalt. Auf Wunsch liegt an der Küste ein schwarzer Sandstrand
+ * und auf dem Grasgürtel dahinter stehen Palmen. Die Auswahl wird komplett neu gefüllt.
  * @param {import("./state.js").Session} ses
- * @param {{size:number, flows:number}} o
+ * @param {{size:number, flows:number, beach?:boolean}} o beach = schwarzer Sandstrand mit Palmen
  * @param {() => number} [rand]
  */
 export function opVolcanoIsland(ses, o, rand = Math.random) {
@@ -7045,7 +7080,7 @@ export function opVolcanoIsland(ses, o, rand = Math.random) {
         else if (kind === "pool") top = "minecraft:lava";
         else if (kind === "crater") top = n > 0.2 ? "minecraft:magma" : "minecraft:blackstone";
         else if (h < seaY) top = "minecraft:gravel";
-        else if (h <= seaY + 1) top = n > 0 ? "minecraft:gravel" : "minecraft:tuff";
+        else if (h <= seaY + 1) top = o.beach !== false ? "minecraft:black_concrete_powder" : n > 0 ? "minecraft:gravel" : "minecraft:tuff";
         else if (h > upper) top = n > 0 ? "minecraft:basalt" : "minecraft:blackstone";
         else if (h > mid) top = n > 0.25 ? "minecraft:blackstone" : "minecraft:tuff";
         else top = n > 0.45 ? "minecraft:coarse_dirt" : "minecraft:grass_block";
@@ -7058,6 +7093,20 @@ export function opVolcanoIsland(ses, o, rand = Math.random) {
         }
       }
       yield;
+    }
+    // Palmen am Strand (auf dem Grasgürtel gleich hinter dem schwarzen Sand)
+    if (o.beach === false) return;
+    /** @type {[number, number][]} */
+    const placed = [];
+    const want = Math.max(2, Math.round(R / 2));
+    for (let tries = 0; placed.length < want && tries < want * 40; tries++) {
+      const x = Math.round(min.x + 4 + rand() * (sx - 8));
+      const z = Math.round(min.z + 4 + rand() * (sz - 8));
+      const col = H.get(x + "," + z);
+      if (!col || col.kind !== "slope" || col.h < seaY + 2 || col.h > seaY + 4 || col.h + 11 > max.y) continue;
+      if (placed.some(([px, pz]) => Math.abs(px - x) + Math.abs(pz - z) < 5)) continue;
+      growPalm(es, x, col.h + 1, z, rand());
+      placed.push([x, z]);
     }
   });
 }

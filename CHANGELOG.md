@@ -1,5 +1,12 @@
 # Änderungen
 
+## 0.181.0 – 30.12.2026 (nächtlicher Ausbau: Terraform)
+- **Vulkaninsel mit schwarzem Strand:** die Vulkaninsel unter Auswahl bearbeiten hat jetzt auf Wunsch (Schalter
+  „Schwarzer Sandstrand mit Palmen“, standardmäßig an) einen schwarzen Sandstrand an der Küste und Palmen auf dem
+  Grasgürtel dahinter
+- **Ahornhain mit Bach:** der Herbstwald unter Auswahl bearbeiten kann jetzt einen Bach vom höchsten zum tiefsten
+  Randpunkt bekommen (die Bäume halten Abstand) und bemooste Felsbrocken; beides im Menü einstellbar
+
 ## 0.180.0 – 30.12.2026 (nächtlicher Ausbau: Formen)
 - **Leuchtende Pilzhöhle:** neue Form – auf den Boden zielen, eine beleuchtete Treppe führt in Blickrichtung hinunter
   in eine große, gewölbte Höhle unter geschlossener Decke. Auf ihrem Boden aus Moos und Myzel stehen riesige rote und

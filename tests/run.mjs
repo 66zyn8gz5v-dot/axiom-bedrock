@@ -2080,6 +2080,21 @@ console.log("Herbstwald");
   check(sideLogs >= 3 && L("moss_carpet") >= 1, "Herbstwald: umgefallene, bemooste Stämme (" + sideLogs + ")");
   check(outside === 0, "Herbstwald: nur in der Auswahl");
   await undo();
+  // Ahornhain mit Bach und Felsbrocken
+  dim.blocks.clear();
+  await roundTrip("Ahornhain mit Bach", () => ops.opAutumnForest(ses, { density: 80, fallen: 20, litter: 50, rocks: 8, brook: true }, rnd));
+  ops.opAutumnForest(ses, { density: 80, fallen: 20, litter: 50, rocks: 8, brook: true }, rnd);
+  await drain();
+  const m2 = {};
+  let out2 = 0;
+  for (const [k, p] of dim.blocks) {
+    const [x, y, z] = k.split(",").map(Number);
+    m2[p.type.id] = (m2[p.type.id] ?? 0) + 1;
+    if (x < 0 || x > 31 || z < 0 || z > 31 || y > 76) out2++;
+  }
+  const L2 = (s) => m2["minecraft:" + s] ?? 0;
+  check(L2("water") > 10 && L2("mossy_cobblestone") + L2("andesite") > 3 && L2("nether_wart_block") > 20 && out2 === 0, "Herbstwald: Ahornhain mit Bach und Felsbrocken, nur in der Auswahl (" + L2("water") + ")");
+  await undo();
   ses.sel = undefined;
   dim.blocks.clear();
 }
@@ -4292,6 +4307,13 @@ console.log("Vulkaninsel");
   check(pool, "Vulkaninsel: Lavasee im Krater");
   check(lavaHigh > 30 && basaltCoast > 4, "Vulkaninsel: Lavaströme am Hang, an der Küste Basalt (" + lavaHigh + "/" + basaltCoast + ")");
   check(grass > 50 && id(64, 64, 5) === "minecraft:grass_block" && id(64, 65, 5) === "minecraft:air", "Vulkaninsel: unten grün, nur in der Auswahl (" + grass + ")");
+  let blackSand = 0;
+  let palm = 0;
+  for (const p of dim.blocks.values()) {
+    if (p.type.id === "minecraft:black_concrete_powder") blackSand++;
+    if (p.type.id === "minecraft:jungle_log") palm++;
+  }
+  check(blackSand > 20 && palm > 5, "Vulkaninsel: schwarzer Sandstrand mit Palmen (" + blackSand + "/" + palm + ")");
   await undo();
   check(id(32, 64, 32) === "minecraft:grass_block", "Vulkaninsel: Rückgängig");
   ses.sel = undefined;
