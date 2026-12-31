@@ -768,6 +768,22 @@ export async function selectionMenu(ses) {
       },
     },
     {
+      text: "Fjordküste mit Schären (Blickrichtung = zum Meer)",
+      run: async () => {
+        const c = ses.s.fjordCoast;
+        const r = await new Modal("Fjordküste")
+          .slider("fjords", "Anzahl Fjorde", 0, 5, 1, c.fjords)
+          .slider("skerries", "Schären (kleine Felsinseln)", 0, 20, 1, c.skerries)
+          .slider("cliff", "Höhe der Klippen", 4, 20, 1, c.cliff)
+          .show(p);
+        if (!r) return;
+        Object.assign(c, r);
+        markDirty(ses);
+        const d = p.getViewDirection();
+        ops.opFjordCoast(ses, c, { x: d.x, z: d.z });
+      },
+    },
+    {
       text: "Teeplantage am Hang (Blickrichtung = bergauf)",
       run: async () => {
         const c = ses.s.teaPlantation;
@@ -1009,12 +1025,13 @@ export async function selectionMenu(ses) {
       },
     },
     {
-      text: "Bergsee mit Wasserfall erzeugen (Bach kommt von vorn)",
+      text: "Bergsee mit Wasserfall, Bootshaus und Steg (Bach kommt von vorn)",
       run: async () => {
         const c = ses.s.mountainLake;
         const r = await new Modal("Bergsee")
           .slider("lake", "Größe des Sees in %", 10, 100, 5, c.lake)
           .slider("peaks", "Höhe der Berge in %", 30, 100, 5, c.peaks)
+          .toggle("boathouse", "Bootshaus mit Steg und Fichten am Ufer", c.boathouse === true)
           .show(p);
         if (!r) return;
         Object.assign(c, r);

@@ -3787,6 +3787,170 @@ export function opMangroveLagoon(ses, o, rand = Math.random) {
 }
 
 /**
+ * Fichte (schmaler Kegel aus dauerhaften Fichtennadeln) für Landschaften in der Auswahl.
+ * @param {import("./edit.js").EditSession} es @param {import("./selection.js").Selection} sel
+ * @param {number} x @param {number} y Boden @param {number} z @param {number} h Stammhöhe
+ */
+function spruceCone(es, sel, x, y, z, h) {
+  const log = BlockPermutation.resolve("minecraft:spruce_log");
+  const leaves = BlockPermutation.resolve("minecraft:spruce_leaves", { persistent_bit: true });
+  for (let k = 1; k <= h; k++) if (selContains(sel, x, y + k, z)) es.set(x, y + k, z, log);
+  for (let k = 2; k <= h + 1; k++) {
+    const r = k === h + 1 ? 0 : k >= h - 1 ? 1 : (h - k) % 2 === 0 ? 2 : 1;
+    for (let dx = -r; dx <= r; dx++)
+      for (let dz = -r; dz <= r; dz++) {
+        if (Math.abs(dx) + Math.abs(dz) > r + (r === 2 ? 1 : 0)) continue;
+        const px = x + dx;
+        const py = y + k;
+        const pz = z + dz;
+        if (selContains(sel, px, py, pz) && es.id(px, py, pz) === "minecraft:air") es.set(px, py, pz, leaves);
+      }
+  }
+}
+
+/**
+ * Zerklüftete Fjordküste in der Auswahl (Blickrichtung = zum Meer): hinten felsiges Hochland mit Fichten, das in
+ * Steilklippen zum Meer abfällt. Mehrere schmale, gewundene Fjorde schneiden tief ins Land, zur Mündung hin breiter;
+ * auch an ihren Ufern stehen Klippen. Draußen im Meer liegen kleine, flache Felsinseln (Schären) mit Moos. Die
+ * Auswahl wird neu gefüllt. Anzahl Fjorde, Schären und Klippenhöhe einstellbar.
+ * @param {import("./state.js").Session} ses
+ * @param {{fjords:number, skerries:number, cliff:number}} o
+ * @param {{x:number, z:number}} dir Blickrichtung (zum Meer hin)
+ * @param {() => number} [rand]
+ */
+export function opFjordCoast(ses, o, dir, rand = Math.random) {
+  const sel = need(ses);
+  if (!sel) return;
+  const { min, max } = sel;
+  const sx = max.x - min.x + 1;
+  const sy = max.y - min.y + 1;
+  const sz = max.z - min.z + 1;
+  if (sy < 16 || Math.min(sx, sz) < 32) return err(ses.player, "Die Auswahl ist zu klein – mindestens 32×16×32 Blöcke.");
+  const d = Math.abs(dir.x) >= Math.abs(dir.z) ? { x: Math.sign(dir.x) || 1, z: 0 } : { x: 0, z: Math.sign(dir.z) || 1 };
+  const len = d.x ? sx : sz;
+  const wid = d.x ? sz : sx;
+  const seaY = min.y + Math.max(5, Math.round((sy - 1) * 0.3));
+  const cliffH = Math.max(4, Math.min(max.y - seaY - 4, Math.round(o.cliff)));
+  const seed = rand() * 1000;
+  const along = (/** @type {number} */ x, /** @type {number} */ z) => (d.x > 0 ? x - min.x : d.x < 0 ? max.x - x : d.z > 0 ? z - min.z : max.z - z);
+  const across = (/** @type {number} */ x, /** @type {number} */ z) => (d.x ? z - min.z : x - min.x);
+  const idx = (/** @type {number} */ x, /** @type {number} */ z) => (x - min.x) * sz + (z - min.z);
+  const coastT = (/** @type {number} */ c) => len * 0.55 + fbm(c / 9 + seed, 0.3, 0.7, 2) * len * 0.08;
+  const N = Math.max(0, Math.min(5, Math.round(o.fjords)));
+  const fj = Array.from({ length: N }, (_, k) => ({
+    c: wid * ((k + 0.5) / N) + (rand() - 0.5) * (wid / N) * 0.3,
+    tEnd: len * (0.1 + rand() * 0.15),
+    ph: rand() * 6.28,
+  }));
+  // Wasser-Maske: Meer vor der Küstenlinie und die Fjorde
+  const water = new Uint8Array(sx * sz);
+  for (let x = min.x; x <= max.x; x++)
+    for (let z = min.z; z <= max.z; z++) {
+      const t = along(x, z);
+      const c = across(x, z);
+      const ct = coastT(c);
+      let w = t > ct;
+      for (const f of fj) {
+        if (w || t < f.tEnd) continue;
+        const cc = f.c + Math.sin(t / 7 + f.ph) * 3;
+        const hw = 1.2 + 2.8 * Math.min(1, (t - f.tEnd) / Math.max(1, ct - f.tEnd));
+        if (Math.abs(c - cc) <= hw) w = true;
+      }
+      if (w) water[idx(x, z)] = 1;
+    }
+  // Abstand zum Wasser (an Land) bzw. zum Land (im Wasser)
+  const bfs = (/** @type {number} */ from) => {
+    const dist = new Int16Array(sx * sz).fill(-1);
+    /** @type {number[]} */
+    let q = [];
+    for (let i = 0; i < sx * sz; i++) if (water[i] === from) ((dist[i] = 0), q.push(i));
+    while (q.length) {
+      /** @type {number[]} */
+      const nq = [];
+      for (const i of q) {
+        const x = Math.floor(i / sz);
+        const z = i % sz;
+        for (const [ox, oz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+          const nx = x + ox;
+          const nz = z + oz;
+          if (nx < 0 || nz < 0 || nx >= sx || nz >= sz) continue;
+          const j = nx * sz + nz;
+          if (dist[j] >= 0) continue;
+          dist[j] = dist[i] + 1;
+          nq.push(j);
+        }
+      }
+      q = nq;
+    }
+    return dist;
+  };
+  const dLand = bfs(1); // an Land: Abstand zum Wasser
+  const dSea = bfs(0); // im Wasser: Abstand zum Land
+  /** @type {Map<string, number>} */
+  const H = new Map();
+  for (let x = min.x; x <= max.x; x++)
+    for (let z = min.z; z <= max.z; z++) {
+      const i = idx(x, z);
+      const t = along(x, z);
+      let h;
+      if (water[i]) h = seaY - 1 - Math.min(8, Math.round(dSea[i] * 0.8));
+      else {
+        const rise = Math.min(1, dLand[i] / 3); // Steilklippe in drei Blöcken
+        h = seaY + 1 + Math.round(cliffH * rise + (1 - t / len) * 4 * Math.min(1, dLand[i] / 6) + fbm(x / 6 + seed, 1.1, z / 6, 2) * 2);
+      }
+      H.set(x + "," + z, Math.max(min.y + 1, Math.min(max.y - 3, h)));
+    }
+  // Schären: kleine flache Felsinseln draußen im Meer
+  /** @type {Set<string>} */
+  const skerry = new Set();
+  const K = Math.max(0, Math.min(20, Math.round(o.skerries)));
+  for (let k = 0, tries = 0; k < K && tries < K * 30; tries++) {
+    const x = min.x + 2 + Math.floor(rand() * (sx - 4));
+    const z = min.z + 2 + Math.floor(rand() * (sz - 4));
+    const i = idx(x, z);
+    if (!water[i] || dSea[i] < 4) continue;
+    const r = 1.5 + rand() * 1.8;
+    for (let dx = -3; dx <= 3; dx++)
+      for (let dz = -3; dz <= 3; dz++) {
+        const q = Math.hypot(dx, dz) / r + (hashCell(x + dx, z + dz, k) - 0.5) * 0.3;
+        if (q > 1) continue;
+        const key = x + dx + "," + (z + dz);
+        if (!H.has(key)) continue;
+        H.set(key, seaY + 1 + Math.round((1 - q) * 2));
+        skerry.add(key);
+      }
+    k++;
+  }
+  function* after(/** @type {import("./edit.js").EditSession} */ es) {
+    const STONE = BlockPermutation.resolve("minecraft:stone");
+    const MOSS = BlockPermutation.resolve("minecraft:moss_block");
+    const ANDE = BlockPermutation.resolve("minecraft:andesite");
+    for (const key of skerry) {
+      const [x, z] = key.split(",").map(Number);
+      const h = /** @type {number} */ (H.get(key));
+      const v = hashCell(x, h, z + 7);
+      es.set(x, h, z, v < 0.35 ? MOSS : v < 0.6 ? ANDE : STONE);
+      for (let y = h - 1; y >= seaY - 2; y--) es.set(x, y, z, STONE);
+    }
+    yield;
+    // Fichten im Hochland, nicht direkt an der Klippenkante
+    let n = 0;
+    for (let x = min.x + 1; x < max.x; x++)
+      for (let z = min.z + 1; z < max.z; z++) {
+        const i = idx(x, z);
+        if (water[i] || dLand[i] < 3) continue;
+        if (hashCell(x, z, Math.floor(seed)) > 0.05) continue;
+        const h = /** @type {number} */ (H.get(x + "," + z));
+        const th = Math.min(5 + Math.floor(hashCell(z, x, 3) * 3), max.y - h - 2);
+        if (th < 3 || es.id(x, h, z) !== "minecraft:grass_block") continue;
+        spruceCone(es, /** @type {import("./selection.js").Selection} */ (sel), x, h, z, th);
+        if (++n % 8 === 0) yield;
+      }
+  }
+  writeTerrain(ses, sel, H, seaY, max.y + 10, "Fjordküste", after);
+}
+
+/**
  * Terrassierte Teeplantage am Hang in der Auswahl (Blickrichtung = bergauf): der Boden wird zu schmalen Terrassen, die
  * in Blickrichtung Stufe um Stufe ansteigen. Jede Terrasse trägt Reihen grüner Teebüsche, dazwischen Pfade aus
  * Erdweg; die Stufenkanten sind mit Bruchstein gemauert. In der Mitte führt eine Treppe bis ganz nach oben, und auf der
@@ -6292,7 +6456,8 @@ export function opMushroomForest(ses, o, rand = Math.random) {
  * Bergsee in der Auswahl: ringsum Berge (oben Fels und Schnee), in der Mitte eine Mulde mit See. Von der Seite in
  * Blickrichtung stürzt ein Bach in einer Rinne die Bergflanke hinab in den See (Wasserfall).
  * @param {import("./state.js").Session} ses
- * @param {{lake:number, peaks:number}} o lake = Seegröße in %, peaks = Berghöhe in %
+ * Auf Wunsch steht am Ufer auf deiner Seite ein Bootshaus mit Steg in den See, und Fichten säumen das Ufer.
+ * @param {{lake:number, peaks:number, boathouse?:boolean}} o lake = Seegröße in %, peaks = Berghöhe in %, boathouse = Bootshaus, Steg und Fichten
  * @param {{x:number, z:number}} dir Blickrichtung (der Bach kommt von der gegenüberliegenden Seite)
  * @param {() => number} [rand]
  */
@@ -6352,6 +6517,71 @@ export function opMountainLake(ses, o, dir, rand = Math.random) {
       }
     }
     yield;
+    if (!o.boathouse) return;
+    // Bootshaus mit Steg am Ufer auf der Seite des Spielers (gegenüber dem Bach)
+    const P = (/** @type {string} */ id) => BlockPermutation.resolve(id);
+    const A = air();
+    const cd = Math.abs(ux) >= Math.abs(uz) ? { x: -Math.sign(ux), z: 0 } : { x: 0, z: -Math.sign(uz) }; // vom See zu dir
+    const c0x = Math.round(cx);
+    const c0z = Math.round(cz);
+    const cell = (/** @type {number} */ s, /** @type {number} */ off) => [c0x + cd.x * s - cd.z * off, c0z + cd.z * s + cd.x * off];
+    const set = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {BlockPermutation} */ b) => {
+      if (selContains(/** @type {import("./selection.js").Selection} */ (sel), x, y, z)) es.set(x, y, z, b);
+    };
+    let s0 = 0;
+    const lim = (cd.x ? hx : hz) - 7;
+    while (s0 < lim) {
+      const [x, z] = cell(s0, 0);
+      if ((H.get(x + "," + z) ?? lakeY) > lakeY) break;
+      s0++;
+    }
+    const F = lakeY + 1;
+    /** @type {[number, number][]} */
+    const hut = [];
+    if (s0 < lim && F + 6 <= max.y) {
+      for (let s = s0; s <= s0 + 4; s++)
+        for (let off = -2; off <= 3; off++) {
+          const [x, z] = cell(s, off);
+          hut.push([x, z]);
+          const g = H.get(x + "," + z) ?? F;
+          for (let y = Math.min(g, F) + 1; y < F; y++) set(x, y, z, P("minecraft:cobblestone"));
+          set(x, F, z, P("minecraft:spruce_planks"));
+          const edge = s === s0 || s === s0 + 4 || off === -2 || off === 3;
+          const corner = (s === s0 || s === s0 + 4) && (off === -2 || off === 3);
+          for (let y = 1; y <= 4; y++) {
+            let b = edge && y <= 3 ? P(corner ? "minecraft:spruce_log" : "minecraft:spruce_planks") : A;
+            if (s === s0 && (off === 0 || off === 1) && y <= 2) b = A; // Tor zum Steg
+            if ((off === -2 || off === 3) && s === s0 + 2 && y === 2) b = P("minecraft:glass_pane");
+            set(x, F + y, z, b);
+          }
+          set(x, F + 4, z, P("minecraft:dark_oak_planks"));
+          if (off >= -1 && off <= 2) set(x, F + 5, z, P("minecraft:dark_oak_planks"));
+          set(x, F + 6, z, A);
+        }
+      const [lx, lz] = cell(s0 + 2, 0);
+      set(lx, F + 3, lz, P("minecraft:lantern"));
+      // Steg in den See mit Pfählen
+      for (let s = s0 - 1; s >= Math.max(1, s0 - 8); s--)
+        for (const off of [0, 1]) {
+          const [x, z] = cell(s, off);
+          set(x, F, z, P("minecraft:spruce_planks"));
+          if ((s0 - s) % 3 === 0) {
+            const g = H.get(x + "," + z) ?? lakeY - 3;
+            for (let y = g + 1; y < F; y++) set(x, y, z, P("minecraft:spruce_log"));
+          }
+        }
+      yield;
+    }
+    // Fichten am Ufer
+    let n = 0;
+    for (const [k, h] of H) {
+      if (h <= lakeY || h > lakeY + 5 || h + 9 > max.y) continue;
+      const [x, z] = k.split(",").map(Number);
+      if (hashCell(x, z, 31) > 0.08 || hut.some(([hx2, hz2]) => Math.abs(hx2 - x) + Math.abs(hz2 - z) < 4)) continue;
+      if (es.id(x, h, z) !== "minecraft:grass_block") continue;
+      spruceCone(es, /** @type {import("./selection.js").Selection} */ (sel), x, h, z, 5 + Math.floor(hashCell(z, x, 5) * 3));
+      if (++n % 8 === 0) yield;
+    }
   }
   writeTerrain(ses, sel, H, lakeY, snowY, "Bergsee", after);
 }

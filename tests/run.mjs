@@ -3482,6 +3482,55 @@ console.log("Gletschertor & Mangroven-Lagune");
   dim.blocks.clear();
 }
 
+console.log("Fjordküste");
+{
+  dim.blocks.clear();
+  let seed = 515;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const id = (x, y, z) => dim._get(x, y, z).type.id;
+  ses.sel = boxSel(dim.id, { x: 0, y: 58, z: 0 }, { x: 20, y: 85, z: 20 });
+  ops.opFjordCoast(ses, { fjords: 3, skerries: 8, cliff: 10 }, { x: 0, z: 1 }, rnd);
+  check(player.messages.at(-1).includes("klein"), "Fjordküste: zu kleine Auswahl wird abgelehnt");
+  ses.sel = boxSel(dim.id, { x: 0, y: 58, z: 0 }, { x: 47, y: 85, z: 47 });
+  await roundTrip("Fjordküste", () => ops.opFjordCoast(ses, { fjords: 3, skerries: 8, cliff: 10 }, { x: 0, z: 1 }, rnd));
+  ops.opFjordCoast(ses, { fjords: 3, skerries: 8, cliff: 10 }, { x: 0, z: 1 }, rnd);
+  await drain();
+  const seaY = 66;
+  const m = {};
+  let leak = 0;
+  let fjordWater = 0;
+  let cliff = 0;
+  let skerry = 0;
+  let out = 0;
+  const topAt = (x, z) => {
+    for (let y = 85; y > 58; y--) if (id(x, y, z) !== "minecraft:air") return y;
+    return 58;
+  };
+  for (const [k, p] of dim.blocks) {
+    const [x, y, z] = k.split(",").map(Number);
+    m[p.type.id] = (m[p.type.id] ?? 0) + 1;
+    if (x < 0 || x > 47 || z < 0 || z > 47 || y < 58 || y > 85) out++;
+    if (p.type.id === "minecraft:water") {
+      for (const [ox, oz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const nx = x + ox;
+        const nz = z + oz;
+        if (nx >= 0 && nx <= 47 && nz >= 0 && nz <= 47 && id(nx, y, nz) === "minecraft:air") leak++;
+      }
+      if (y === seaY && z < 20) fjordWater++;
+      if (y === seaY && x > 0 && x < 47 && z > 0 && z < 47) for (const [ox, oz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (topAt(x + 3 * ox, z + 3 * oz) >= seaY + 8) cliff++;
+    }
+    if (/moss_block|andesite/.test(p.type.id) && y > seaY && y <= seaY + 3 && z > 30) skerry++;
+  }
+  const L = (s) => m["minecraft:" + s] ?? 0;
+  check(id(24, seaY, 46) === "minecraft:water" && topAt(5, 2) >= seaY + 8 && fjordWater > 20 && leak === 0, "Fjordküste: Meer vorn, Hochland hinten, Fjorde tief im Land, dicht (" + fjordWater + "/" + leak + ")");
+  check(cliff > 30, "Fjordküste: Steilklippen an Küste und Fjorden (" + cliff + ")");
+  check(skerry > 3 && L("spruce_leaves") > 20 && out === 0, "Fjordküste: Schären im Meer und Fichten im Hochland, nur in der Auswahl (" + skerry + "/" + L("spruce_leaves") + ")");
+  await undo();
+  check(id(24, 64, 24) === "minecraft:grass_block" && id(24, 66, 46) === "minecraft:air", "Fjordküste: Rückgängig");
+  ses.sel = undefined;
+  dim.blocks.clear();
+}
+
 console.log("Teeplantage & Wüstenoase");
 {
   dim.blocks.clear();
@@ -3988,6 +4037,30 @@ console.log("Bergsee");
   check(hi >= 82 && snow > 20, "Bergsee: Berge ringsum mit Schnee (" + hi + "/" + snow + ")");
   check(leak === 0, "Bergsee: See ist eingefasst (" + leak + ")");
   check(fall >= 8, "Bergsee: Bach stürzt von der Seite in Blickrichtung herab (" + fall + ")");
+  await undo();
+  // mit Bootshaus, Steg und Fichten
+  dim.blocks.clear();
+  seed = 43;
+  await roundTrip("Bergsee mit Bootshaus", () => ops.opMountainLake(ses, { lake: 50, peaks: 80, boathouse: true }, { x: 1, z: 0 }, rnd));
+  seed = 43;
+  ops.opMountainLake(ses, { lake: 50, peaks: 80, boathouse: true }, { x: 1, z: 0 }, rnd);
+  await drain();
+  {
+    const m = {};
+    let leak2 = 0;
+    let jetty = 0;
+    let out = 0;
+    for (const [k, p] of dim.blocks) {
+      const [x, y, z] = k.split(",").map(Number);
+      m[p.type.id] = (m[p.type.id] ?? 0) + 1;
+      if (x < 0 || x > 47 || z < 0 || z > 47 || y < 58 || y > 90) out++;
+      if (p.type.id === "minecraft:water" && y <= lakeY) for (const [ox, oz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (id(x + ox, y, z + oz) === "minecraft:air") leak2++;
+      if (p.type.id === "minecraft:spruce_planks" && y === lakeY + 1 && id(x, lakeY, z) === "minecraft:water") jetty++;
+    }
+    const L = (s) => m["minecraft:" + s] ?? 0;
+    check(jetty >= 6 && L("glass_pane") >= 2 && L("lantern") === 1 && L("dark_oak_planks") > 20 && L("cobblestone") + L("spruce_planks") > 40, "Bergsee: Bootshaus mit Steg über dem Wasser (" + jetty + ")");
+    check(L("spruce_leaves") > 30 && leak2 === 0 && out === 0, "Bergsee: Fichten am Ufer, See dicht, nur in der Auswahl (" + L("spruce_leaves") + "/" + leak2 + ")");
+  }
   await undo();
   ses.sel = undefined;
   dim.blocks.clear();

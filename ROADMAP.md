@@ -227,8 +227,10 @@ Zwei Ausbau-Runden pro Nacht: 23 Uhr Terraform, 0 Uhr Formen. Die Punkte werden 
 - [x] **Wüstenoase mit Felsbögen und Dattelpalmen** (v0.179): Quellteich, Dattelpalmen, Felsbögen und Felsnadeln im Sand
 - [x] **Vulkanische Insel mit Strand** (v0.181): bestehende Vulkaninsel um schwarzen Sandstrand und Palmen ergänzt
 - [x] **Herbstlicher Ahornhain mit Bach** (v0.181): bestehender Herbstwald um Bach und bemooste Felsbrocken ergänzt
-- [ ] **Bergsee mit Bootshaus und Steg**: Auswahl zwischen Bergen mit klarem See, kleinem Bootshaus, Steg und Fichten am Ufer
-- [ ] **Zerklüftete Fjordküste mit Inseln**: Auswahl am Meer mit tief eingeschnittenen Buchten, Schären und Felsklippen
+- [x] **Bergsee mit Bootshaus und Steg** (v0.183): bestehender Bergsee um Bootshaus, Steg und Fichten am Ufer ergänzt
+- [x] **Zerklüftete Fjordküste mit Inseln** (v0.183): Hochland mit Steilklippen, gewundene Fjorde, Schären, Fichten
+- [ ] **Blühende Kirschgarten-Terrassen**: Auswahl am Hang mit Kirschbäumen, rosa Blütenteppich, Steinlaternen und Teich
+- [ ] **Sumpfiger Urwald mit Baumriesen**: Auswahl mit riesigen Bäumen, Brettwurzeln, Lianen, Tümpeln und Farnen
 
 ### Formen (Figuren) vertiefen
 - [x] **Vorschau vor dem Setzen** (v0.20): Partikel-Umriss der Form am Blickziel, erst der nächste Klick setzt sie

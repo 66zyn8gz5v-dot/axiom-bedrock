@@ -1,5 +1,14 @@
 # Änderungen
 
+## 0.183.0 – 31.12.2026 (nächtlicher Ausbau: Terraform)
+- **Fjordküste mit Schären:** neu unter Auswahl bearbeiten – Blickrichtung = zum Meer. Hinten liegt felsiges
+  Hochland mit Fichten, das in Steilklippen zum Meer abfällt; mehrere schmale, gewundene Fjorde schneiden tief ins Land
+  und werden zur Mündung hin breiter. Draußen im Meer liegen kleine, flache Felsinseln mit Moos. Anzahl Fjorde, Schären
+  und Klippenhöhe einstellbar
+- **Bergsee mit Bootshaus und Steg:** der Bergsee hat jetzt den Schalter „Bootshaus mit Steg und Fichten am Ufer“ –
+  am Ufer auf deiner Seite steht dann ein Holzbootshaus mit Tor, Fenstern und Laterne, ein Steg auf Pfählen führt in
+  den See, und Fichten säumen das Ufer
+
 ## 0.182.0 – 31.12.2026 (nächtlicher Ausbau: Formen)
 - **Uhrturm mit Glockenspiel am Platz:** neue Form – in Blickrichtung ein gepflasterter Platz mit Bänken und
   Laternen, in der Mitte ein hoher Turm aus Muster 1 mit Tür und Fenstern. Oben hat er an allen vier Seiten ein rundes
