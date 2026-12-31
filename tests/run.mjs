@@ -6770,6 +6770,25 @@ console.log("Holländermühle & Schwebende Insel");
   const water = [...dim.blocks.entries()].filter(([, p]) => p.type.id === "minecraft:water").length;
   check(water >= 3 && [80, 81].some((y) => id(0, y, -3) === "minecraft:water"), "Schwebende Insel: Bach zur Kante (" + water + ")");
   await undo();
+  dim.blocks.clear();
+  Object.assign(ses.s.shape, { type: "floatisland", rx: 10, ry: 4, rz: 6 });
+  await roundTrip("Schwebende Insel mit Teich", () => use("axiom:shape", G));
+  await use("axiom:shape", G);
+  {
+    const m = {};
+    let rocks = 0;
+    let pondW = 0;
+    for (const [k, p] of dim.blocks) {
+      const [x, y, z] = k.split(",").map(Number);
+      m[p.type.id] = (m[p.type.id] ?? 0) + 1;
+      if (p.type.id === "minecraft:grass_block" && Math.hypot(x, z) > 12) rocks++;
+      if (p.type.id === "minecraft:water" && Math.hypot(x, z + 5) <= 2 && id(x, y - 1, z) === "minecraft:water") pondW++;
+    }
+    const L = (s) => m["minecraft:" + s] ?? 0;
+    check(pondW >= 5 && L("clay") >= 5 && L("waterlily") === 1, "Schwebende Insel: Teich an der Quelle mit Seerose (" + pondW + ")");
+    check(L("poppy") + L("dandelion") + L("cornflower") + L("oxeye_daisy") >= 5 && rocks >= 10, "Schwebende Insel: Blumen und schwebende Felsbrocken (" + rocks + ")");
+  }
+  await undo();
   player.view = oldView;
   ses.s.pattern = oldP;
   ses.s.pattern2 = oldP2;
@@ -7621,6 +7640,33 @@ console.log("Uhrturm & Pyramidenstadt");
   check(id(0, 65, 24) === "minecraft:air" && id(0, 67, 25) === "minecraft:air" && id(0, 68, 25) === "minecraft:chiseled_sandstone", "Pyramidenstadt: Gang in die große Pyramide");
   check(id(0, 64, 5) === "minecraft:smooth_sandstone" && id(2, 64, 5) === "minecraft:cut_sandstone" && id(-4, 65, 2) === "minecraft:cut_sandstone" && id(-4, 67, 2) === "minecraft:chiseled_sandstone" && id(-5, 67, 2) === "minecraft:blue_terracotta" && id(4, 67, 14) === "minecraft:chiseled_sandstone", "Pyramidenstadt: Prozessionsstraße mit Statuen auf beiden Seiten");
   check(id(0, 64, 18) === "minecraft:cut_sandstone" && id(0, 69, 18) === "minecraft:cut_sandstone" && id(3, 66, 18) === "minecraft:smooth_sandstone" && id(3, 68, 18) === "minecraft:chiseled_sandstone" && id(0, 66, 18) === "minecraft:air", "Pyramidenstadt: Tempel mit Säulen vor der Pyramide");
+  await undo();
+  player.view = oldView;
+  ses.s.pattern = oldP;
+  ses.s.pattern2 = oldP2;
+  Object.assign(ses.s.shape, { type: "sphere", rx: 4, ry: 4, rz: 4 });
+  dim.blocks.clear();
+}
+
+console.log("Kai mit Portalkran");
+{
+  dim.blocks.clear();
+  const oldView = player.view;
+  const oldP = ses.s.pattern;
+  const oldP2 = ses.s.pattern2;
+  player.view = { x: 0, y: 0, z: 1 };
+  ses.s.pattern = parsePattern("bricks");
+  ses.s.pattern2 = parsePattern("dark_oak_planks");
+  const id = (x, y, z) => dim._get(x, y, z).type.id;
+  const O = "minecraft:orange_concrete";
+  Object.assign(ses.s.shape, { type: "quaycrane", rx: 12, ry: 4, rz: 4, anchor: "center" });
+  await roundTrip("Portalkran", () => use("axiom:shape", G));
+  await use("axiom:shape", G);
+  check(id(0, 63, 10) === "minecraft:water" && id(0, 64, 6) === "minecraft:smooth_stone" && id(5, 65, 0) === "minecraft:rail" && id(5, 65, 5) === "minecraft:rail" && id(13, 63, 10) === "minecraft:stone_bricks", "Portalkran: Hafenbecken mit Kaimauer und Kranschienen");
+  check(id(2, 65, 0) === "minecraft:iron_block" && id(2, 70, 0) === O && id(-2, 70, 5) === O && id(0, 77, 1) === O && id(0, 75, 14) === O && id(0, 76, 14) === "minecraft:iron_bars" && id(0, 73, -3) === "minecraft:gray_concrete" && id(0, 73, 5) === "minecraft:glass" && id(0, 72, 5) === "minecraft:white_concrete", "Portalkran: vier Beine, Ausleger übers Wasser, Gegengewicht und Führerhaus");
+  check(id(0, 70, 12) === "minecraft:chain" && id(0, 66, 12) === "minecraft:blue_concrete" && id(0, 64, 12) === "minecraft:air", "Portalkran: Container hängt an der Kette");
+  check(id(11, 65, -3) === "minecraft:iron_bars" && /_concrete$/.test(id(8, 65, -3)) && /_concrete$/.test(id(8, 65, -6)), "Portalkran: bunte Containerstapel");
+  check(id(6, 65, -9) === "minecraft:air" && id(11, 66, -9) === "minecraft:bricks" && id(10, 68, -9) === "minecraft:glass_pane" && id(6, 70, -8) === "minecraft:dark_oak_planks" && id(6, 74, -12) === "minecraft:dark_oak_planks" && id(9, 65, -8) === "minecraft:chest" && id(9, 66, -8) === "minecraft:barrel", "Portalkran: Lagerhäuser mit Satteldach, Tor und Kisten");
   await undo();
   player.view = oldView;
   ses.s.pattern = oldP;

@@ -1,5 +1,13 @@
 # Änderungen
 
+## 0.184.0 – 01.01.2027 (nächtlicher Ausbau: Formen)
+- **Kai mit Portalkran und Lagerhäusern:** neue Form – in Blickrichtung ein Hafenbecken mit Kaimauer und Pollern. Auf
+  dem Kai laufen Kranschienen, darauf steht ein großer orangefarbener Portalkran mit vier Beinen, Führerhaus, langem
+  Ausleger über dem Wasser, Gegengewicht und einem Container an der Kette. Dahinter stapeln sich bunte Container, ganz
+  hinten stehen zwei Lagerhäuser aus Muster 1 mit Satteldach aus Muster 2, Toren und Kisten. Radius X = halbe Kaibreite
+- **Schwebende Insel:** ab Radius 7 liegt an der Quelle ein kleiner Teich mit Seerose, auf der Wiese blühen Blumen,
+  und ringsum schweben drei kleine Felsbrocken mit Gras
+
 ## 0.183.0 – 31.12.2026 (nächtlicher Ausbau: Terraform)
 - **Fjordküste mit Schären:** neu unter Auswahl bearbeiten – Blickrichtung = zum Meer. Hinten liegt felsiges
   Hochland mit Fichten, das in Steilklippen zum Meer abfällt; mehrere schmale, gewundene Fjorde schneiden tief ins Land
