@@ -229,8 +229,10 @@ Zwei Ausbau-Runden pro Nacht: 23 Uhr Terraform, 0 Uhr Formen. Die Punkte werden 
 - [x] **Herbstlicher Ahornhain mit Bach** (v0.181): bestehender Herbstwald um Bach und bemooste Felsbrocken ergänzt
 - [x] **Bergsee mit Bootshaus und Steg** (v0.183): bestehender Bergsee um Bootshaus, Steg und Fichten am Ufer ergänzt
 - [x] **Zerklüftete Fjordküste mit Inseln** (v0.183): Hochland mit Steilklippen, gewundene Fjorde, Schären, Fichten
-- [ ] **Blühende Kirschgarten-Terrassen**: Auswahl am Hang mit Kirschbäumen, rosa Blütenteppich, Steinlaternen und Teich
-- [ ] **Sumpfiger Urwald mit Baumriesen**: Auswahl mit riesigen Bäumen, Brettwurzeln, Lianen, Tümpeln und Farnen
+- [x] **Blühende Kirschgarten-Terrassen** (v0.185): Terrassen mit Kirschbäumen, Blütenteppich, Steinlaternen und Teich
+- [x] **Sumpfiger Urwald mit Baumriesen** (v0.185): Baumriesen mit Brettwurzeln und Lianen, Tümpel, Farne, Moos
+- [ ] **Kreidefelsen an der Steilküste**: Auswahl am Meer mit weißen Kreideklippen, grüner Kuppe, Kiesstrand und Brandung
+- [ ] **Bambuswald mit Pfad und Bach**: Auswahl mit dichtem Bambus, einem gewundenen Kiespfad, Bach mit Steinen und Moos
 
 ### Formen (Figuren) vertiefen
 - [x] **Vorschau vor dem Setzen** (v0.20): Partikel-Umriss der Form am Blickziel, erst der nächste Klick setzt sie

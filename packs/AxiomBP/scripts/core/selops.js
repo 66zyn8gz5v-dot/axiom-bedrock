@@ -4162,6 +4162,327 @@ export function opDesertOasis(ses, o, rand = Math.random) {
 }
 
 /**
+ * Blühende Kirschgarten-Terrassen in der Auswahl (Blickrichtung = bergauf): der Boden wird zu breiten Terrassen mit
+ * gemauerten Kanten, die in Blickrichtung ansteigen. Auf den Terrassen stehen Kirschbäume mit rosa Kronen über einem
+ * Teppich aus Blütenblättern, an den Wegen Steinlaternen. In der Mitte führt eine Treppe nach oben, und auf der
+ * untersten Terrasse liegt ein Teich mit Seerosen und Trittsteinen. Stufenhöhe einstellbar.
+ * @param {import("./state.js").Session} ses
+ * @param {{step:number, trees:number}} o step = Stufenhöhe, trees = Baumdichte in %
+ * @param {{x:number, z:number}} view
+ * @param {() => number} [rand]
+ */
+export function opCherryTerraces(ses, o, view, rand = Math.random) {
+  const sel = need(ses);
+  if (!sel) return;
+  const { min, max } = sel;
+  const sx = max.x - min.x + 1;
+  const sz = max.z - min.z + 1;
+  if (Math.min(sx, sz) < 20) return err(ses.player, "Die Auswahl ist zu klein – mindestens 20 × 20 Blöcke.");
+  const d = Math.abs(view.x) >= Math.abs(view.z) ? { x: Math.sign(view.x) || 1, z: 0 } : { x: 0, z: Math.sign(view.z) || 1 };
+  const len = d.x ? sx : sz;
+  const wid = d.x ? sz : sx;
+  const st = Math.max(1, Math.min(4, Math.round(o.step)));
+  const Lt = 7; // Tiefe einer Terrasse
+  const n = Math.max(2, Math.floor(len / Lt));
+  /** @type {Map<string, BlockPermutation>} */
+  const cache = new Map();
+  const P = (/** @type {string} */ id, /** @type {Record<string, any>} */ stt = {}) => {
+    const k = id + JSON.stringify(stt);
+    let p = cache.get(k);
+    if (!p) {
+      try {
+        p = BlockPermutation.resolve(id, stt);
+      } catch {
+        p = BlockPermutation.resolve(id);
+      }
+      cache.set(k, p);
+    }
+    return p;
+  };
+  const A = air();
+  const seed = Math.floor(rand() * 100000);
+  const along = (/** @type {number} */ x, /** @type {number} */ z) => (d.x > 0 ? x - min.x : d.x < 0 ? max.x - x : d.z > 0 ? z - min.z : max.z - z);
+  const across = (/** @type {number} */ x, /** @type {number} */ z) => (d.x ? z - min.z : x - min.x);
+  const toXZ = (/** @type {number} */ t, /** @type {number} */ c) => (d.x ? [d.x > 0 ? min.x + t : max.x - t, min.z + c] : [min.x + c, d.z > 0 ? min.z + t : max.z - t]);
+  const cc = Math.floor(wid / 2);
+  const stair = P("minecraft:stone_brick_stairs", { weirdo_direction: STAIR_DIRS.find(([x, z]) => x === d.x && z === d.z)?.[2] ?? 0, upside_down_bit: false });
+  // Teich auf der untersten Terrasse, seitlich der Treppe
+  const pc = { t: Math.floor(Lt / 2), c: Math.round(wid * 0.27) };
+  const inPond = (/** @type {number} */ t, /** @type {number} */ c) => ((t - pc.t) / 2.6) ** 2 + ((c - pc.c) / Math.max(2.5, wid * 0.13)) ** 2 <= 1;
+  runEdit(ses.player, { label: "Kirschgarten-Terrassen", region: { min, max } }, function* (es) {
+    let low = Infinity;
+    for (let x = min.x; x <= max.x; x++)
+      for (let z = min.z; z <= max.z; z++) {
+        const g = groundY(es, x, z, max.y, max.y - min.y);
+        if (g !== null) low = Math.min(low, g);
+      }
+    if (low === Infinity) return;
+    const base = Math.max(min.y + 3, Math.min(max.y - 10 - st * (n - 1), low));
+    /** @type {Map<string, number>} */
+    const TOP = new Map();
+    let cnt = 0;
+    for (let x = min.x; x <= max.x; x++)
+      for (let z = min.z; z <= max.z; z++) {
+        const t = along(x, z);
+        const c = across(x, z);
+        const k = Math.min(n - 1, Math.floor(t / Lt));
+        const j = t - k * Lt;
+        const top = base + st * k;
+        TOP.set(x + "," + z, top);
+        const g = groundY(es, x, z, max.y, max.y - min.y) ?? base;
+        for (let y = Math.min(g, base - 3) + 1; y <= top; y++) es.set(x, y, z, P(j === 0 && k > 0 && y > top - st ? (hashCell(x, y, z + seed) < 0.3 ? "minecraft:mossy_stone_bricks" : "minecraft:stone_bricks") : "minecraft:dirt"));
+        for (let y = top + 1; y <= Math.min(max.y, Math.max(g, top) + 2); y++) es.set(x, y, z, A);
+        const path = Math.abs(c - cc) <= 1 || j === 1;
+        if (k === 0 && inPond(t, c)) {
+          const deep = ((t - pc.t) / 2.6) ** 2 + ((c - pc.c) / Math.max(2.5, wid * 0.13)) ** 2 < 0.4;
+          es.set(x, top, z, P("minecraft:water"));
+          es.set(x, top - 1, z, P(deep ? "minecraft:water" : "minecraft:clay"));
+          if (deep) es.set(x, top - 2, z, P("minecraft:clay"));
+          if (hashCell(z, x, seed) < 0.12) es.set(x, top + 1, z, P("minecraft:waterlily"));
+          else if (!deep && hashCell(x, z, seed + 9) < 0.15) es.set(x, top, z, P("minecraft:mossy_cobblestone")); // Trittstein
+        } else {
+          es.set(x, top, z, P(path ? "minecraft:gravel" : "minecraft:grass_block"));
+          if (!path && hashCell(x, z, seed + 1) < 0.55) es.set(x, top + 1, z, P("minecraft:pink_petals", { growth: Math.floor(hashCell(z, x, 4) * 4) }));
+        }
+        if (++cnt % 256 === 0) yield;
+      }
+    yield;
+    // Treppe in der Mitte
+    for (let k = 1; k < n; k++)
+      for (let i = 0; i < st; i++) {
+        const t = k * Lt - st + i;
+        const y = base + st * (k - 1) + 1 + i;
+        for (const dc of [-1, 0, 1]) {
+          const [x, z] = toXZ(t, cc + dc);
+          for (let yy = base + st * (k - 1) + 1; yy < y; yy++) es.set(x, yy, z, P("minecraft:stone_bricks"));
+          es.set(x, y, z, stair);
+          for (let yy = y + 1; yy <= Math.min(max.y, y + 2); yy++) es.set(x, yy, z, A);
+        }
+      }
+    yield;
+    // Steinlaternen links und rechts der Treppe auf jeder Terrasse
+    const lantern = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) => {
+      if (y + 3 > max.y) return;
+      es.set(x, y + 1, z, P("minecraft:stone_brick_wall"));
+      es.set(x, y + 2, z, P("minecraft:lantern"));
+      es.set(x, y + 3, z, P("minecraft:stone_brick_slab"));
+    };
+    for (let k = 0; k < n; k++)
+      for (const dc of [-2, 2]) {
+        const [x, z] = toXZ(k * Lt + 3, cc + dc);
+        lantern(x, base + st * k, z);
+      }
+    yield;
+    // Kirschbäume auf den Terrassen
+    const log = P("minecraft:cherry_log");
+    const leaves = P("minecraft:cherry_leaves", { persistent_bit: true });
+    const leaf = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) => {
+      if (!selContains(sel, x, y, z)) return;
+      const id = es.id(x, y, z);
+      if (!id || id === "minecraft:air" || id === "minecraft:pink_petals") es.set(x, y, z, leaves);
+    };
+    /** @type {{x:number, z:number}[]} */
+    const trees = [];
+    const tries = Math.round((sx * sz * Math.max(0, o.trees)) / 1500);
+    for (let i = 0; i < tries; i++) {
+      const t = Math.floor(rand() * len);
+      const c = 2 + Math.floor(rand() * (wid - 4));
+      const k = Math.min(n - 1, Math.floor(t / Lt));
+      const j = t - k * Lt;
+      if (j < 2 || j > Lt - 2 || Math.abs(c - cc) <= 3 || (k === 0 && inPond(t, c)) || (k === 0 && Math.hypot(t - pc.t, c - pc.c) < wid * 0.2)) continue;
+      const [x, z] = toXZ(t, c);
+      if (trees.some((q) => Math.hypot(q.x - x, q.z - z) < 6)) continue;
+      const g = /** @type {number} */ (TOP.get(x + "," + z));
+      const tH = 4 + Math.floor(rand() * 2);
+      if (g + tH + 3 > max.y) continue;
+      trees.push({ x, z });
+      for (let kk = 1; kk <= tH; kk++) es.set(x, g + kk, z, log);
+      const top = g + tH;
+      for (let dy = -1; dy <= 2; dy++) {
+        const r = dy === 2 ? 1.5 : dy === 1 ? 2.6 : dy === 0 ? 3.2 : 2.2;
+        for (let dx = -4; dx <= 4; dx++)
+          for (let dz = -4; dz <= 4; dz++) {
+            const dd = Math.hypot(dx, dz);
+            if (dd > r || (dy === -1 && dd < 1.5)) continue;
+            leaf(x + dx, top + dy, z + dz);
+          }
+      }
+      yield;
+    }
+  });
+}
+
+/**
+ * Sumpfiger Urwald mit Baumriesen auf dem vorhandenen Boden in der Auswahl: riesige Bäume mit 2 × 2 dickem Stamm,
+ * flügelartigen Brettwurzeln am Fuß und einer weiten, flachen Krone, von der Lianen herabhängen; auch an den Stämmen
+ * ranken Lianen. Dazwischen liegen Tümpel mit Schlammrand, der Boden ist aus Schlamm, Moos und Podsol mit Farnen und
+ * kleinen Urwaldbüschen. Anzahl Baumriesen und Tümpel einstellbar.
+ * @param {import("./state.js").Session} ses
+ * @param {{giants:number, pools:number}} o giants = Anzahl Baumriesen, pools = Tümpel in %
+ * @param {() => number} [rand]
+ */
+export function opSwampJungle(ses, o, rand = Math.random) {
+  const sel = need(ses);
+  if (!sel) return;
+  const { min, max } = sel;
+  const sx = max.x - min.x + 1;
+  const sz = max.z - min.z + 1;
+  if (Math.min(sx, sz) < 16 || max.y - min.y < 16) return err(ses.player, "Die Auswahl ist zu klein – mindestens 16 × 16 Blöcke und 17 hoch.");
+  /** @type {Map<string, BlockPermutation>} */
+  const cache = new Map();
+  const P = (/** @type {string} */ id, /** @type {Record<string, any>} */ st = {}) => {
+    const k = id + JSON.stringify(st);
+    let p = cache.get(k);
+    if (!p) {
+      try {
+        p = BlockPermutation.resolve(id, st);
+      } catch {
+        p = BlockPermutation.resolve(id);
+      }
+      cache.set(k, p);
+    }
+    return p;
+  };
+  const A = air();
+  const seed = rand() * 1000;
+  const VINE = /** @type {[number, number, number][]} */ ([
+    [1, 0, 8],
+    [-1, 0, 2],
+    [0, 1, 1],
+    [0, -1, 4],
+  ]);
+  const poolLevel = 0.55 - Math.max(0, Math.min(100, o.pools)) / 100 * 0.6;
+  runEdit(ses.player, { label: "Sumpf-Urwald", region: { min, max } }, function* (es) {
+    const put = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {BlockPermutation} */ b) => {
+      if (selContains(sel, x, y, z)) es.set(x, y, z, b);
+    };
+    const free = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) => selContains(sel, x, y, z) && es.id(x, y, z) === "minecraft:air";
+    /** @type {Map<string, number>} */
+    const G = new Map();
+    /** @type {Set<string>} */
+    const pool = new Set();
+    let cnt = 0;
+    for (let x = min.x; x <= max.x; x++)
+      for (let z = min.z; z <= max.z; z++) {
+        const g = groundY(es, x, z, max.y, max.y - min.y);
+        if (g === null || g >= max.y - 2) continue;
+        G.set(x + "," + z, g);
+        const edge = Math.min(x - min.x, max.x - x, z - min.z, max.z - z);
+        const f = fbm(x / 7 + seed, 0.6, z / 7, 2) + 0.5;
+        if (edge >= 2 && f < poolLevel) {
+          // Tümpel (1–2 tief), dicht eingefasst
+          const depth = f < poolLevel - 0.15 ? 2 : 1;
+          for (let y = g - depth + 1; y <= g; y++) put(x, y, z, P("minecraft:water"));
+          put(x, g - depth, z, P("minecraft:mud"));
+          pool.add(x + "," + z);
+          if (hashCell(x, z, 11) < 0.08) put(x, g + 1, z, P("minecraft:waterlily"));
+        } else {
+          const r = hashCell(x, z, 12);
+          put(x, g, z, P(f < poolLevel + 0.12 ? "minecraft:mud" : r < 0.35 ? "minecraft:moss_block" : r < 0.6 ? "minecraft:podzol" : "minecraft:grass_block"));
+          if (free(x, g + 1, z)) {
+            const q = hashCell(z, x, 13);
+            if (q < 0.12) put(x, g + 1, z, P("minecraft:fern"));
+            else if (q < 0.17 && free(x, g + 2, z)) {
+              put(x, g + 1, z, P("minecraft:large_fern", { upper_block_bit: false }));
+              put(x, g + 2, z, P("minecraft:large_fern", { upper_block_bit: true }));
+            } else if (q < 0.22) put(x, g + 1, z, P("minecraft:moss_carpet"));
+          }
+        }
+        if (++cnt % 256 === 0) yield;
+      }
+    // Tümpel dicht machen: Nachbarn ohne Boden auf Wasserhöhe werden Schlamm
+    for (const k of pool) {
+      const [x, z] = k.split(",").map(Number);
+      const g = /** @type {number} */ (G.get(k));
+      for (const [ox, oz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const nk = x + ox + "," + (z + oz);
+        if (pool.has(nk)) continue;
+        const ng = G.get(nk);
+        if (ng === undefined || ng < g) for (let y = (ng ?? g - 3) + 1; y <= g; y++) put(x + ox, y, z + oz, P("minecraft:mud"));
+      }
+    }
+    yield;
+    const log = P("minecraft:jungle_log");
+    const leaves = P("minecraft:jungle_leaves", { persistent_bit: true });
+    const oakLeaves = P("minecraft:oak_leaves", { persistent_bit: true });
+    // Baumriesen
+    /** @type {{x:number, z:number}[]} */
+    const giants = [];
+    const want = Math.max(0, Math.min(8, Math.round(o.giants)));
+    for (let tries = 0; giants.length < want && tries < want * 40; tries++) {
+      const x = min.x + 5 + Math.floor(rand() * Math.max(1, sx - 11));
+      const z = min.z + 5 + Math.floor(rand() * Math.max(1, sz - 11));
+      if (giants.some((t) => Math.hypot(t.x - x, t.z - z) < 11)) continue;
+      const cells = [[0, 0], [1, 0], [0, 1], [1, 1]].map(([ox, oz]) => x + ox + "," + (z + oz));
+      if (cells.some((k) => !G.has(k) || pool.has(k))) continue;
+      const g = Math.min(...cells.map((k) => /** @type {number} */ (G.get(k))));
+      const tH = Math.min(max.y - g - 5, 12 + Math.floor(rand() * 7));
+      if (tH < 8) continue;
+      giants.push({ x, z });
+      for (let k = 0; k <= tH; k++) for (const [ox, oz] of [[0, 0], [1, 0], [0, 1], [1, 1]]) put(x + ox, g + k, z + oz, log);
+      // Brettwurzeln: Flügel in vier Richtungen, nach außen niedriger
+      for (const [dx, dz, ox, oz] of [[1, 0, 1, 0], [-1, 0, 0, 0], [0, 1, 0, 1], [0, -1, 0, 0]]) {
+        const sideA = dx !== 0 ? [0, 1] : [0, 1];
+        const off = sideA[Math.floor(hashCell(x + dx, z + dz, 3) * 2)];
+        for (let s = 1; s <= 3; s++) {
+          const bx = x + ox + dx * s + (dz !== 0 ? off : 0);
+          const bz = z + oz + dz * s + (dx !== 0 ? off : 0);
+          const bg = G.get(bx + "," + bz) ?? g;
+          for (let y = Math.min(bg, g) + 1; y <= g + 4 - s; y++) put(bx, y, bz, P("minecraft:jungle_log", { pillar_axis: dx !== 0 ? "x" : "z" }));
+        }
+      }
+      // Äste und weite, flache Krone
+      const top = g + tH;
+      for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]])
+        for (let s = 1; s <= 3; s++) put(x + (dx > 0 ? 1 : 0) + dx * s, top - 2 + Math.floor(s / 2), z + (dz > 0 ? 1 : 0) + dz * s, P("minecraft:jungle_log", { pillar_axis: dx !== 0 ? "x" : "z" }));
+      const cx = x + 0.5;
+      const cz = z + 0.5;
+      const R = 5 + Math.floor(rand() * 2);
+      /** @type {[number, number, number][]} */
+      const rim = [];
+      for (let dy = -1; dy <= 2; dy++) {
+        const r = dy === 2 ? R - 3 : dy === 1 ? R - 1 : dy === 0 ? R : R - 1.5;
+        for (let px = Math.floor(cx - R); px <= Math.ceil(cx + R); px++)
+          for (let pz = Math.floor(cz - R); pz <= Math.ceil(cz + R); pz++) {
+            const dd = Math.hypot(px - cx, pz - cz) + (hashCell(px, top + dy, pz) - 0.5) * 0.8;
+            if (dd > r || (dy === -1 && dd < 2.5)) continue;
+            if (free(px, top + dy, pz)) put(px, top + dy, pz, leaves);
+            if (dy === 0 && dd > r - 1.2) rim.push([px, top + dy, pz]);
+          }
+      }
+      // Lianen von der Krone und am Stamm
+      for (const [lx, ly, lz] of rim) {
+        if (hashCell(lx, lz, 21) > 0.35) continue;
+        for (const [vx, vz, bit] of VINE) {
+          const ax = lx - vx;
+          const az = lz - vz;
+          if (!free(ax, ly, az)) continue;
+          const lenV = 2 + Math.floor(hashCell(ax, az, 22) * Math.min(8, tH - 3));
+          for (let k = 0; k < lenV && free(ax, ly - k, az); k++) put(ax, ly - k, az, P("minecraft:vine", { vine_direction_bits: bit }));
+          break;
+        }
+      }
+      for (const [vx, vz, bit] of VINE) {
+        // Ranke an der Außenseite des Stamms (vx,vz zeigt von der Ranke zum Stamm)
+        const ax = x + (vx < 0 ? 2 : vx > 0 ? -1 : 0);
+        const az = z + (vz < 0 ? 2 : vz > 0 ? -1 : 0);
+        if (hashCell(ax, az, 23) > 0.6) continue;
+        for (let k = tH - 3; k >= 5; k--) if (free(ax, g + k, az)) put(ax, g + k, az, P("minecraft:vine", { vine_direction_bits: bit }));
+      }
+      yield;
+    }
+    // Kleine Urwaldbüsche
+    for (const [k, g] of G) {
+      if (pool.has(k) || hashCell(g, ...(/** @type {[number, number]} */ (k.split(",").map(Number)))) > 0.025) continue;
+      const [x, z] = k.split(",").map(Number);
+      if (giants.some((t) => Math.hypot(t.x - x, t.z - z) < 5) || !free(x, g + 1, z) || g + 3 > max.y) continue;
+      put(x, g + 1, z, log);
+      for (const [ox, oy, oz] of [[0, 2, 0], [1, 1, 0], [-1, 1, 0], [0, 1, 1], [0, 1, -1], [1, 2, 0], [-1, 2, 0], [0, 2, 1], [0, 2, -1]]) if (free(x + ox, g + oy, z + oz) || es.id(x + ox, g + oy, z + oz).endsWith("fern")) put(x + ox, g + oy, z + oz, oakLeaves);
+    }
+  });
+}
+
+/**
  * Bergsturz in der Auswahl (an einem Hang, in Fallrichtung schauen): oben bricht eine Nische mit frischer, heller
  * Abbruchkante aus dem Hang, unten liegt ein fächerförmiger Schuttkegel aus Kies, Geröll und Fels mit großen
  * Felsblöcken, die am weitesten gerollt sind. Tiefe der Nische einstellbar.

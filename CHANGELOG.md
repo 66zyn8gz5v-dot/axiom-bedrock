@@ -1,5 +1,15 @@
 # Änderungen
 
+## 0.185.0 – 01.01.2027 (nächtlicher Ausbau: Terraform)
+- **Kirschgarten-Terrassen:** neu unter Auswahl bearbeiten – Blickrichtung = bergauf. Der Boden wird zu breiten
+  Terrassen mit gemauerten Kanten; darauf stehen Kirschbäume mit rosa Kronen über einem Teppich aus Blütenblättern, an
+  der Treppe in der Mitte leuchten Steinlaternen, und auf der untersten Terrasse liegt ein Teich mit Seerosen und
+  Trittsteinen. Stufenhöhe und Baumdichte einstellbar
+- **Sumpfiger Urwald mit Baumriesen:** neu unter Auswahl bearbeiten – auf dem vorhandenen Boden wachsen riesige Bäume
+  mit dickem Stamm, flügelartigen Brettwurzeln und weiter Krone, von der Lianen herabhängen. Dazwischen liegen Tümpel
+  mit Schlammrand, der Boden ist aus Schlamm, Moos und Podsol mit Farnen und kleinen Büschen. Anzahl Baumriesen und
+  Tümpel einstellbar
+
 ## 0.184.0 – 01.01.2027 (nächtlicher Ausbau: Formen)
 - **Kai mit Portalkran und Lagerhäusern:** neue Form – in Blickrichtung ein Hafenbecken mit Kaimauer und Pollern. Auf
   dem Kai laufen Kranschienen, darauf steht ein großer orangefarbener Portalkran mit vier Beinen, Führerhaus, langem

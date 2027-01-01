@@ -134,7 +134,7 @@ PAGES = [
          ("p", "Füllen · Ersetzen · Leeren · Wände · Aushöhlen · Glätten · Verlauf · Ausdünnen · Dach · Bogenfenster · "
                "Stapeln · Array · Verschieben · Drehen · Spiegeln · Wasser · Analysieren"),
          ("p", "Landschaften (über 60): Inseln · Vulkan · Canyon · Gletscher · Lavastrom · Slot Canyon · Biberdamm · Steinbruch · "
-               "Bayou · Geysire · Felsnadeln · Höhlensee · Tafelberg · Erdpyramiden · Moränensee · Alm · Ahornhain · Fjordküste · Wüstenoase …"),
+               "Bayou · Geysire · Felsnadeln · Höhlensee · Tafelberg · Erdpyramiden · Moränensee · Kirschgarten · Urwald · Fjordküste · Wüstenoase …"),
          ("p", "Die Partikel zeigen dir immer, was gerade ausgewählt ist."),
          ("p", "Lasso: Mit dem Pfad Punkte setzen → „Lasso“.")],
     ),

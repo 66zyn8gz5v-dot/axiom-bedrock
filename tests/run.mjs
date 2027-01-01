@@ -3531,6 +3531,61 @@ console.log("Fjordküste");
   dim.blocks.clear();
 }
 
+console.log("Kirschgarten-Terrassen & Sumpf-Urwald");
+{
+  dim.blocks.clear();
+  let seed = 4242;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const id = (x, y, z) => dim._get(x, y, z).type.id;
+  const scan = (box) => {
+    const m = {};
+    let outside = 0;
+    let leak = 0;
+    for (const [k, p] of dim.blocks) {
+      const [x, y, z] = k.split(",").map(Number);
+      m[p.type.id] = (m[p.type.id] ?? 0) + 1;
+      if (x < box[0] || x > box[1] || z < box[2] || z > box[3] || y < box[4] || y > box[5]) outside++;
+      if (p.type.id === "minecraft:water") for (const [ox, oy, oz] of [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, -1, 0]]) if (id(x + ox, y + oy, z + oz) === "minecraft:air") leak++;
+    }
+    return { L: (s) => m["minecraft:" + s] ?? 0, outside, leak };
+  };
+  ses.sel = boxSel(dim.id, { x: 0, y: 56, z: 0 }, { x: 12, y: 90, z: 12 });
+  ops.opCherryTerraces(ses, { step: 2, trees: 60 }, { x: 0, z: 1 }, rnd);
+  check(player.messages.at(-1).includes("klein"), "Kirschgarten: zu kleine Auswahl wird abgelehnt");
+  // Blick +z: 4 Terrassen je 7 tief, je 2 höher (unten y = 64), Treppe bei x = 14 ± 1, Teich bei z ≈ 3, x ≈ 8
+  ses.sel = boxSel(dim.id, { x: 0, y: 56, z: 0 }, { x: 27, y: 90, z: 27 });
+  await roundTrip("Kirschgarten-Terrassen", () => ops.opCherryTerraces(ses, { step: 2, trees: 80 }, { x: 0, z: 1 }, rnd));
+  ops.opCherryTerraces(ses, { step: 2, trees: 80 }, { x: 0, z: 1 }, rnd);
+  await drain();
+  let r = scan([0, 27, 0, 27, 56, 90]);
+  check(id(3, 66, 8) !== "minecraft:air" && id(3, 66, 7) === "minecraft:grass_block" && /stone_bricks/.test(id(3, 65, 7)) && id(3, 64, 1) !== "minecraft:air" && id(3, 68, 15) === "minecraft:gravel" && id(14, 65, 5) === "minecraft:stone_brick_stairs" && id(13, 66, 6) === "minecraft:stone_brick_stairs", "Kirschgarten: ansteigende Terrassen mit Mauerkanten und Treppe");
+  check(id(12, 65, 3) === "minecraft:stone_brick_wall" && id(12, 66, 3) === "minecraft:lantern" && id(16, 67, 3) === "minecraft:stone_brick_slab" && id(12, 67, 10) === "minecraft:stone_brick_wall", "Kirschgarten: Steinlaternen an der Treppe");
+  check(r.L("water") > 8 && r.leak === 0 && r.L("cherry_log") > 10 && r.L("cherry_leaves") > 80 && r.L("pink_petals") > 100 && r.outside === 0, "Kirschgarten: Teich, Kirschbäume, Blütenteppich, nur in der Auswahl (" + r.L("water") + "/" + r.L("cherry_log") + ")");
+  await undo();
+  dim.blocks.clear();
+  ses.sel = boxSel(dim.id, { x: 0, y: 60, z: 0 }, { x: 10, y: 90, z: 10 });
+  ops.opSwampJungle(ses, { giants: 3, pools: 40 }, rnd);
+  check(player.messages.at(-1).includes("klein"), "Sumpf-Urwald: zu kleine Auswahl wird abgelehnt");
+  ses.sel = boxSel(dim.id, { x: 0, y: 60, z: 0 }, { x: 39, y: 90, z: 39 });
+  await roundTrip("Sumpf-Urwald", () => ops.opSwampJungle(ses, { giants: 3, pools: 40 }, rnd));
+  ops.opSwampJungle(ses, { giants: 3, pools: 40 }, rnd);
+  await drain();
+  r = scan([0, 39, 0, 39, 60, 90]);
+  let tall = 0;
+  let roots = 0;
+  for (const [k, p] of dim.blocks) {
+    const [x, y, z] = k.split(",").map(Number);
+    if (p.type.id === "minecraft:jungle_log" && y >= 76) tall++;
+    if (p.type.id === "minecraft:jungle_log" && y === 65 && p.getAllStates().pillar_axis !== "y") roots++;
+  }
+  check(tall >= 4 && roots >= 6 && r.L("jungle_leaves") > 150, "Sumpf-Urwald: Baumriesen mit Brettwurzeln und weiter Krone (" + tall + "/" + roots + ")");
+  check(r.L("vine") > 20 && r.L("fern") + r.L("large_fern") > 30 && r.L("mud") > 20 && r.L("moss_block") > 50, "Sumpf-Urwald: Lianen, Farne, Schlamm und Moos (" + r.L("vine") + ")");
+  check(r.L("water") > 20 && r.leak === 0 && r.outside === 0, "Sumpf-Urwald: dichte Tümpel, nur in der Auswahl (" + r.L("water") + "/" + r.leak + ")");
+  await undo();
+  ses.sel = undefined;
+  dim.blocks.clear();
+}
+
 console.log("Teeplantage & Wüstenoase");
 {
   dim.blocks.clear();

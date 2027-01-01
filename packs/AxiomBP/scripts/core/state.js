@@ -147,6 +147,8 @@ export function defaultSettings() {
     glacierGate: { height: 10, thick: 8 },
     mangroveLagoon: { trees: 6, banks: 30 },
     teaPlantation: { step: 2 },
+    cherryTerraces: { step: 2, trees: 60 },
+    swampJungle: { giants: 3, pools: 40 },
     fjordCoast: { fjords: 3, skerries: 8, cliff: 10 },
     desertOasis: { palms: 8, pond: 5 },
     landscape: { scale: 32, relief: 80, sea: 30, octaves: 4 },

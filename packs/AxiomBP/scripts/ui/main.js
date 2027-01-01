@@ -784,6 +784,35 @@ export async function selectionMenu(ses) {
       },
     },
     {
+      text: "Kirschgarten-Terrassen (Blickrichtung = bergauf)",
+      run: async () => {
+        const c = ses.s.cherryTerraces;
+        const r = await new Modal("Kirschgarten-Terrassen")
+          .slider("step", "Höhe je Terrasse", 1, 4, 1, c.step)
+          .slider("trees", "Kirschbäume in %", 0, 100, 10, c.trees)
+          .show(p);
+        if (!r) return;
+        Object.assign(c, r);
+        markDirty(ses);
+        const d = p.getViewDirection();
+        ops.opCherryTerraces(ses, c, { x: d.x, z: d.z });
+      },
+    },
+    {
+      text: "Sumpfiger Urwald mit Baumriesen (auf dem Boden)",
+      run: async () => {
+        const c = ses.s.swampJungle;
+        const r = await new Modal("Sumpf-Urwald")
+          .slider("giants", "Baumriesen", 0, 8, 1, c.giants)
+          .slider("pools", "Tümpel in %", 0, 100, 10, c.pools)
+          .show(p);
+        if (!r) return;
+        Object.assign(c, r);
+        markDirty(ses);
+        ops.opSwampJungle(ses, c);
+      },
+    },
+    {
       text: "Teeplantage am Hang (Blickrichtung = bergauf)",
       run: async () => {
         const c = ses.s.teaPlantation;
