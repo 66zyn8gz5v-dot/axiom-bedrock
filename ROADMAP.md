@@ -377,8 +377,10 @@ Zwei Ausbau-Runden pro Nacht: 23 Uhr Terraform, 0 Uhr Formen. Die Punkte werden 
 - [x] **Pyramidenstadt in der Wüste** (v0.182): drei Pyramiden, Statuen-Straße, Säulentempel, Gang in die große Pyramide
 - [x] **Schwebende Insel mit Wasserfall** (v0.184): bestehende Form um Teich, Blumen und schwebende Felsbrocken ergänzt
 - [x] **Hafenkran und Lagerhäuser am Kai** (v0.184): neue Form „Kai mit Portalkran“ mit Containern und zwei Lagerhäusern
-- [ ] **Wikinger-Langschiff am Strand**: Schiff mit geschwungenem Bug, Schilden an der Reling, Segel und Rudern am Kiesstrand
-- [ ] **Sternwarte mit Kuppel**: Rundbau mit drehbarer Kuppel (Spalt), Teleskop, Wendeltreppe und Sternkarte am Boden
+- [x] **Wikinger-Langschiff am Strand** (v0.186): Kiesstrand, geschwungene Steven, Schilde, Riemen, gestreiftes Rahsegel
+- [x] **Sternwarte mit Kuppel** (v0.186): bestehende Sternwarte um Wendeltreppe und Sternkarte am Boden ergänzt
+- [ ] **Alte Steinbrücke über eine Schlucht mit Zollhaus**: Bogenbrücke mit Brüstung, auf einer Seite ein kleines Zollhaus mit Schranke
+- [ ] **Windpark auf dem Hügel**: mehrere hohe weiße Windräder mit drei Flügeln auf einer grünen Hügelkuppe
 - [x] **Treppenturm mit Außentreppe** (v0.86): runder Turm, um den außen eine Treppe nach oben läuft
 
 ### Sonstiges

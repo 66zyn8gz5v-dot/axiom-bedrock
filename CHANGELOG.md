@@ -1,5 +1,13 @@
 # Änderungen
 
+## 0.186.0 – 02.01.2027 (nächtlicher Ausbau: Formen)
+- **Wikinger-Langschiff am Kiesstrand:** neue Form – in Blickrichtung ein Kiesstrand, der ins Wasser abfällt, darauf
+  ein an Land gezogenes Langschiff mit dem Bug zum Wasser: Kiel, Deck und gewölbte Bordwände aus dunklem Holz,
+  hochgeschwungene Steven mit geschnitztem Kopf am Bug, bunte Rundschilde an der Reling, Riemen, ein Mast mit Rah und
+  rot-weiß gestreiftem Rahsegel, dazu Fässer und eine Truhe an Bord. Radius Z = halbe Schiffslänge
+- **Sternwarte:** innen führt jetzt eine Wendeltreppe um einen Holzpfosten hinauf zur Plattform unter der Kuppel, und
+  der Boden unten ist eine Sternkarte aus dunklem Grund mit hellen Sternen
+
 ## 0.185.0 – 01.01.2027 (nächtlicher Ausbau: Terraform)
 - **Kirschgarten-Terrassen:** neu unter Auswahl bearbeiten – Blickrichtung = bergauf. Der Boden wird zu breiten
   Terrassen mit gemauerten Kanten; darauf stehen Kirschbäume mit rosa Kronen über einem Teppich aus Blütenblättern, an

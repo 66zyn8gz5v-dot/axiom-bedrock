@@ -5849,7 +5849,8 @@ console.log("Sternwarte & Stufenbrunnen");
   const S = "minecraft:stone_bricks";
   const WC = "minecraft:white_concrete";
   const AIR = "minecraft:air";
-  check(id(4, 68, 0) === S && id(0, 68, 0) === AIR && id(0, 66, -4) === AIR && id(0, 72, 0) === S, "Sternwarte: Rundturm mit Tür und Plattform");
+  check(id(4, 68, 0) === S && id(2, 68, 0) === AIR && id(0, 66, -4) === AIR && id(0, 72, 0) === S, "Sternwarte: Rundturm mit Tür und Plattform");
+  check(id(0, 68, 0) === "minecraft:spruce_log" && id(1, 66, 0) === "minecraft:spruce_stairs" && id(1, 67, 1) === "minecraft:spruce_stairs" && id(-1, 71, -1) === "minecraft:spruce_stairs" && id(-1, 72, 0) === AIR && id(-1, 72, -1) === AIR && /^minecraft:(black|blue|white|yellow)_concrete$/.test(id(2, 65, 1)) && [...dim.blocks.values()].some((p) => p.type.id === "minecraft:yellow_concrete"), "Sternwarte: Wendeltreppe zur Plattform und Sternkarte am Boden");
   check(id(4, 73, 0) === WC && id(0, 73, 4) === WC && id(0, 73, -4) === AIR && id(0, 76, 0) === AIR && id(1, 76, 0) === WC, "Sternwarte: Kuppel mit Spalt zu dir");
   check(id(0, 73, -1) === "minecraft:iron_block" && id(0, 75, -3) === "minecraft:iron_block", "Sternwarte: Fernrohr zeigt durch den Spalt");
   await undo();
@@ -7726,6 +7727,35 @@ console.log("Kai mit Portalkran");
   player.view = oldView;
   ses.s.pattern = oldP;
   ses.s.pattern2 = oldP2;
+  Object.assign(ses.s.shape, { type: "sphere", rx: 4, ry: 4, rz: 4 });
+  dim.blocks.clear();
+}
+
+console.log("Wikinger-Langschiff");
+{
+  dim.blocks.clear();
+  const oldView = player.view;
+  player.view = { x: 0, y: 0, z: 1 };
+  const id = (x, y, z) => dim._get(x, y, z).type.id;
+  // LEN = 21: Schiff z = 4 … 24, Wasserlinie bei z = 21, Kiel y = 65, Mast bei z = 14
+  Object.assign(ses.s.shape, { type: "longship", rx: 4, ry: 4, rz: 10, anchor: "center" });
+  await roundTrip("Langschiff", () => use("axiom:shape", G));
+  await use("axiom:shape", G);
+  const m = {};
+  let leak = 0;
+  for (const [k, p] of dim.blocks) {
+    const [x, y, z] = k.split(",").map(Number);
+    m[p.type.id] = (m[p.type.id] ?? 0) + 1;
+    if (p.type.id === "minecraft:water") for (const [ox, oy, oz] of [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, -1, 0]]) if (id(x + ox, y + oy, z + oz) === "minecraft:air") leak++;
+  }
+  const L = (s) => m["minecraft:" + s] ?? 0;
+  check(id(0, 64, 8) === "minecraft:gravel" && id(0, 64, 30) === "minecraft:water" && id(0, 61, 34) !== "minecraft:water" && L("water") > 100 && leak === 0, "Langschiff: Kiesstrand fällt ins Wasser ab, dicht (" + leak + ")");
+  check(id(0, 65, 14) === "minecraft:dark_oak_planks" && id(0, 66, 12) === "minecraft:spruce_planks" && id(3, 68, 14) === "minecraft:dark_oak_planks" && id(0, 68, 12) === "minecraft:air", "Langschiff: Rumpf mit Kiel, Deck und Bordwänden");
+  check(id(0, 71, 24) === "minecraft:dark_oak_log" && id(0, 73, 26) === "minecraft:red_concrete" && id(0, 71, 4) === "minecraft:dark_oak_log" && id(0, 72, 2) === "minecraft:dark_oak_log", "Langschiff: hochgeschwungene Steven mit Kopf am Bug");
+  check(L("red_wool") + L("yellow_wool") + L("blue_wool") > 12 && L("spruce_fence") >= 12, "Langschiff: Schilde an der Reling und Riemen (" + L("spruce_fence") + ")");
+  check(id(0, 77, 14) === "minecraft:spruce_log" && id(4, 76, 15) === "minecraft:spruce_log" && /wool/.test(id(0, 73, 15)) && id(4, 71, 15) !== id(2, 71, 15), "Langschiff: Mast mit Rah und gestreiftem Segel");
+  await undo();
+  player.view = oldView;
   Object.assign(ses.s.shape, { type: "sphere", rx: 4, ry: 4, rz: 4 });
   dim.blocks.clear();
 }

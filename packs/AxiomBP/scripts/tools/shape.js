@@ -74,6 +74,7 @@ export const SHAPES = /** @type {[string,string][]} */ ([
   ["clocktower", "Uhrturm mit Glockenspiel am Platz (vier Zifferblätter, Figuren)"],
   ["pyramidcity", "Pyramidenstadt in der Wüste (drei Pyramiden, Statuen-Straße)"],
   ["quaycrane", "Kai mit Portalkran und Lagerhäusern (Container, Satteldächer, Kisten)"],
+  ["longship", "Wikinger-Langschiff am Kiesstrand (Drachenkopf, Schilde, Rahsegel)"],
   ["ramptemple", "Zikkurat mit Rampe (drei Terrassen, gerade Freitreppe zu dir, Schrein oben)"],
   ["uwdome", "Unterwasser-Kuppel (aufs Wasser zielen: Glaskuppel am Grund, trocken innen, Schacht nach oben)"],
   ["dutchmill", "Holländische Windmühle (achteckig, Galerie, Kappe, Gitterflügel mit Segeln – zu dir)"],
@@ -855,7 +856,7 @@ export function shapeBetween(c, A, B) {
 }
 
 /** Formen, die sich nicht zwischen zwei Punkte legen lassen. */
-const NO_AB = ["pillar", "disk", "spiral", "torus", "winding", "tower", "lighthouse", "well", "windmill", "straight", "pavilion", "temple", "lanterndome", "maya", "gate", "pagoda", "aqueduct", "cloister", "portal", "chandelier", "fountain", "outstair", "pantheon", "tunnel", "keep", "waterwheel", "campanile", "triumph", "amphitheater", "colonnade", "observatory", "stepwell", "greenhouse", "adcolumn", "drawbridge", "wellhouse", "ruin", "boathouse", "henge", "gardens", "stonebridge", "plaza", "market", "moat", "gardenlantern", "torii", "jpbridge", "tsukubai", "teahouse", "zengarden", "cherryalley", "lanternpath", "windturbine", "shipwreck", "balloon", "sundial", "ferris", "maze", "carousel", "lhisland", "castleruin", "watermill", "statuefountain", "cabin", "treehouse", "chapel", "station", "farm", "crane", "clockgate", "arcadecourt", "bigobservatory", "watergate", "winecellar", "dutchmill", "floatisland", "ramptemple", "uwdome", "rocket", "rockcastle", "dam", "cliffgardens", "monastery", "harbor", "stilts", "cablecar", "millhill", "rocktemple", "watercastle", "summitobs", "clifflight", "treevillage", "romanfort", "tenshu", "timbersquare", "ballcourt", "longhouse", "greektheater", "chasmbridge", "circus", "viaduct", "joust", "sunkentemple", "chalet", "egypt", "baroque", "hillhomes", "icebreaker", "mushcave", "starfort", "clocktower", "pyramidcity", "quaycrane"];
+const NO_AB = ["pillar", "disk", "spiral", "torus", "winding", "tower", "lighthouse", "well", "windmill", "straight", "pavilion", "temple", "lanterndome", "maya", "gate", "pagoda", "aqueduct", "cloister", "portal", "chandelier", "fountain", "outstair", "pantheon", "tunnel", "keep", "waterwheel", "campanile", "triumph", "amphitheater", "colonnade", "observatory", "stepwell", "greenhouse", "adcolumn", "drawbridge", "wellhouse", "ruin", "boathouse", "henge", "gardens", "stonebridge", "plaza", "market", "moat", "gardenlantern", "torii", "jpbridge", "tsukubai", "teahouse", "zengarden", "cherryalley", "lanternpath", "windturbine", "shipwreck", "balloon", "sundial", "ferris", "maze", "carousel", "lhisland", "castleruin", "watermill", "statuefountain", "cabin", "treehouse", "chapel", "station", "farm", "crane", "clockgate", "arcadecourt", "bigobservatory", "watergate", "winecellar", "dutchmill", "floatisland", "ramptemple", "uwdome", "rocket", "rockcastle", "dam", "cliffgardens", "monastery", "harbor", "stilts", "cablecar", "millhill", "rocktemple", "watercastle", "summitobs", "clifflight", "treevillage", "romanfort", "tenshu", "timbersquare", "ballcourt", "longhouse", "greektheater", "chasmbridge", "circus", "viaduct", "joust", "sunkentemple", "chalet", "egypt", "baroque", "hillhomes", "icebreaker", "mushcave", "starfort", "clocktower", "pyramidcity", "quaycrane", "longship"];
 
 /**
  * Zwei-Punkte-Modus: 1. Benutzen = Punkt A, 2. Benutzen = Punkt B und bauen.
@@ -5172,6 +5173,104 @@ function buildQuayCrane(ses, c) {
 }
 
 /**
+ * Wikinger-Langschiff am Strand: auf den Boden zielen. In Blickrichtung liegt ein Kiesstrand, der ins Wasser abfällt;
+ * darauf ist ein langes, schmales Holzschiff an Land gezogen, der Bug zeigt zum Wasser. Bug und Heck schwingen hoch
+ * und enden in geschnitzten Köpfen, an der Reling hängen bunte Rundschilde, aus den Ruderlöchern ragen Riemen, und der
+ * Mast trägt ein rot-weiß gestreiftes Rahsegel. Radius Z = halbe Schiffslänge.
+ * @param {import("../core/state.js").Session} ses
+ * @param {import("../core/state.js").Settings["shape"]} c
+ */
+function buildLongship(ses, c) {
+  const t = targetOrAir(ses.player, ses.s);
+  const base = t.hit ? t.adjacent : t.pos;
+  const d = cardinal(ses.player.getViewDirection(), true);
+  const LEN = Math.max(15, Math.min(35, 2 * c.rz + 1));
+  const P = (/** @type {string} */ id, /** @type {Record<string, any>} */ st = {}) => {
+    try {
+      return BlockPermutation.resolve(id, st);
+    } catch {
+      return BlockPermutation.resolve(id);
+    }
+  };
+  const A = air();
+  const sx = -d.z;
+  const sz = d.x;
+  const CA = 4;
+  const at = (/** @type {number} */ l, /** @type {number} */ a) => [base.x + sx * l + d.x * (a + CA), base.z + sz * l + d.z * (a + CA)];
+  const g0 = base.y - 1;
+  const sA = LEN - 4; // Wasserlinie am Strand
+  const HULL = P("minecraft:dark_oak_planks");
+  const DECK = P("minecraft:spruce_planks");
+  const POST = P("minecraft:dark_oak_log");
+  const SHIELDS = ["minecraft:red_wool", "minecraft:yellow_wool", "minecraft:blue_wool", "minecraft:white_wool"];
+  // halbe Breite je Abschnitt (spitz zu Bug und Heck)
+  const half = (/** @type {number} */ a) => 3 * Math.pow(Math.sin((Math.PI * (a + 0.5)) / LEN), 0.6);
+  runEdit(ses.player, { label: "Langschiff", symmetry: true }, function* (es) {
+    const put = (/** @type {number} */ l, /** @type {number} */ a, /** @type {number} */ y, /** @type {BlockPermutation} */ b) => {
+      const [x, z] = at(l, a);
+      es.set(x, y, z, b);
+    };
+    // Kiesstrand, der ins Wasser abfällt
+    for (let l = -10; l <= 10; l++) {
+      for (let a = -5; a <= LEN + 10; a++) {
+        const depth = a <= sA ? 0 : Math.min(3, Math.ceil((a - sA) / 3));
+        for (let y = g0 - 4; y <= g0 + 18; y++) {
+          let b = A;
+          if (y < g0 - depth) b = P(y < g0 - 2 - depth ? "minecraft:stone" : "minecraft:gravel");
+          else if (y === g0 - depth) b = P(hashAt(l, a, 1) < 0.2 ? "minecraft:cobblestone" : "minecraft:gravel");
+          else if (y <= g0) b = P("minecraft:water");
+          put(l, a, y, b);
+        }
+      }
+      yield;
+    }
+    // Rumpf: Kiel, gewölbte Bordwände, Deck
+    const k0 = g0 + 1; // Kiel
+    for (let a = 0; a < LEN; a++) {
+      const hw = half(a);
+      for (let lvl = 0; lvl <= 3; lvl++) {
+        const w = Math.round(hw * [0.2, 0.6, 0.85, 1][lvl]);
+        for (let l = -w; l <= w; l++) {
+          const side = Math.abs(l) === w;
+          if (lvl === 0 || side) put(l, a, k0 + lvl, HULL);
+          else if (lvl === 1) put(l, a, k0 + lvl, DECK);
+        }
+      }
+      // Schilde außen an der Reling, Riemen schräg nach unten
+      const w3 = Math.round(hw);
+      if (a >= 3 && a <= LEN - 4 && w3 >= 2) {
+        if (a % 2 === 1) for (const s of [-1, 1]) put(s * (w3 + 1), a, k0 + 3, P(SHIELDS[(a + (s > 0 ? 1 : 0)) % SHIELDS.length]));
+        if (a % 4 === 2)
+          for (const s of [-1, 1])
+            for (let k = 1; k <= 3; k++) put(s * (w3 + k), a, k0 + 3 - k, P("minecraft:spruce_fence"));
+      }
+    }
+    yield;
+    // Geschwungene Steven mit geschnitzten Köpfen (Bug zum Wasser, Heck zum Land)
+    for (const [a0, dir] of [[LEN - 1, 1], [0, -1]]) {
+      for (let y = 1; y <= 6; y++) put(0, a0, k0 + y, POST);
+      put(0, a0 + dir, k0 + 6, POST);
+      put(0, a0 + dir, k0 + 7, POST);
+      put(0, a0 + 2 * dir, k0 + 7, POST);
+      if (dir > 0) {
+        put(0, a0 + 2 * dir, k0 + 8, P("minecraft:red_concrete")); // Kopf mit Auge
+        put(0, a0 + 3 * dir, k0 + 7, P("minecraft:red_concrete"));
+      } else put(0, a0 + 2 * dir, k0 + 6, POST); // eingerollter Schwanz
+    }
+    // Mast mit Rah und gestreiftem Rahsegel
+    const am = Math.floor(LEN / 2);
+    const top = k0 + 12;
+    for (let y = k0 + 1; y <= top; y++) put(0, am, y, P("minecraft:spruce_log"));
+    for (let l = -4; l <= 4; l++) put(l, am + 1, top - 1, P("minecraft:spruce_log", { pillar_axis: d.x ? "z" : "x" }));
+    for (let l = -4; l <= 4; l++) for (let y = top - 6; y <= top - 2; y++) put(l, am + 1, y, P(Math.floor((l + 4) / 2) % 2 === 0 ? "minecraft:red_wool" : "minecraft:white_wool"));
+    // Fässer und eine Truhe an Bord
+    put(1, am - 4, k0 + 2, P("minecraft:barrel"));
+    put(-1, am - 5, k0 + 2, P("minecraft:barrel"));
+    put(0, am + 4, k0 + 2, P("minecraft:chest"));
+  });
+}
+
+/**
  * Zikkurat mit Rampe: auf den Boden zielen. Ein rechteckiger Tempelberg aus drei zurückgesetzten Terrassen aus
  * Muster 1 (z.B. Lehmziegel), von dir aus führt eine lange, gerade Freitreppe aus Treppenstufen in der Mitte bis
  * ganz nach oben. Oben steht ein Schrein aus Muster 2 mit Tür und einem Altar mit Laternen. Radius X = halbe Breite,
@@ -8528,7 +8627,8 @@ function buildAdColumn(ses, c) {
 /**
  * Sternwarte: runder, hohler Turm (Muster 1) mit Tür zu dir und Plattform oben, darauf eine Kuppel (Muster 2) mit
  * einem Spalt von unten bis zum Scheitel auf deiner Seite und einem schrägen Fernrohr aus Eisenblöcken, das durch den
- * Spalt zeigt. Radius X = Radius, Höhe des Turms = 2 × Radius Y + 1.
+ * Spalt zeigt. Innen führt eine Wendeltreppe um einen Holzpfosten hinauf zur Plattform, der Boden unten ist eine
+ * Sternkarte (dunkler Grund mit hellen Sternen). Radius X = Radius, Höhe des Turms = 2 × Radius Y + 1.
  * @param {import("../core/state.js").Session} ses
  * @param {import("../core/state.js").Settings["shape"]} c
  */
@@ -8555,6 +8655,24 @@ function buildObservatory(ses, c) {
       yield;
     }
     for (let y = 1; y <= 2; y++) es.set(base.x + fx * R, base.y + y, base.z + fz * R, A);
+    // Sternkarte am Boden
+    for (let dx = -R; dx <= R; dx++)
+      for (let dz = -R; dz <= R; dz++) {
+        if (Math.hypot(dx, dz) > R - 0.5) continue;
+        const hh = hashAt(dx, dz, 41);
+        es.set(base.x + dx, base.y, base.z + dz, BlockPermutation.resolve(hh < 0.08 ? "minecraft:yellow_concrete" : hh < 0.16 ? "minecraft:white_concrete" : Math.abs(Math.hypot(dx, dz) - (R - 1.5)) < 0.5 ? "minecraft:blue_concrete" : "minecraft:black_concrete"));
+      }
+    // Wendeltreppe um einen Pfosten in der Mitte bis zur Plattform
+    const RING = [[1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1], [1, -1]];
+    for (let y = 1; y < H; y++) es.set(base.x, base.y + y, base.z, BlockPermutation.resolve("minecraft:spruce_log"));
+    for (let i = 0; i < H - 1; i++) {
+      const [cx, cz] = RING[i % 8];
+      const [nx, nz] = RING[(i + 1) % 8];
+      const up = STAIR_DIRS.find(([a, b]) => a === nx - cx && b === nz - cz)?.[2] ?? 0;
+      es.set(base.x + cx, base.y + 1 + i, base.z + cz, BlockPermutation.resolve("minecraft:spruce_stairs", { weirdo_direction: up, upside_down_bit: false }));
+      if (i >= H - 4) es.set(base.x + cx, base.y + H, base.z + cz, A); // Öffnung in der Plattform
+    }
+    yield;
     // Kuppel mit Spalt auf der Spielerseite
     for (let dy = 1; dy <= R; dy++) {
       for (let dx = -R; dx <= R; dx++)
@@ -9843,6 +9961,7 @@ export const shapeTool = {
     if (c.type === "clocktower") return buildClockTower(ses, c);
     if (c.type === "pyramidcity") return buildPyramidCity(ses, c);
     if (c.type === "quaycrane") return buildQuayCrane(ses, c);
+    if (c.type === "longship") return buildLongship(ses, c);
     if (c.type === "lanterndome") return buildLanternDome(ses, c);
     if (c.type === "maya") return buildMaya(ses, c);
     if (c.type === "gate") return buildGate(ses, c);
@@ -9900,7 +10019,7 @@ export const shapeTool = {
     const c = ses.s.shape;
     if (["straight", "aqueduct", "tunnel", "colonnade", "stonebridge", "jpbridge", "cherryalley", "lanternpath"].includes(c.type) && ses.shapeA) markBlock(ses.player, "axiom:pos1", ses.shapeA);
     if (["temple", "cloister", "amphitheater", "greenhouse", "moat", "zengarden", "maze", "arcadecourt"].includes(c.type)) return; // die Auswahl ist schon sichtbar
-    if (["pillar", "winding", "tower", "lighthouse", "well", "windmill", "straight", "pavilion", "lanterndome", "maya", "gate", "pagoda", "aqueduct", "portal", "chandelier", "fountain", "outstair", "pantheon", "tunnel", "keep", "waterwheel", "campanile", "triumph", "colonnade", "observatory", "stepwell", "adcolumn", "drawbridge", "wellhouse", "ruin", "boathouse", "henge", "gardens", "stonebridge", "plaza", "market", "gardenlantern", "torii", "jpbridge", "tsukubai", "teahouse", "cherryalley", "lanternpath", "windturbine", "shipwreck", "balloon", "sundial", "ferris", "carousel", "lhisland", "castleruin", "watermill", "statuefountain", "cabin", "treehouse", "chapel", "station", "farm", "crane", "clockgate", "bigobservatory", "watergate", "winecellar", "dutchmill", "floatisland", "ramptemple", "uwdome", "rocket", "rockcastle", "dam", "cliffgardens", "monastery", "harbor", "stilts", "cablecar", "millhill", "rocktemple", "watercastle", "summitobs", "clifflight", "treevillage", "romanfort", "tenshu", "timbersquare", "ballcourt", "longhouse", "greektheater", "chasmbridge", "circus", "viaduct", "joust", "sunkentemple", "chalet", "egypt", "baroque", "hillhomes", "icebreaker", "mushcave", "starfort", "clocktower", "pyramidcity", "quaycrane"].includes(c.type)) return markBlock(ses.player, "axiom:marker", center(ses));
+    if (["pillar", "winding", "tower", "lighthouse", "well", "windmill", "straight", "pavilion", "lanterndome", "maya", "gate", "pagoda", "aqueduct", "portal", "chandelier", "fountain", "outstair", "pantheon", "tunnel", "keep", "waterwheel", "campanile", "triumph", "colonnade", "observatory", "stepwell", "adcolumn", "drawbridge", "wellhouse", "ruin", "boathouse", "henge", "gardens", "stonebridge", "plaza", "market", "gardenlantern", "torii", "jpbridge", "tsukubai", "teahouse", "cherryalley", "lanternpath", "windturbine", "shipwreck", "balloon", "sundial", "ferris", "carousel", "lhisland", "castleruin", "watermill", "statuefountain", "cabin", "treehouse", "chapel", "station", "farm", "crane", "clockgate", "bigobservatory", "watergate", "winecellar", "dutchmill", "floatisland", "ramptemple", "uwdome", "rocket", "rockcastle", "dam", "cliffgardens", "monastery", "harbor", "stilts", "cablecar", "millhill", "rocktemple", "watercastle", "summitobs", "clifflight", "treevillage", "romanfort", "tenshu", "timbersquare", "ballcourt", "longhouse", "greektheater", "chasmbridge", "circus", "viaduct", "joust", "sunkentemple", "chalet", "egypt", "baroque", "hillhomes", "icebreaker", "mushcave", "starfort", "clocktower", "pyramidcity", "quaycrane", "longship"].includes(c.type)) return markBlock(ses.player, "axiom:marker", center(ses));
     if (c.anchor === "sel") return; // die Auswahl ist schon sichtbar
     if (c.anchor === "ab") {
       // Punkt A und Linie zum Blickziel
